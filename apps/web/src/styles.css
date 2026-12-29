@@ -1,0 +1,923 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d2733;
+  background: #eef1f4;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #9aa7b4;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #e4eaf0;
+}
+
+button.primary {
+  background: #14618f;
+  border-color: #14618f;
+  color: #fff;
+}
+
+button.primary:hover {
+  background: #0f4c70;
+}
+
+:focus-visible {
+  outline: 3px solid #d9730d;
+  outline-offset: 2px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 1.2rem;
+  background: #1d2733;
+  color: #fff;
+}
+
+.top select {
+  color: #1d2733;
+}
+
+.message {
+  padding: 2rem;
+  text-align: center;
+}
+
+.game {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.office,
+.room,
+.room svg.scene {
+  width: 100%;
+  height: 100%;
+}
+
+.room svg.scene {
+  display: block;
+  user-select: none;
+}
+
+.office nav {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.office nav button {
+  border-color: transparent;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.22);
+  pointer-events: auto;
+}
+
+.office nav button:hover {
+  background: #fff;
+}
+
+.office nav button[aria-current] {
+  background: #1d2733;
+  color: #fff;
+}
+
+.drawer {
+  position: absolute;
+  z-index: 5;
+  top: 76px;
+  right: 0;
+  width: min(340px, 84vw);
+  transform: translateX(100%);
+  transition: transform 0.28s ease-out;
+}
+
+.drawer.open {
+  transform: none;
+}
+
+.drawer-content {
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+  padding: 1.2rem;
+  border-radius: 0 0 0 10px;
+  background: #fff;
+}
+
+.drawer.open .drawer-content {
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+}
+
+.drawer-content h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.drawer-tab {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  padding: 1rem 0.45rem;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  background: #14618f;
+  color: #fff;
+  font-weight: 600;
+  writing-mode: vertical-rl;
+  box-shadow: -2px 4px 10px rgb(0 0 0 / 0.25);
+}
+
+.drawer-tab:hover {
+  background: #0f4c70;
+}
+
+.toast {
+  position: absolute;
+  z-index: 6;
+  top: 68px;
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  margin: 0;
+  padding: 0.6rem 1.1rem;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: #9a3412;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+
+.toast.solved {
+  background: #166534;
+}
+
+.toast:empty {
+  display: none;
+}
+
+.card {
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: max-content;
+  max-width: min(640px, 92%);
+  padding: 0.6rem 0.9rem;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
+}
+
+.card.selection {
+  top: 14px;
+  bottom: auto;
+}
+
+@media (max-width: 1000px) {
+  .card.selection {
+    top: 66px;
+  }
+}
+
+.hint {
+  animation: rise 0.35s ease-out;
+}
+
+.hint p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.hint svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  fill: #fbe3a1;
+  stroke: #a86a07;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plain {
+  flex: none;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1.4;
+}
+
+.help {
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+
+.backdrop .floor {
+  fill: #b99f80;
+}
+
+.backdrop.rack .floor {
+  fill: #9aa5af;
+}
+
+.skirting {
+  fill: #f7f9fa;
+}
+
+.window-frame {
+  fill: #fff;
+  stroke: #b7c2cc;
+}
+
+.sky {
+  fill: #a9d3ee;
+}
+
+.skyline {
+  fill: #7fa9c4;
+}
+
+.rack-frame {
+  fill: #1b232a;
+}
+
+.rack-inside {
+  fill: #0f1418;
+}
+
+.rail {
+  fill: #67737e;
+}
+
+.rail-hole {
+  fill: #1b232a;
+}
+
+.cabinet-body {
+  fill: #8d9aa5;
+  stroke: #6b7780;
+}
+
+.cabinet-drawer {
+  fill: #a9b5bf;
+  stroke: #6b7780;
+}
+
+.cabinet-handle {
+  fill: #4c5862;
+}
+
+.paper {
+  fill: #fff;
+}
+
+.board-frame {
+  fill: #9aa7b4;
+}
+
+.board {
+  fill: #fcfdfd;
+}
+
+.note {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.note.blue {
+  stroke: #3b74b5;
+}
+
+.note.red {
+  stroke: #c2453a;
+}
+
+.sticky {
+  fill: #f5d766;
+}
+
+.sticky.pink {
+  fill: #ef9ab0;
+}
+
+.leaf {
+  fill: #3f7d4e;
+}
+
+.pot {
+  fill: #b5663f;
+}
+
+.device text {
+  font-size: 14px;
+  font-weight: 600;
+  fill: #fff;
+}
+
+.wall-socket text {
+  font-size: 12px;
+  fill: #1d2733;
+}
+
+.label-strip {
+  fill: #f4f1e4;
+  stroke: #c9c4ae;
+  stroke-width: 0.5;
+}
+
+.power {
+  fill: #4ade80;
+  stroke: #0c6b30;
+  stroke-width: 0.5;
+}
+
+.vents {
+  stroke: #000;
+  stroke-opacity: 0.45;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ear {
+  fill: #aab4bd;
+  stroke: #7b8791;
+}
+
+.screw circle {
+  fill: #e6ebef;
+  stroke: #4c5862;
+}
+
+.screw path {
+  stroke: #4c5862;
+  stroke-width: 1.4;
+}
+
+.device .print {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.patchPanel .ear {
+  fill: #23292f;
+  stroke: #0b0f13;
+}
+
+.patchPanel .body {
+  fill: #23292f;
+}
+
+.panel-lip {
+  fill: #15191d;
+}
+
+.panel-block {
+  fill: #15191d;
+  stroke: #3b444c;
+}
+
+.device .handwriting {
+  font-family: 'Segoe Print', 'Comic Sans MS', cursive;
+  font-size: 12px;
+  font-weight: 400;
+  fill: #1c3f94;
+}
+
+.switch .body,
+.switch .ear {
+  fill: #4f6475;
+  stroke: #33424e;
+}
+
+.switch .accent {
+  fill: #35a0d8;
+}
+
+.foot {
+  fill: #4c5862;
+}
+
+.router .body {
+  fill: #fbfcfc;
+  stroke: #a9b5bf;
+}
+
+.router text {
+  fill: #1d2733;
+}
+
+.antenna {
+  fill: #eef1f3;
+  stroke: #a9b5bf;
+}
+
+.antenna-joint {
+  fill: #c3cbd2;
+  stroke: #a9b5bf;
+}
+
+.power-jack {
+  fill: #1b232a;
+}
+
+.power-pin {
+  fill: #cfd6dc;
+}
+
+.screen {
+  cursor: pointer;
+}
+
+.stand {
+  fill: #6b7780;
+}
+
+.bezel {
+  fill: #232b32;
+  stroke: #0f1418;
+}
+
+.glass {
+  fill: #14618f;
+}
+
+.screen:hover .glass {
+  fill: #1b7ab3;
+}
+
+.glare {
+  fill: #fff;
+  fill-opacity: 0.08;
+}
+
+.keyboard {
+  fill: #39444d;
+}
+
+.mug {
+  fill: #c8553d;
+}
+
+.mug-handle {
+  fill: none;
+  stroke: #c8553d;
+  stroke-width: 4;
+}
+
+.desk-top {
+  fill: #a5784c;
+}
+
+.desk-leg {
+  fill: #8a6340;
+}
+
+.handle {
+  fill: #e5d9c8;
+}
+
+.case {
+  fill: #7b8791;
+  stroke: #4c5862;
+}
+
+.case-inset {
+  fill: #a9b3bb;
+}
+
+.case-slot,
+.case-foot {
+  fill: #20282f;
+}
+
+.grille {
+  fill: none;
+  stroke: #4c5862;
+  stroke-width: 2;
+}
+
+.plate-shadow {
+  fill: #000;
+  fill-opacity: 0.14;
+}
+
+.plate {
+  fill: #fdfdfb;
+  stroke: #c3cbd2;
+}
+
+.plate-inset {
+  fill: #f2f3f0;
+  stroke: #dde1e4;
+}
+
+.jack-frame {
+  fill: url(#chrome);
+  stroke: #4c5862;
+}
+
+.jack-opening {
+  fill: #0b0f13;
+}
+
+.contact {
+  stroke: #e9b949;
+  stroke-width: 1.4;
+}
+
+/* A new link is negotiated first: the light stays dark for two seconds after plugging in. Pulling
+   the cable out, or entering a room with a working link, shows the right state at once. */
+/* Traffic dims the light, but its body stays visible: only the colour changes, never the opacity. */
+.led {
+  --dim: #16853f;
+  fill: #22c55e;
+  stroke: #0c6b30;
+  transition:
+    fill 0s 2s,
+    stroke 0s 2s;
+  animation: 1s linear calc(2.4s + var(--shift)) infinite;
+}
+
+.led.off {
+  fill: #4a545d;
+  stroke: #2a323a;
+  transition: none;
+  animation: none;
+}
+
+.led.idle {
+  animation-name: blink-idle;
+  animation-duration: 4.3s;
+}
+
+.led.light {
+  animation-name: blink-light;
+  animation-duration: 1.9s;
+}
+
+.led.busy {
+  animation-name: blink-busy;
+  animation-duration: 0.9s;
+}
+
+@keyframes blink-idle {
+  0%,
+  93%,
+  97%,
+  100% {
+    fill: #22c55e;
+  }
+
+  94%,
+  96% {
+    fill: var(--dim);
+  }
+}
+
+@keyframes blink-light {
+  0%,
+  18%,
+  25%,
+  44%,
+  51%,
+  58%,
+  65%,
+  100% {
+    fill: #22c55e;
+  }
+
+  19%,
+  24%,
+  45%,
+  50%,
+  59%,
+  64% {
+    fill: var(--dim);
+  }
+}
+
+@keyframes blink-busy {
+  0%,
+  14%,
+  27%,
+  38%,
+  55%,
+  64%,
+  83%,
+  100% {
+    fill: #22c55e;
+  }
+
+  15%,
+  26%,
+  39%,
+  54%,
+  65%,
+  82% {
+    fill: var(--dim);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led,
+  .led.idle,
+  .led.light,
+  .led.busy,
+  .hint,
+  .monitor,
+  .monitor::backdrop {
+    animation: none;
+  }
+
+  .drawer {
+    transition: none;
+  }
+}
+
+.port.patchPanel .jack-frame {
+  fill: #3b444c;
+  stroke: #59646e;
+}
+
+.port.wallSocket .jack-frame {
+  fill: #fff;
+  stroke: #aab4bd;
+}
+
+.port.target .jack-frame {
+  fill: #ffe0b8;
+  stroke: #d9730d;
+}
+
+.cable path {
+  stroke-linecap: round;
+}
+
+.cable > path {
+  fill: none;
+  stroke: var(--cable);
+  stroke-width: 6;
+  pointer-events: none;
+}
+
+.cable-0 {
+  --cable: #2f7fd1;
+}
+
+.cable-1 {
+  --cable: #e0a526;
+}
+
+.cable-2 {
+  --cable: #c2508b;
+}
+
+.cable-3 {
+  --cable: #3aa17e;
+}
+
+.cable-4 {
+  --cable: #8f6bd1;
+}
+
+.plug {
+  cursor: grab;
+  touch-action: none;
+}
+
+.plug-body {
+  fill: #eaf4fa;
+  fill-opacity: 0.88;
+  stroke: #7d93a3;
+}
+
+.plug-latch {
+  fill: #cfe2ec;
+  stroke: #7d93a3;
+}
+
+.plug-boot {
+  fill: var(--cable);
+  stroke: #00000055;
+}
+
+.plug-ribs {
+  stroke: #00000055;
+  stroke-width: 1.2;
+}
+
+.plug.selected .plug-body,
+.plug.selected .plug-boot {
+  stroke: #d9730d;
+  stroke-width: 3;
+}
+
+.monitor {
+  width: min(900px, 94vw);
+  max-width: none;
+  max-height: 96vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  animation: grow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.monitor::backdrop {
+  background: rgb(15 20 24 / 0.72);
+  animation: darken 0.28s ease-out;
+}
+
+@keyframes grow {
+  from {
+    opacity: 0.3;
+    transform: scale(0.18);
+  }
+}
+
+@keyframes darken {
+  from {
+    background: transparent;
+  }
+}
+
+.monitor-frame {
+  padding: 16px 16px 0;
+  border-radius: 14px;
+  background: #232b32;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+}
+
+.monitor-screen {
+  display: grid;
+  height: min(480px, 60vh);
+  padding: 26px;
+  border-radius: 3px;
+  background: linear-gradient(150deg, #0f4c75, #2c86b8);
+}
+
+.monitor-chin {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7rem;
+  height: 34px;
+  color: #c5ced6;
+  font-size: 0.85rem;
+}
+
+.monitor-power {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.monitor-stand {
+  width: 170px;
+  height: 34px;
+  margin: 0 auto;
+  background: #4c5862;
+  clip-path: polygon(22% 0, 78% 0, 84% 78%, 100% 78%, 100% 100%, 0 100%, 0 78%, 16% 78%);
+}
+
+.monitor-notice {
+  margin: 0.8rem 0 0;
+  color: #fff;
+  text-align: center;
+}
+
+.monitor-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.monitor-close svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.terminal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid #0b0f13;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0c0c0c;
+  color: #e6e6e6;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.terminal h2 {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  background: #e9edf0;
+  color: #1d2733;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.terminal-output {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.6rem 0.8rem;
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 0.95rem;
+}
+
+.terminal pre {
+  margin: 0 0 0.8rem;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminal form {
+  display: flex;
+}
+
+.terminal input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

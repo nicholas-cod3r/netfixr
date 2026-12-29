@@ -1,0 +1,352 @@
+{
+  "id": "no-internet-secretariat",
+  "version": 1,
+  "startRoomId": "secretariat",
+  "rooms": [
+    {
+      "id": "secretariat"
+    },
+    {
+      "id": "open-office"
+    },
+    {
+      "id": "server-room"
+    }
+  ],
+  "devices": [
+    {
+      "id": "pc-01",
+      "kind": "workstation",
+      "roomId": "open-office",
+      "label": "PC-01",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        }
+      ],
+      "network": {
+        "ip": "192.168.1.21",
+        "prefix": 24,
+        "gateway": "192.168.1.1"
+      }
+    },
+    {
+      "id": "socket-01",
+      "kind": "wallSocket",
+      "roomId": "open-office",
+      "label": "W1",
+      "ports": [
+        {
+          "id": "front-1",
+          "label": "W1",
+          "through": "back-1"
+        },
+        {
+          "id": "back-1",
+          "label": "W1",
+          "through": "front-1",
+          "concealed": true
+        }
+      ]
+    },
+    {
+      "id": "pc-02",
+      "kind": "workstation",
+      "roomId": "secretariat",
+      "label": "PC-02",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        }
+      ],
+      "network": {
+        "ip": "192.168.1.22",
+        "prefix": 24,
+        "gateway": "192.168.1.1"
+      }
+    },
+    {
+      "id": "socket-02",
+      "kind": "wallSocket",
+      "roomId": "secretariat",
+      "label": "W2",
+      "ports": [
+        {
+          "id": "front-1",
+          "label": "W2",
+          "through": "back-1"
+        },
+        {
+          "id": "back-1",
+          "label": "W2",
+          "through": "front-1",
+          "concealed": true
+        }
+      ]
+    },
+    {
+      "id": "panel-01",
+      "kind": "patchPanel",
+      "roomId": "server-room",
+      "label": "IT-011",
+      "ports": [
+        {
+          "id": "front-1",
+          "label": "W1",
+          "through": "back-1"
+        },
+        {
+          "id": "back-1",
+          "label": "W1",
+          "through": "front-1",
+          "concealed": true
+        },
+        {
+          "id": "front-2",
+          "label": "W2",
+          "through": "back-2"
+        },
+        {
+          "id": "back-2",
+          "label": "W2",
+          "through": "front-2",
+          "concealed": true
+        },
+        {
+          "id": "front-3",
+          "label": "W3",
+          "through": "back-3"
+        },
+        {
+          "id": "back-3",
+          "label": "W3",
+          "through": "front-3",
+          "concealed": true
+        },
+        {
+          "id": "front-4",
+          "label": "W4",
+          "through": "back-4"
+        },
+        {
+          "id": "back-4",
+          "label": "W4",
+          "through": "front-4",
+          "concealed": true
+        },
+        {
+          "id": "front-5",
+          "label": "W5",
+          "through": "back-5"
+        },
+        {
+          "id": "back-5",
+          "label": "W5",
+          "through": "front-5",
+          "concealed": true
+        },
+        {
+          "id": "front-6",
+          "label": "W6",
+          "through": "back-6"
+        },
+        {
+          "id": "back-6",
+          "label": "W6",
+          "through": "front-6",
+          "concealed": true
+        },
+        {
+          "id": "front-7",
+          "label": "W7",
+          "through": "back-7"
+        },
+        {
+          "id": "back-7",
+          "label": "W7",
+          "through": "front-7",
+          "concealed": true
+        },
+        {
+          "id": "front-8",
+          "label": "W8",
+          "through": "back-8"
+        },
+        {
+          "id": "back-8",
+          "label": "W8",
+          "through": "front-8",
+          "concealed": true
+        }
+      ]
+    },
+    {
+      "id": "switch-01",
+      "kind": "switch",
+      "roomId": "server-room",
+      "label": "IT-012",
+      "ports": [
+        {
+          "id": "port-1",
+          "label": "1"
+        },
+        {
+          "id": "port-2",
+          "label": "2"
+        },
+        {
+          "id": "port-3",
+          "label": "3"
+        },
+        {
+          "id": "port-4",
+          "label": "4"
+        },
+        {
+          "id": "port-5",
+          "label": "5"
+        },
+        {
+          "id": "port-6",
+          "label": "6"
+        },
+        {
+          "id": "port-7",
+          "label": "7"
+        },
+        {
+          "id": "port-8",
+          "label": "8"
+        }
+      ]
+    },
+    {
+      "id": "router-01",
+      "kind": "router",
+      "roomId": "server-room",
+      "label": "IT-013",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        }
+      ],
+      "network": {
+        "ip": "192.168.1.1",
+        "prefix": 24
+      },
+      "internetUplink": true
+    }
+  ],
+  "cables": [
+    {
+      "id": "wall-1",
+      "kind": "fixed",
+      "ends": [
+        {
+          "deviceId": "socket-01",
+          "portId": "back-1"
+        },
+        {
+          "deviceId": "panel-01",
+          "portId": "back-1"
+        }
+      ]
+    },
+    {
+      "id": "wall-2",
+      "kind": "fixed",
+      "ends": [
+        {
+          "deviceId": "socket-02",
+          "portId": "back-1"
+        },
+        {
+          "deviceId": "panel-01",
+          "portId": "back-2"
+        }
+      ]
+    },
+    {
+      "id": "patch-1",
+      "kind": "patch",
+      "roomId": "open-office",
+      "ends": [
+        {
+          "deviceId": "pc-01",
+          "portId": "lan"
+        },
+        {
+          "deviceId": "socket-01",
+          "portId": "front-1"
+        }
+      ]
+    },
+    {
+      "id": "patch-2",
+      "kind": "patch",
+      "roomId": "secretariat",
+      "ends": [
+        {
+          "deviceId": "pc-02",
+          "portId": "lan"
+        },
+        {
+          "deviceId": "socket-02",
+          "portId": "front-1"
+        }
+      ]
+    },
+    {
+      "id": "patch-3",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "router-01",
+          "portId": "lan"
+        },
+        {
+          "deviceId": "switch-01",
+          "portId": "port-1"
+        }
+      ]
+    },
+    {
+      "id": "patch-4",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "panel-01",
+          "portId": "front-1"
+        },
+        {
+          "deviceId": "switch-01",
+          "portId": "port-2"
+        }
+      ]
+    },
+    {
+      "id": "patch-5",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "panel-01",
+          "portId": "front-2"
+        },
+        null
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-02",
+      "target": "8.8.8.8"
+    }
+  ]
+}

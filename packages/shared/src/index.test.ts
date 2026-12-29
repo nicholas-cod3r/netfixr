@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { commandSchema, saveGameSchema, visibleStateSchema } from './index.ts'
+
+const port = { deviceId: 'switch', portId: '1' }
+
+describe('commandSchema', () => {
+  it.each([
+    { type: 'move', roomId: 'office' },
+    { type: 'plugCable', cableId: 'c', end: 0, port },
+    { type: 'unplugCable', cableId: 'c', end: 1 },
+    { type: 'runTerminal', deviceId: 'pc', input: '' },
+  ])('accepts $type', (command) => expect(commandSchema.parse(command)).toEqual(command))
+
+  it.each([
+    ['an unknown type', { type: 'solve' }],
+    ['a missing field', { type: 'move' }],
+    ['an extra field', { type: 'move', roomId: 'office', admin: true }],
+    ['a third cable end', { type: 'unplugCable', cableId: 'c', end: 2 }],
+    ['oversized input', { type: 'runTerminal', deviceId: 'pc', input: 'x'.repeat(501) }],
+    ['nothing', null],
+  ])('rejects %s', (_name, value) => expect(commandSchema.safeParse(value).success).toBe(false))
+})
+
+describe('visibleStateSchema', () => {
+  const view = {
+    rooms: [{ id: 'a' }],
+    currentRoomId: 'a',
+    devices: [],
+    cables: [{ id: 'c', ends: [port, null] }],
+  }
+
+  it('accepts a view', () => expect(visibleStateSchema.parse(view)).toEqual(view))
+
+  it('rejects leaked hidden state', () =>
+    expect(visibleStateSchema.safeParse({ ...view, goals: [] }).success).toBe(false))
+})
+
+describe('saveGameSchema', () => {
+  it('checks every command in the log', () => {
+    const save = {
+      engineVersion: 1,
+      scenarioId: 's',
+      scenarioVersion: 1,
+      seed: 1,
+      log: [{ type: 'move', roomId: 'a' }],
+    }
+
+    expect(saveGameSchema.safeParse(save).success).toBe(true)
+    expect(saveGameSchema.safeParse({ ...save, log: [{ type: 'cheat' }] }).success).toBe(false)
+  })
+})

@@ -1,0 +1,67 @@
+import type { Command, EndIndex, PortRef, VisibleCable } from '@netfixr/engine'
+import { FLOOR_Y, isSamePort, type Point, type RoomLayout } from '../office/layout.ts'
+
+export interface PlugRef {
+  readonly cableId: string
+  readonly end: EndIndex
+}
+
+export const isSamePlug = (a: PlugRef | null, b: PlugRef): boolean =>
+  a?.cableId === b.cableId && a.end === b.end
+
+/** Moving a plug is one gesture for the player, but pulling out and plugging in are separate steps. */
+export const planMove = (cable: VisibleCable, end: EndIndex, target: PortRef | null): Command[] => {
+  const current = cable.ends[end]
+
+  if (isSamePort(current, target)) {
+    return []
+  }
+
+  const commands: Command[] = []
+
+  if (current) {
+    commands.push({ type: 'unplugCable', cableId: cable.id, end })
+  }
+
+  if (target) {
+    commands.push({ type: 'plugCable', cableId: cable.id, end, port: target })
+  }
+
+  return commands
+}
+
+/** Where the player left the plugs of a cable. Only matters for loose ends. */
+export type PlugSpots = readonly [Point, Point]
+
+/** Where a plug comes to rest that is next to a port, but not in it. */
+export const hangBelow = (port: Point): Point => ({ x: port.x + 18, y: port.y + 74 })
+
+/**
+ * Where both plugs of a cable are drawn. A loose end stays where the player left it. One that was never
+ * touched hangs below the other end or lies on the floor.
+ */
+export const placePlugs = (
+  cable: VisibleCable,
+  index: number,
+  layout: RoomLayout,
+  spots?: PlugSpots,
+): PlugSpots => {
+  const at = (end: EndIndex): Point | undefined => {
+    const ref = cable.ends[end]
+    return ref ? layout.ports.find((port) => isSamePort(port.ref, ref)) : undefined
+  }
+
+  const [a, b] = [at(0) ?? spots?.[0], at(1) ?? spots?.[1]]
+  const onFloor: Point = { x: 80 + index * 60, y: FLOOR_Y + 50 }
+  return [
+    a ?? (b ? hangBelow(b) : onFloor),
+    b ?? (a ? hangBelow(a) : { x: onFloor.x + 40, y: onFloor.y }),
+  ]
+}
+
+/** Cables hang through. Between ports above each other they also bow out, to keep the link lights visible. */
+export const cablePath = (a: Point, b: Point): string => {
+  const bow = 50 * (1 - Math.min(Math.abs(a.x - b.x) / 100, 1))
+  const sag = 30 + Math.hypot(a.x - b.x, a.y - b.y) * 0.15
+  return `M ${a.x} ${a.y} C ${a.x - bow} ${a.y + sag}, ${b.x - bow} ${b.y + sag}, ${b.x} ${b.y}`
+}

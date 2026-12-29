@@ -1,0 +1,7 @@
+coverage/
+dist/
+playwright-report/
+test-results/
+package-lock.json
+# Prose is laid out by hand.
+*.md

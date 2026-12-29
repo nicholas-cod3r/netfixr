@@ -1,0 +1,104 @@
+import type {
+  CableEnd,
+  Command,
+  CommandError,
+  DispatchResult,
+  SaveGame,
+  TerminalResult,
+  VisibleState,
+} from '@netfixr/engine'
+import { z } from 'zod'
+
+/**
+ * Schemas of everything that crosses the network. `satisfies` ties them to the engine's types, and
+ * strict objects make an unexpected field, such as leaked hidden state, an error.
+ */
+
+const id = z.string().min(1).max(100)
+const endIndex = z.union([z.literal(0), z.literal(1)])
+const portRef = z.strictObject({ deviceId: id, portId: id })
+
+export const commandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('move'), roomId: id }),
+  z.strictObject({ type: z.literal('plugCable'), cableId: id, end: endIndex, port: portRef }),
+  z.strictObject({ type: z.literal('unplugCable'), cableId: id, end: endIndex }),
+  z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
+]) satisfies z.ZodType<Command>
+
+const commandErrorSchema = z.enum([
+  'unknownRoom',
+  'notHere',
+  'endAlreadyPlugged',
+  'endNotPlugged',
+  'portOccupied',
+  'noTerminal',
+  'emptyInput',
+]) satisfies z.ZodType<CommandError>
+
+const terminalResultSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('ping'),
+    source: z.string().nullable(),
+    target: z.string(),
+    outcome: z.enum(['reply', 'timedOut', 'hostUnreachable', 'transmitFailed']),
+  }),
+  z.strictObject({ type: z.literal('unknownHost'), host: z.string() }),
+  z.strictObject({ type: z.literal('usage'), command: z.literal('ping') }),
+  z.strictObject({ type: z.literal('help') }),
+  z.strictObject({ type: z.literal('unknownCommand'), name: z.string() }),
+]) satisfies z.ZodType<TerminalResult>
+
+const cableEndSchema = portRef.nullable() satisfies z.ZodType<CableEnd>
+
+export const visibleStateSchema = z.strictObject({
+  rooms: z.array(z.strictObject({ id })),
+  currentRoomId: id,
+  devices: z.array(
+    z.strictObject({
+      id,
+      kind: z.enum(['workstation', 'wallSocket', 'patchPanel', 'switch', 'router']),
+      label: z.string(),
+      ports: z.array(
+        z.strictObject({
+          id,
+          label: z.string(),
+          led: z.enum(['off', 'idle', 'light', 'busy']).nullable(),
+          occupied: z.boolean(),
+        }),
+      ),
+      terminal: z
+        .array(z.strictObject({ input: z.string(), result: terminalResultSchema }))
+        .optional(),
+    }),
+  ),
+  cables: z.array(z.strictObject({ id, ends: z.tuple([cableEndSchema, cableEndSchema]) })),
+}) satisfies z.ZodType<VisibleState>
+
+export const dispatchResultSchema = z.strictObject({
+  view: visibleStateSchema,
+  error: commandErrorSchema.optional(),
+}) satisfies z.ZodType<DispatchResult>
+
+export const checkResultSchema = z.strictObject({ solved: z.boolean() })
+
+export const saveGameSchema = z.strictObject({
+  engineVersion: z.int(),
+  scenarioId: id,
+  scenarioVersion: z.int(),
+  seed: z.int(),
+  log: z.array(commandSchema),
+}) satisfies z.ZodType<SaveGame>
+
+export const createSessionRequestSchema = z.strictObject({ scenarioId: id })
+
+export const createSessionResponseSchema = z.strictObject({
+  sessionId: id,
+  view: visibleStateSchema,
+})
+
+/** Failures of the transport, as opposed to commands the game itself refused. */
+export const apiErrorSchema = z.strictObject({
+  error: z.enum(['invalidRequest', 'unknownScenario', 'unknownSession', 'notFound', 'internal']),
+})
+
+export type ApiError = z.infer<typeof apiErrorSchema>

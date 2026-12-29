@@ -1,0 +1,18 @@
+{
+  "name": "@netfixr/server",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@netfixr/content": "0.1.0",
+    "@netfixr/engine": "0.1.0",
+    "@netfixr/shared": "0.1.0",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
+  }
+}

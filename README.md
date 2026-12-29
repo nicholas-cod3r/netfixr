@@ -1,0 +1,49 @@
+# NetFixr
+
+A browser game that teaches IT troubleshooting. You look after the network of a small office: trace cables, read link lights, use the computers and close tickets.
+
+**Status:** technical prototype with one playable ticket, in English and Hungarian.
+
+## Run it
+
+You need Node.js 24 or newer.
+
+```
+npm install
+npm run dev
+```
+
+This starts the client and the game server together. Open:
+
+- http://localhost:5173 to run the game engine in the browser;
+- http://localhost:5173/?session=remote to run it on the server.
+
+## Check it
+
+| Command | What it does |
+|---|---|
+| `npm run typecheck` | Checks types |
+| `npm run lint` | Checks code rules and layer boundaries |
+| `npm run format` | Lays out all code with Prettier; `format:check` only checks it |
+| `npm test` | Runs the unit and integration tests |
+| `npm run test:coverage` | Same, and fails below 100% branch coverage |
+| `npm run test:e2e` | Plays the game in a real browser, with the engine in both places |
+
+The last one needs a browser once: `npx playwright install chromium`.
+
+## Find your way around
+
+| Folder | Contents |
+|---|---|
+| `packages/engine` | The simulation. Pure and deterministic, no dependencies |
+| `packages/content` | Tickets as data files, with texts and a model solution |
+| `packages/shared` | Schemas of the data exchanged with the server |
+| `apps/web` | React client |
+| `apps/server` | Fastify server |
+| `docs` | Feasibility study and architecture decisions (in Hungarian) |
+
+To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. The tests check it automatically: it must be broken at the start, solvable by its model solution, and complete in both languages.
+
+## License
+
+Code: AGPLv3. Graphics: a Creative Commons ShareAlike license, exact version to be decided.

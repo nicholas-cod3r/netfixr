@@ -1,0 +1,10 @@
+{
+  "title": "No internet in the secretariat",
+  "description": "\"Good morning! The internet has been down on my computer (PC-02) since this morning. A colleague in the open-plan office can work normally. Could you take a look?\"",
+  "briefing": "The router's address is 192.168.1.1. To test the internet connection you can ping 8.8.8.8. Close the ticket when you have made sure that everything works.",
+  "rooms": {
+    "secretariat": "Secretariat",
+    "open-office": "Open-plan office",
+    "server-room": "Server room"
+  }
+}

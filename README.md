@@ -44,6 +44,28 @@ The last one needs a browser once: `npx playwright install chromium`.
 
 To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. A ticket starts from a working office in `packages/content/offices` and lists only what is different. The tests check it automatically: the fault must come from the ticket and not from the office, each of its model solutions must fix it, and the texts must be complete in both languages.
 
+## Translations
+
+Every text for the player is in a JSON file named after its language, next to what it belongs to:
+
+| Texts | Files |
+|---|---|
+| User interface | `apps/web/src/i18n/<language>.json` |
+| Rooms | `packages/content/offices/<office>/<language>.json` |
+| Tickets | `packages/content/tickets/<ticket>/<language>.json` |
+
+English is the original. **When you change an English text, change its translations in the same commit**, because no test can tell that a translation is out of date. Missing texts, unknown texts and damaged `{placeholders}` are found by `npm run typecheck` and `npm test`.
+
+To send the texts to a translator, pack them together with the [guide for translators](docs/translating.md). The archive contains the last commit:
+
+```
+git archive -o hu.zip HEAD docs/translating.md $(git ls-files '*/en.json' '*/hu.json')
+```
+
+To see what has changed in English since an earlier commit, use `git diff <commit> -- '*/en.json'`. When the files come back, unpack them over the project, look through `git diff`, then run `npm run format`, `npm run typecheck` and `npm test`.
+
+To add a language, add it to `locales` in `packages/content/src/index.ts` and put a translated file next to every `en.json`. The type checker lists the places where the new files have to be registered.
+
 ## License
 
 Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics: a Creative Commons ShareAlike license, exact version to be decided.

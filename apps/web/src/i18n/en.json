@@ -1,0 +1,112 @@
+{
+  "languageName": "English",
+  "language": "Language",
+  "loading": "Loading…",
+  "loadFailed": "The game could not be started. The game server may not be running.",
+  "retry": "Try again",
+  "rooms": "Rooms",
+  "tickets": "Tickets",
+  "level": "Level {level}",
+  "statuses": {
+    "new": "New",
+    "started": "In progress",
+    "solved": "Solved"
+  },
+  "startOver": "Start over",
+  "ticket": "Ticket",
+  "ticketClosed": "This ticket is closed.",
+  "backToTickets": "Back to the tickets",
+  "closeTicket": "Close ticket",
+  "controls": "Drag a plug to a port, or click the plug first and then the port. To use a computer, click its screen.",
+  "openHint": "Tip",
+  "closeHint": "Close tip",
+  "showRear": "Rear of the rack",
+  "showFront": "Front of the rack",
+  "cable": {
+    "patch": {
+      "blue": "blue cable",
+      "yellow": "yellow cable",
+      "pink": "pink cable",
+      "green": "green cable",
+      "purple": "purple cable"
+    },
+    "power": "power cable {number}",
+    "cord": "power strip cable {number}"
+  },
+  "end": {
+    "rj45": "end {number}",
+    "schuko": "wall plug",
+    "c13": "UPS plug",
+    "inlet": "device plug"
+  },
+  "cableEnd": {
+    "plugged": "{cable}, {end}: {place}",
+    "loose": "{cable}, {end}: loose"
+  },
+  "selectedCable": "Selected: {cable}",
+  "pullOut": "Pull out",
+  "cancel": "Cancel",
+  "openTerminal": "Use {device}",
+  "powerButton": {
+    "on": "Power button of {device}, light on",
+    "off": "Power button of {device}, light off",
+    "battery": "Power button of {device}, running on battery"
+  },
+  "rockerSwitch": {
+    "on": "Switch of {device}, light on",
+    "off": "Switch of {device}, light off"
+  },
+  "noSignal": "No signal",
+  "leaveComputer": "Back to the room",
+  "commandLine": "Command",
+  "port": {
+    "inlet": "Power inlet of {device}",
+    "captive": "Built-in cable of {device}",
+    "outlet": "Outlet {label} of {device}",
+    "network": {
+      "noLight": "Port {label} of {device}",
+      "lightOff": "Port {label} of {device}, link light off",
+      "lightOn": "Port {label} of {device}, link light on"
+    }
+  },
+  "tools": "Tools",
+  "cableTester": "Cable tester",
+  "spareCable": "Spare UTP cable",
+  "takeOut": "take out",
+  "bringHere": "bring here from: {room}",
+  "putAway": "put away",
+  "lamps": {
+    "lit": "Lamps of {tester}, lit: {lamps}",
+    "none": "Lamps of {tester}, lit: none"
+  },
+  "callTechnician": "Call the technician",
+  "whichLine": "Which line is faulty?",
+  "whichFault": "What is wrong with it?",
+  "faults": {
+    "brokenWire": "Broken wire",
+    "shortCircuit": "Short circuit",
+    "swappedWires": "Swapped wires"
+  },
+  "requestRepair": "Request the repair",
+  "notices": {
+    "unknownRoom": "There is no such room.",
+    "notHere": "You cannot reach that from here.",
+    "endAlreadyPlugged": "This end of the cable is already plugged in.",
+    "endNotPlugged": "This end of the cable is not plugged in.",
+    "captiveEnd": "This cable is part of the device.",
+    "wrongConnector": "This plug does not fit there.",
+    "portOccupied": "There is already a cable in that port.",
+    "noPowerButton": "This device has no power button.",
+    "nothingHappens": "You press the button, but nothing happens.",
+    "poweredOff": "The computer is not running.",
+    "noTerminal": "This device has no command line.",
+    "emptyInput": "Type a command first.",
+    "cableAttached": "There is still a cable in it. Pull that out first.",
+    "stillPlugged": "This cable is still plugged in. Pull it out first.",
+    "wrongDiagnosis": "The technician did not find that fault on this line, and repaired nothing.",
+    "repaired": "The technician has replaced the damaged cable in the wall.",
+    "connectionLost": "No connection to the server. Your game is not lost, try again.",
+    "solved": "Fixed! The user can work again, the ticket is closed.",
+    "notSolved": "The user reports that the problem is still there."
+  }
+}

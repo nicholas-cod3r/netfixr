@@ -23,8 +23,6 @@ type Page =
     }
   | null
 
-const languageNames: Readonly<Record<Locale, string>> = { en: 'English', hu: 'Magyar' }
-
 export const App = ({ tickets, openSession, initialLocale }: Props) => {
   const [locale, setLocale] = useState(initialLocale)
   const [page, setPage] = useState<Page>(null)
@@ -100,7 +98,7 @@ export const App = ({ tickets, openSession, initialLocale }: Props) => {
           <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
             {locales.map((item) => (
               <option key={item} value={item}>
-                {languageNames[item]}
+                {messages[item].languageName}
               </option>
             ))}
           </select>

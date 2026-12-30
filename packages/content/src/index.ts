@@ -27,21 +27,27 @@ export interface Ticket extends TicketData {
   readonly text: Readonly<Record<Locale, TicketText>>
 }
 
-const roomNames = { en: officeTextSchema.parse(officeEn), hu: officeTextSchema.parse(officeHu) }
+/** What a file says in each language. */
+type Texts = Readonly<Record<Locale, unknown>>
 
-const load = (ticket: unknown, en: unknown, hu: unknown): Ticket => ({
+const inEveryLanguage = <Text>(read: (locale: Locale) => Text): Readonly<Record<Locale, Text>> =>
+  Object.fromEntries(locales.map((locale) => [locale, read(locale)])) as Record<Locale, Text>
+
+const officeTexts: Texts = { en: officeEn, hu: officeHu }
+
+const load = (ticket: unknown, texts: Texts): Ticket => ({
   ...buildTicket(office, ticket),
-  text: {
-    en: { ...ticketTextSchema.parse(en), ...roomNames.en },
-    hu: { ...ticketTextSchema.parse(hu), ...roomNames.hu },
-  },
+  text: inEveryLanguage((locale) => ({
+    ...ticketTextSchema.parse(texts[locale]),
+    ...officeTextSchema.parse(officeTexts[locale]),
+  })),
 })
 
 /** In the order in which they are offered to the player. */
 export const tickets: readonly Ticket[] = [
-  load(noInternetTicket, noInternetEn, noInternetHu),
-  load(noPowerTicket, noPowerEn, noPowerHu),
-  load(brokenCableTicket, brokenCableEn, brokenCableHu),
+  load(noInternetTicket, { en: noInternetEn, hu: noInternetHu }),
+  load(noPowerTicket, { en: noPowerEn, hu: noPowerHu }),
+  load(brokenCableTicket, { en: brokenCableEn, hu: brokenCableHu }),
 ]
 
 export const findTicket = (scenarioId: string): Ticket | undefined =>

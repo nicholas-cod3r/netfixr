@@ -1,0 +1,112 @@
+{
+  "languageName": "Magyar",
+  "language": "Nyelv",
+  "loading": "Betöltés…",
+  "loadFailed": "A játékot nem sikerült elindítani. Lehet, hogy nem fut a játékszerver.",
+  "retry": "Újra",
+  "rooms": "Szobák",
+  "tickets": "Hibajegyek",
+  "level": "{level}. szint",
+  "statuses": {
+    "new": "Új",
+    "started": "Folyamatban",
+    "solved": "Megoldva"
+  },
+  "startOver": "Újrakezdés",
+  "ticket": "Hibajegy",
+  "ticketClosed": "Ez a hibajegy le van zárva.",
+  "backToTickets": "Vissza a hibajegyekhez",
+  "closeTicket": "Hibajegy lezárása",
+  "controls": "Húzd a csatlakozót egy portra, vagy kattints előbb a csatlakozóra, aztán a portra. A számítógépet a képernyőjére kattintva használhatod.",
+  "openHint": "Tipp",
+  "closeHint": "Tipp bezárása",
+  "showRear": "A rack hátulról",
+  "showFront": "A rack elölről",
+  "cable": {
+    "patch": {
+      "blue": "kék kábel",
+      "yellow": "sárga kábel",
+      "pink": "rózsaszín kábel",
+      "green": "zöld kábel",
+      "purple": "lila kábel"
+    },
+    "power": "{number}. tápkábel",
+    "cord": "{number}. elosztókábel"
+  },
+  "end": {
+    "rj45": "{number}. vég",
+    "schuko": "villásdugó",
+    "c13": "szünetmentes felőli dugó",
+    "inlet": "készülék felőli dugó"
+  },
+  "cableEnd": {
+    "plugged": "{cable}, {end}: {place}",
+    "loose": "{cable}, {end}: nincs bedugva"
+  },
+  "selectedCable": "Kijelölve: {cable}",
+  "pullOut": "Kihúzás",
+  "cancel": "Mégse",
+  "openTerminal": "{device} használata",
+  "powerButton": {
+    "on": "{device} bekapcsológombja, világít",
+    "off": "{device} bekapcsológombja, nem világít",
+    "battery": "{device} bekapcsológombja, akkumulátorról megy"
+  },
+  "rockerSwitch": {
+    "on": "{device} kapcsolója, világít",
+    "off": "{device} kapcsolója, nem világít"
+  },
+  "noSignal": "Nincs jel",
+  "leaveComputer": "Vissza a szobába",
+  "commandLine": "Parancs",
+  "port": {
+    "inlet": "{device}, tápcsatlakozó",
+    "captive": "{device}, beépített kábel",
+    "outlet": "{device}, {label}. konnektor",
+    "network": {
+      "noLight": "{device}, {label} port",
+      "lightOff": "{device}, {label} port, a kapcsolatjelző nem világít",
+      "lightOn": "{device}, {label} port, a kapcsolatjelző világít"
+    }
+  },
+  "tools": "Eszközök",
+  "cableTester": "Kábelteszter",
+  "spareCable": "Tartalék UTP kábel",
+  "takeOut": "elővesz",
+  "bringHere": "idehoz innen: {room}",
+  "putAway": "eltesz",
+  "lamps": {
+    "lit": "{tester} lámpái, világít: {lamps}",
+    "none": "{tester} lámpái, világít: egyik sem"
+  },
+  "callTechnician": "Szerelő hívása",
+  "whichLine": "Melyik vonal hibás?",
+  "whichFault": "Mi a baja?",
+  "faults": {
+    "brokenWire": "Szakadt ér",
+    "shortCircuit": "Zárlat",
+    "swappedWires": "Felcserélt erek"
+  },
+  "requestRepair": "Javítás kérése",
+  "notices": {
+    "unknownRoom": "Nincs ilyen szoba.",
+    "notHere": "Ezt innen nem éred el.",
+    "endAlreadyPlugged": "A kábelnek ez a vége már be van dugva.",
+    "endNotPlugged": "A kábelnek ez a vége nincs bedugva.",
+    "captiveEnd": "Ez a kábel a készülék része.",
+    "wrongConnector": "Ez a dugó ide nem illik.",
+    "portOccupied": "Ebben a csatlakozóban már van kábel.",
+    "noPowerButton": "Ezen az eszközön nincs bekapcsológomb.",
+    "nothingHappens": "Megnyomod a gombot, de nem történik semmi.",
+    "poweredOff": "A számítógép nem fut.",
+    "noTerminal": "Ennek az eszköznek nincs parancssora.",
+    "emptyInput": "Előbb írj be egy parancsot.",
+    "cableAttached": "Még van benne kábel. Előbb húzd ki.",
+    "stillPlugged": "Ez a kábel még be van dugva. Előbb húzd ki.",
+    "wrongDiagnosis": "A szerelő ezen a vonalon nem találta ezt a hibát, így nem javított semmit.",
+    "repaired": "A szerelő kicserélte a falban a sérült kábelt.",
+    "connectionLost": "Nincs kapcsolat a szerverrel. A játékod nem veszett el, próbáld újra.",
+    "solved": "Megjavult! A felhasználó újra tud dolgozni, a hibajegy lezárva.",
+    "notSolved": "A felhasználó szerint a hiba továbbra is fennáll."
+  }
+}

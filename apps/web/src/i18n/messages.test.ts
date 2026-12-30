@@ -1,6 +1,38 @@
-import { locales } from '@netfixr/content'
+import { locales, type Locale } from '@netfixr/content'
 import { describe, expect, it } from 'vitest'
+import en from './en.json' with { type: 'json' }
+import hu from './hu.json' with { type: 'json' }
 import { messages, pickLocale } from './messages.ts'
+
+const files: Readonly<Record<Locale, object>> = { en, hu }
+
+/** Every text of a language file by its path, such as `cable.power`. */
+const flatten = (texts: object, prefix = ''): [string, string][] =>
+  Object.entries(texts).flatMap(([key, value]: [string, string | object]) =>
+    typeof value === 'string'
+      ? [[prefix + key, value] satisfies [string, string]]
+      : flatten(value, `${prefix}${key}.`),
+  )
+
+const placeholders = (text: string): string[] => (text.match(/\{.*?\}/g) ?? []).sort()
+
+describe.each(locales)('language file %s', (locale) => {
+  const texts = flatten(files[locale])
+
+  it('has the same texts as the English one, with the same placeholders', () => {
+    const outline = (entries: [string, string][]) =>
+      Object.fromEntries(entries.map(([path, text]) => [path, placeholders(text)]))
+
+    expect(outline(texts)).toEqual(outline(flatten(en)))
+  })
+
+  it('has no empty text and no stray brace', () => {
+    for (const [path, text] of texts) {
+      expect(text.trim(), path).not.toBe('')
+      expect(text.replace(/\{\w+\}/g, ''), path).not.toMatch(/[{}]/)
+    }
+  })
+})
 
 describe('pickLocale', () => {
   it.each([
@@ -10,6 +42,8 @@ describe('pickLocale', () => {
     [['de-DE'], 'en'],
     [[], 'en'],
   ])('%j gives %s', (preferred, expected) => expect(pickLocale(preferred)).toBe(expected))
+
+  it.each(locales)('knows %s', (locale) => expect(pickLocale([locale])).toBe(locale))
 })
 
 describe.each(locales)('messages in %s', (locale) => {
@@ -91,5 +125,31 @@ describe.each(locales)('messages in %s', (locale) => {
   it('tell a loose cable end from a plugged one', () => {
     expect(t.cableEnd('c', 'end 1', 'port X')).toMatch(/^C, end 1: port X$/)
     expect(t.cableEnd('c', 'end 1', null)).not.toContain('null')
+  })
+
+  it('leave no placeholder unfilled', () => {
+    const lamps = Array<boolean>(8).fill(false)
+
+    const texts = [
+      t.level(1),
+      ...(['patch', 'power', 'cord'] as const).map((kind) => t.cable(kind, 0)),
+      ...(['rj45', 'schuko', 'c13', 'inlet'] as const).map((fits) => t.end(fits, 1)),
+      t.selectedCable('c'),
+      t.openTerminal('d'),
+      ...(['on', 'off', 'battery', null] as const).map((light) => t.powerButton('d', light)),
+      ...(['on', 'off'] as const).map((light) => t.rockerSwitch('d', light)),
+      t.cableEnd('c', 'e', 'p'),
+      t.cableEnd('c', 'e', null),
+      ...(['inlet', 'captive', 'schuko', 'c13', 'rj45'] as const).flatMap((connector) =>
+        (['idle', 'off', null] as const).map((led) => t.port('d', { label: '1', connector, led })),
+      ),
+      t.bringHere('r'),
+      t.lamps('m', lamps),
+      t.lamps('m', lamps.with(0, true)),
+    ]
+
+    for (const text of texts) {
+      expect(text).not.toMatch(/[{}]|undefined/)
+    }
   })
 })

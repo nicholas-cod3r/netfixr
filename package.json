@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "dev": "concurrently --kill-others --names client,server \"npm run dev -w @netfixr/web\" \"npm run dev -w @netfixr/server\"",
+    "check": "concurrently --group \"npm:typecheck\" \"npm:lint\" \"npm:format:check\" \"npm:test:coverage\" \"npm:test:e2e\"",
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/engine/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier . --write && eslint . --fix && prettier . --write",

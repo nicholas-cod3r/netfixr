@@ -98,7 +98,7 @@ A kiadás és a saját hostolás későbbi feladat. A tervezett megoldás egy Do
 
 - Egy funkció csak a teszteivel együtt számít késznek.
 - Minden javított hiba kap egy tesztet, amely a javítás nélkül elbukik.
-- A motorban minden ág fedett, kivétel csak indoklással lehet. Az ágfedettséget a CI méri.
+- A motorban minden ág fedett, kivétel csak indoklással lehet. Az ágfedettséget az `npm run check` méri.
 - A Playwright nem ismétli meg az egységteszteket.
 
 ## Kockázatok

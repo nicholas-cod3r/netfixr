@@ -22,6 +22,7 @@ This starts the client and the game server together. Open:
 
 | Command | What it does |
 |---|---|
+| `npm run check` | Runs all the checks below at once; do this before every commit |
 | `npm run typecheck` | Checks types |
 | `npm run lint` | Checks code rules and layer boundaries |
 | `npm run format` | Lays out all code with Prettier; `format:check` only checks it |

@@ -25,12 +25,22 @@ interface Props {
   readonly initialView: VisibleState
   readonly text: TicketText
   readonly t: Messages
+  /** Draws the bar above the page with something in its middle. */
+  readonly renderTop: (middle: ReactNode) => ReactNode
   readonly onSolved: () => void
   /** Back to the list of tickets. */
   readonly onLeave: () => void
 }
 
-export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }: Props) => {
+export const GameScreen = ({
+  session,
+  initialView,
+  text,
+  t,
+  renderTop,
+  onSolved,
+  onLeave,
+}: Props) => {
   const [closed, setClosed] = useState(false)
 
   const [sounds] = useState(createRoomSounds)
@@ -51,9 +61,10 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
     },
   )
 
-  const [usedDeviceId, setUsedDeviceId] = useState<string | null>(null)
-  /** Where the screen of the used computer is on the page: the monitor window grows out of it. */
-  const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 })
+  /** The computers that the player is sitting at. They wait while the player is in another room. */
+  const [usedIds, setUsedIds] = useState<readonly string[]>([])
+  /** Where the clicked monitor is on the page, from which the large one grows. */
+  const [origin, setOrigin] = useState<Point | null>(null)
 
   /** By screen, so that everything is found as it was left, but nothing outlives a restart. */
   const [desktops, setDesktops] = useState<Readonly<Record<string, DesktopState>>>({})
@@ -67,7 +78,17 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
   /** They open in the same place, so only one at a time. */
   const [help, setHelp] = useState<'hint' | 'technician' | null>(null)
   const { view } = game
-  const used = view.devices.find((device) => device.id === usedDeviceId)
+  const used = view.devices.find((device) => usedIds.includes(device.id))
+
+  /** What had the focus before the monitor took it. */
+  const opener = useRef<HTMLElement | null>(null)
+  const usedId = used?.id
+
+  useEffect(() => {
+    if (usedId === undefined) {
+      opener.current?.focus()
+    }
+  }, [usedId])
 
   const office = useRef<HTMLDivElement>(null)
   const placeTool = (toolId: string) => game.run({ type: 'placeTool', toolId })
@@ -140,17 +161,8 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
   const isGood = game.notice === 'solved' || game.notice === 'repaired'
 
   return (
-    <main className="game">
-      <TicketDrawer
-        text={text}
-        open={ticketOpen}
-        closed={closed}
-        t={t}
-        onToggle={() => setTicketOpen(!ticketOpen)}
-        onCloseTicket={() => void game.closeTicket()}
-        onLeave={onLeave}
-      />
-      <div className="office" ref={office}>
+    <>
+      {renderTop(
         <nav aria-label={t.rooms}>
           {view.rooms.map(({ id }) => (
             <button
@@ -159,75 +171,94 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
               aria-current={id === view.currentRoomId ? 'location' : undefined}
               onClick={() => {
                 power.completeAll()
+                setOrigin(null)
                 void game.run({ type: 'move', roomId: id })
               }}
             >
               {text.rooms[id]}
             </button>
           ))}
-        </nav>
-        <ToolBag
-          tools={view.tools}
-          currentRoomId={view.currentRoomId}
-          roomNames={text.rooms}
-          t={t}
-          carry={carry}
-          onPlace={(toolId) => void placeTool(toolId)}
-          onPack={(toolId) => void packTool(toolId)}
-        />
-        <CarriedTool carried={carry.carried} />
-        {/* While a computer is in use, messages appear on it instead. */}
-        <p role="status" className={isGood ? 'toast good' : 'toast'}>
-          {!used && game.notice && t.notices[game.notice]}
-        </p>
-        <RoomView
-          key={view.currentRoomId}
-          view={view}
-          t={t}
-          spots={spots[view.currentRoomId] ?? {}}
-          carry={carry}
-          renderScreen={(device) => renderScreen(device, false)}
-          onPlace={layCable}
-          onCommands={(commands) => game.run(...commands)}
-          onPressPower={pressPower}
-          onUseDevice={(deviceId, position) => {
-            setOrigin(position)
-            game.dismissNotice()
-            setUsedDeviceId(deviceId)
-          }}
-        />
-        <div className="help">
-          <Technician
-            key={view.currentRoomId}
-            devices={view.devices}
-            open={help === 'technician'}
+        </nav>,
+      )}
+      <main className="game">
+        {/* Nothing behind the monitor can be used. */}
+        <div className="behind" inert={used !== undefined}>
+          <TicketDrawer
+            text={text}
+            open={ticketOpen}
+            closed={closed}
             t={t}
-            onToggle={() => setHelp(help === 'technician' ? null : 'technician')}
-            onOrder={(order) => {
-              setHelp(null)
-              void game.run(order)
-            }}
+            onToggle={() => setTicketOpen(!ticketOpen)}
+            onCloseTicket={() => void game.closeTicket()}
+            onLeave={onLeave}
           />
-          <Hint
-            text={text.hint}
-            open={help === 'hint'}
-            t={t}
-            onToggle={() => setHelp(help === 'hint' ? null : 'hint')}
-          />
+          <div className="office" ref={office}>
+            <ToolBag
+              tools={view.tools}
+              currentRoomId={view.currentRoomId}
+              roomNames={text.rooms}
+              t={t}
+              carry={carry}
+              onPlace={(toolId) => void placeTool(toolId)}
+              onPack={(toolId) => void packTool(toolId)}
+            />
+            <CarriedTool carried={carry.carried} />
+            {/* While a computer is in use, messages appear on it instead. */}
+            <p role="status" className={isGood ? 'toast good' : 'toast'}>
+              {!used && game.notice && t.notices[game.notice]}
+            </p>
+            <RoomView
+              key={view.currentRoomId}
+              view={view}
+              t={t}
+              spots={spots[view.currentRoomId] ?? {}}
+              carry={carry}
+              renderScreen={(device) => renderScreen(device, false)}
+              onPlace={layCable}
+              onCommands={(commands) => game.run(...commands)}
+              onPressPower={pressPower}
+              onUseDevice={(deviceId, position) => {
+                setOrigin(position)
+                game.dismissNotice()
+                opener.current = document.activeElement as HTMLElement
+                setUsedIds([...usedIds, deviceId])
+              }}
+            />
+            <div className="help">
+              <Technician
+                key={view.currentRoomId}
+                devices={view.devices}
+                open={help === 'technician'}
+                t={t}
+                onToggle={() => setHelp(help === 'technician' ? null : 'technician')}
+                onOrder={(order) => {
+                  setHelp(null)
+                  void game.run(order)
+                }}
+              />
+              <Hint
+                text={text.hint}
+                open={help === 'hint'}
+                t={t}
+                onToggle={() => setHelp(help === 'hint' ? null : 'hint')}
+              />
+            </div>
+          </div>
         </div>
         {used && (
           <Monitor
+            key={used.id}
             label={used.label}
             origin={origin}
             standby={!used.desktop}
             notice={game.notice}
             t={t}
-            onLeave={() => setUsedDeviceId(null)}
+            onLeave={() => setUsedIds(usedIds.filter((id) => id !== used.id))}
           >
             {used.desktop ? renderScreen(used, true) : <p className="no-signal">{t.noSignal}</p>}
           </Monitor>
         )}
-      </div>
-    </main>
+      </main>
+    </>
   )
 }

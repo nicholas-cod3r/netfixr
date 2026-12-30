@@ -66,15 +66,26 @@ button.primary:disabled {
 
 .top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.4rem 1rem;
   padding: 0.4rem 1.2rem;
   background: #1d2733;
   color: #fff;
 }
 
+/* Equally wide sides keep what is between them in the middle. */
+.top > div,
+.top > label {
+  flex: 1 0 max-content;
+}
+
+.top > label {
+  text-align: right;
+}
+
 .top .back {
-  margin-right: auto;
   margin-left: 1.2rem;
   border-color: #59646e;
   background: transparent;
@@ -166,6 +177,11 @@ button.primary:disabled {
   container-type: size;
 }
 
+/* Only there to be switched off as a whole. */
+.behind {
+  display: contents;
+}
+
 .office,
 .room,
 .room svg.scene {
@@ -179,33 +195,25 @@ button.primary:disabled {
   user-select: none;
 }
 
-.office nav {
-  position: absolute;
-  z-index: 2;
-  top: 14px;
-  left: 16px;
-  right: 16px;
+.top nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  pointer-events: none;
+  gap: 0.4rem;
 }
 
-.office nav button {
-  border-color: transparent;
+.top nav button {
+  border-color: #59646e;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.22);
-  pointer-events: auto;
+  background: transparent;
 }
 
-.office nav button:hover {
+.top nav button:hover {
+  background: #39444d;
+}
+
+.top nav button[aria-current] {
+  border-color: #fff;
   background: #fff;
-}
-
-.office nav button[aria-current] {
-  background: #1d2733;
-  color: #fff;
+  color: #1d2733;
 }
 
 .drawer,
@@ -364,7 +372,7 @@ button.primary:disabled {
 .toast {
   position: absolute;
   z-index: 6;
-  top: 68px;
+  top: 16px;
   left: 50%;
   width: max-content;
   max-width: 90%;
@@ -1205,8 +1213,8 @@ button.primary:disabled {
   .led.light,
   .led.busy,
   .hint,
-  .monitor,
-  .monitor::backdrop,
+  .monitor-layer.opening,
+  .opening .monitor,
   .popup {
     animation: none;
   }
@@ -1530,20 +1538,27 @@ button.primary:disabled {
   stroke-width: 3;
 }
 
-.monitor {
-  width: min(1080px, 94vw);
-  max-width: none;
-  max-height: 96vh;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  overflow: visible;
-  animation: grow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+.monitor-layer {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(15 20 24 / 0.72);
 }
 
-.monitor::backdrop {
-  background: rgb(15 20 24 / 0.72);
+.monitor-layer.opening {
   animation: darken 0.28s ease-out;
+}
+
+.monitor {
+  position: relative;
+  width: min(1080px, 94vw);
+  outline: 0;
+}
+
+.opening .monitor {
+  animation: grow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 @keyframes grow {
@@ -1568,7 +1583,7 @@ button.primary:disabled {
 
 .monitor-screen {
   display: grid;
-  height: min(600px, 70vh);
+  height: min(600px, 100cqh - 160px);
   border-radius: 3px;
   background: linear-gradient(150deg, #0f4c75, #2c86b8);
 }

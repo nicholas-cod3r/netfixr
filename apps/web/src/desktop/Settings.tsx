@@ -1,5 +1,4 @@
 import type { NetworkInfo, NetworkInput } from '@netfixr/engine'
-import { useState } from 'react'
 import type { SettingsPage } from './desktop-state.ts'
 import { EditIpSettings } from './EditIpSettings.tsx'
 import { NetworkIcon, networkStatuses } from './programs.tsx'
@@ -7,6 +6,10 @@ import { NetworkIcon, networkStatuses } from './programs.tsx'
 interface Props {
   readonly network: NetworkInfo
   readonly page: SettingsPage
+  /** What has been typed over the settings, or null when they are not being edited. */
+  readonly edit: NetworkInput | null
+  readonly live: boolean
+  readonly onEdit: (edit: NetworkInput | null) => void
   readonly onPage: (page: SettingsPage) => void
   /** Resolves to whether the settings were accepted. */
   readonly onSave: (input: NetworkInput) => Promise<boolean>
@@ -20,8 +23,7 @@ const details: Readonly<Record<NetworkInfo['status'], string>> = {
 }
 
 /** The content of the settings window. There are only as many pages as the tickets need. */
-export const Settings = ({ network, page, onPage, onSave }: Props) => {
-  const [editing, setEditing] = useState(false)
+export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: Props) => {
   const { ip, mask, gateway, status } = network
 
   const summary = (
@@ -63,7 +65,11 @@ export const Settings = ({ network, page, onPage, onSave }: Props) => {
         <span>
           IP assignment: <strong>Manual</strong>
         </span>
-        <button type="button" aria-label="Edit IP assignment" onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          aria-label="Edit IP assignment"
+          onClick={() => onEdit({ ip, mask, gateway })}
+        >
           Edit
         </button>
       </div>
@@ -75,8 +81,14 @@ export const Settings = ({ network, page, onPage, onSave }: Props) => {
         <dt>IPv4 default gateway:</dt>
         <dd>{gateway}</dd>
       </dl>
-      {editing && (
-        <EditIpSettings network={network} onSave={onSave} onClose={() => setEditing(false)} />
+      {edit && (
+        <EditIpSettings
+          typed={edit}
+          live={live}
+          onType={onEdit}
+          onSave={onSave}
+          onClose={() => onEdit(null)}
+        />
       )}
     </div>
   )

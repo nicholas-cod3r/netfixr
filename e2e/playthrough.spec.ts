@@ -56,7 +56,7 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   await page.getByRole('button', { name: 'Front of the rack' }).click()
   const loose = page.getByRole('button', { name: /end 2: loose/ })
   // The drag goes on over a button that covers the room, and the plug stays where it is dropped.
-  await drag(page, loose, page.getByRole('button', { name: 'Secretariat' }))
+  await drag(page, loose, page.getByRole('button', { name: 'Tip', exact: true }))
   const gauge = page.locator('.gauge')
   await drag(page, loose, gauge)
   const [dropped, aim] = [await centre(loose), await centre(gauge)]
@@ -214,6 +214,13 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   await expect(page.getByRole('dialog', { name: 'Start menu' })).toBeHidden()
   await button('Edit IP assignment').click()
   await field('IP address').fill('192.168.1.21')
+
+  // A look at a computer that works. Both of them stay open.
+  await button('Open-plan office').click()
+  await button('Use PC-01').click()
+  await expect(button('Network: Connected')).toBeVisible()
+  await button('Secretariat').click()
+  await expect(field('IP address')).toHaveValue('192.168.1.21')
   await field('Gateway').fill('192.168.1.1')
   await button('Save').click()
   await expect(button('Network: IP address conflict')).toBeVisible()

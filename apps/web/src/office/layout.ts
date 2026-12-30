@@ -10,7 +10,7 @@ import type {
 import { isTesterKind, TESTER_SIZES } from '../tools/TesterShape.tsx'
 import { TOOL_SIZES } from '../tools/tool-sizes.ts'
 
-/** The part of the room that is always visible. Above y = 0 there is headroom for the floating buttons. */
+/** The part of the room that is always visible. Above y = 0 there is headroom for the messages. */
 export const SCENE = { top: -56, width: 960, height: 596 }
 export const FLOOR_Y = 440
 

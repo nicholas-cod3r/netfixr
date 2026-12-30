@@ -1,9 +1,10 @@
-import { locales, type Locale, type Ticket } from '@netfixr/content'
+import type { Locale, Ticket } from '@netfixr/content'
 import type { GameSession, VisibleState } from '@netfixr/engine'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { GameScreen } from './game/GameScreen.tsx'
 import { messages } from './i18n/messages.ts'
 import type { OpenSession } from './sessions/open-session.ts'
+import { TopBar } from './ui/TopBar.tsx'
 import { TicketList, type TicketStatus } from './tickets/TicketList.tsx'
 
 interface Props {
@@ -84,26 +85,15 @@ export const App = ({ tickets, openSession, initialLocale }: Props) => {
     return solved.has(scenario.id) ? 'solved' : 'new'
   }
 
+  const renderTop = (middle?: ReactNode): ReactNode => (
+    <TopBar locale={locale} onLocale={setLocale} onTickets={page ? () => show(null) : undefined}>
+      {middle}
+    </TopBar>
+  )
+
   return (
     <>
-      <header className="top">
-        <strong>NetFixr</strong>
-        {page && (
-          <button type="button" className="back" onClick={() => show(null)}>
-            {t.tickets}
-          </button>
-        )}
-        <label>
-          {t.language}{' '}
-          <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
-            {locales.map((item) => (
-              <option key={item} value={item}>
-                {messages[item].languageName}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+      {page?.type !== 'game' && renderTop()}
       {page === null && (
         <TicketList
           tickets={tickets}
@@ -129,6 +119,7 @@ export const App = ({ tickets, openSession, initialLocale }: Props) => {
           initialView={page.view}
           text={page.ticket.text[locale]}
           t={t}
+          renderTop={renderTop}
           onSolved={() => markSolved(page.ticket.scenario.id)}
           onLeave={() => show(null)}
         />

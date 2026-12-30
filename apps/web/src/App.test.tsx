@@ -253,7 +253,7 @@ describe('playing', () => {
   it('closes the computer by a click beside it, but not by a click on it', async () => {
     const { user } = await play()
     await openTerminal(user, 'PC-02')
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('dialog').parentElement!
     await user.click(screen.getByRole('heading', { name: 'Command Prompt' }))
     // Pressed inside and released outside, as when selecting text.
     fireEvent.mouseDown(screen.getByRole('log'))
@@ -270,7 +270,11 @@ describe('playing', () => {
   it('closes the computer with Esc', async () => {
     const { user } = await play()
     await openTerminal(user, 'PC-02')
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    await user.click(button('Start'))
+    await user.keyboard('a{Escape}')
+    // The first one was for the menu.
+    expect(screen.queryByRole('dialog', { name: 'PC-02' })).not.toBeNull()
+    await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -313,11 +317,48 @@ describe('playing', () => {
     expect(vi.mocked(playPlug).mock.calls).toEqual([['patch', 'out']])
   })
 
-  it('leaves the computer behind when the player changes rooms', async () => {
+  it('keeps the computer of each room open while the player is in another one', async () => {
     const { user } = await play()
+    const inUse = () => screen.queryByRole('dialog')?.getAttribute('aria-label')
     await openTerminal(user, 'PC-02')
+    await user.keyboard('ping 1')
+    await user.click(button('Open-plan office'))
+    await waitFor(() => expect(inUse()).toBeUndefined())
+    await user.click(button('Use PC-01'))
+    expect(inUse()).toBe('PC-01')
+    await user.click(button('Secretariat'))
+    await waitFor(() => expect(inUse()).toBe('PC-02'))
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Command' }).value).toBe('ping 1')
+    await user.click(button('Back to the room'))
+    await user.click(button('Open-plan office'))
+    await waitFor(() => expect(inUse()).toBe('PC-01'))
+    await user.click(button('Secretariat'))
+    await waitFor(() => expect(inUse()).toBeUndefined())
+  })
+
+  it('keeps half typed settings while the player looks at another computer', async () => {
+    const { user } = await play()
+    const address = () => screen.queryByRole<HTMLInputElement>('textbox', { name: 'IP address' })
+    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await user.click(button('Start'))
+    await user.keyboard('ethernet{Enter}')
+    await user.click(button('Edit IP assignment'))
+    await user.keyboard('99')
     await user.click(button('Server room'))
-    await waitFor(() => expect(screen.queryByRole('log')).toBeNull())
+    await waitFor(() => expect(address()).toBeNull())
+    await user.click(button('Secretariat'))
+    await waitFor(() => expect(address()?.value).toBe('192.168.1.2299'))
+  })
+
+  it('gives the focus back to the monitor in the room, and lets nothing else be used', async () => {
+    const { user, container } = await play()
+    const behind = () => container.querySelector('.behind')!.hasAttribute('inert')
+    const monitor = await screen.findByRole('button', { name: 'Use PC-02' })
+    monitor.focus()
+    await user.keyboard('{Enter}')
+    expect([behind(), document.activeElement]).toEqual([true, screen.getByRole('dialog')])
+    await user.click(button('Back to the room'))
+    expect([behind(), document.activeElement]).toEqual([false, monitor])
   })
 
   it('does not accept a ticket that is not fixed', async () => {

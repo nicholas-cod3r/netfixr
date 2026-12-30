@@ -55,6 +55,9 @@ export const Desktop = ({
       <Settings
         network={shown.network}
         page={state.page}
+        edit={state.edit}
+        live={live}
+        onEdit={(edit) => onChange((current) => ({ ...current, edit }))}
         onPage={(page) => onChange((current) => ({ ...current, page }))}
         onSave={onConfigure}
       />

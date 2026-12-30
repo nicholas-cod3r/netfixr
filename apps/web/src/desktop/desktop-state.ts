@@ -1,3 +1,4 @@
+import type { NetworkInput } from '@netfixr/engine'
 import type { Point } from '../office/layout.ts'
 
 export const programs = ['settings', 'terminal'] as const
@@ -19,13 +20,15 @@ export interface DesktopState {
   readonly windows: readonly OpenWindow[]
   /** What the settings window shows. */
   readonly page: SettingsPage
+  /** What has been typed over the network settings, or null when they are not being edited. */
+  readonly edit: NetworkInput | null
   /** The line that is being typed into the command prompt. */
   readonly input: string
 }
 
 export type DesktopChange = (state: DesktopState) => DesktopState
 
-export const newDesktop: DesktopState = { windows: [], page: 'network', input: '' }
+export const newDesktop: DesktopState = { windows: [], page: 'network', edit: null, input: '' }
 
 /** The program that gets what is typed, if any window can be seen. */
 export const findFront = ({ windows }: DesktopState): Program | undefined =>

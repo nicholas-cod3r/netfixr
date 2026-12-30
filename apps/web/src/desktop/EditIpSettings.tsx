@@ -1,5 +1,5 @@
-import type { NetworkInfo, NetworkInput } from '@netfixr/engine'
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import type { NetworkInput } from '@netfixr/engine'
+import { useEffect, useRef, type SubmitEvent } from 'react'
 
 const fields = [
   ['ip', 'IP address'],
@@ -8,18 +8,24 @@ const fields = [
 ] as const
 
 interface Props {
-  readonly network: NetworkInfo
+  readonly typed: NetworkInput
+  /** Only in front of the player does it take the focus. */
+  readonly live: boolean
+  readonly onType: (typed: NetworkInput) => void
   /** Resolves to whether the settings were accepted. */
   readonly onSave: (input: NetworkInput) => Promise<boolean>
   readonly onClose: () => void
 }
 
 /** Covers the settings window until the settings are saved or left as they were. */
-export const EditIpSettings = ({ network: { ip, mask, gateway }, onSave, onClose }: Props) => {
-  const [typed, setTyped] = useState<NetworkInput>({ ip, mask, gateway })
+export const EditIpSettings = ({ typed, live, onType, onSave, onClose }: Props) => {
   const form = useRef<HTMLFormElement>(null)
 
-  useEffect(() => form.current!.querySelector('input')!.focus(), [])
+  useEffect(() => {
+    if (live) {
+      form.current!.querySelector('input')!.focus()
+    }
+  }, [live])
 
   const submit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault()
@@ -53,7 +59,7 @@ export const EditIpSettings = ({ network: { ip, mask, gateway }, onSave, onClose
               maxLength={50}
               spellCheck={false}
               value={typed[name]}
-              onChange={(event) => setTyped({ ...typed, [name]: event.target.value })}
+              onChange={(event) => onType({ ...typed, [name]: event.target.value })}
             />
           </label>
         ))}

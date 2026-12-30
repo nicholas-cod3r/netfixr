@@ -1,5 +1,13 @@
 export type { LinkLight } from './activity.ts'
-export { apply, type Command, type CommandError, type EndIndex } from './commands.ts'
+
+export {
+  apply,
+  type Command,
+  type CommandError,
+  type EndIndex,
+  type LineFault,
+} from './commands.ts'
+
 export { isSolved } from './evaluate.ts'
 
 export {
@@ -16,6 +24,8 @@ export {
   type Scenario,
   type TerminalEntry,
   type TerminalResult,
+  type TesterKind,
+  type ToolKind,
 } from './model.ts'
 
 export {
@@ -24,6 +34,7 @@ export {
   type VisibleDevice,
   type VisiblePort,
   type VisibleState,
+  type VisibleTool,
 } from './observe.ts'
 
 export { connectorFor, connectorOf, type PowerLight } from './power.ts'
@@ -39,5 +50,6 @@ export {
   type SaveGame,
 } from './session.ts'
 
+export { isTester } from './tester.ts'
 export { findCableAt, findDevice } from './topology.ts'
 export { parseIp } from './address.ts'

@@ -42,9 +42,12 @@ const restBeside = (cable: VisibleCable, other: Point): Point =>
     ? hangBelow(other)
     : { x: Math.min(other.x + 110, SCENE.width - 60), y: FLOOR_Y + 50 }
 
-/** Which one of its kind a cable is, so that it can be told from the others by colour or number. */
+/**
+ * Which one of its kind a cable is, so that it can be told from the others by colour or number. A spare
+ * one has its own colour, and does not change that of the others.
+ */
 export const numberOf = (cable: VisibleCable, cables: readonly VisibleCable[]): number =>
-  cables.filter((item) => item.kind === cable.kind).indexOf(cable)
+  cables.filter((item) => item.kind === cable.kind && !item.spare).indexOf(cable)
 
 /**
  * Where both plugs of a cable are drawn. A loose end stays where the player left it. One that was never
@@ -62,10 +65,12 @@ export const placePlugs = (
   }
 
   const [a, b] = [at(0) ?? spots?.[0], at(1) ?? spots?.[1]]
-  const onFloor: Point = { x: 80 + index * 60, y: FLOOR_Y + 50 }
+  // The spare one has a place of its own, which is free in every room.
+  const [floorX, floorY, gap] = cable.spare ? [120, 38, 80] : [80 + index * 60, 50, 40]
+  const onFloor: Point = { x: floorX, y: FLOOR_Y + floorY }
   return [
     a ?? (b ? restBeside(cable, b) : onFloor),
-    b ?? (a ? restBeside(cable, a) : { x: onFloor.x + 40, y: onFloor.y }),
+    b ?? (a ? restBeside(cable, a) : { x: onFloor.x + gap, y: onFloor.y }),
   ]
 }
 

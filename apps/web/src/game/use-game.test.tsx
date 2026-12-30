@@ -8,6 +8,7 @@ const view = (currentRoomId: string): VisibleState => ({
   currentRoomId,
   devices: [],
   cables: [],
+  tools: [],
 })
 
 const move = (roomId: string) => ({ type: 'move', roomId }) as const
@@ -46,6 +47,20 @@ describe('useGame', () => {
     ])
 
     expect([result.current.view.currentRoomId, result.current.notice]).toEqual(['b', null])
+  })
+
+  it('tells about a repair, which cannot be seen', async () => {
+    const { result } = setup({})
+
+    await act(() =>
+      result.current.run({
+        type: 'callTechnician',
+        port: { deviceId: 'wall', portId: '1' },
+        fault: 'brokenWire',
+      }),
+    )
+
+    expect(result.current.notice).toBe('repaired')
   })
 
   it('stops at a refused command and tells why, then recovers', async () => {

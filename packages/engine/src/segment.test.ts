@@ -6,6 +6,7 @@ import {
   office,
   patch,
   poweredOffice,
+  tester,
   withCables,
   withDevice,
 } from './test-support/scenario.ts'
@@ -34,6 +35,33 @@ describe('findLink', () => {
 
   it('does not go through a power cable', () =>
     expect(link(poweredOffice, 'pc-a', 'ac')).toBeNull())
+
+  it.each([
+    [1, false],
+    [2, false],
+    [3, false],
+    [4, true],
+    [5, true],
+    [6, false],
+    [7, true],
+    [8, true],
+  ])('with wire %i broken in the wall: %s', (wire, works) => {
+    const wall = office.cables.find((cable) => cable.id === 'wall')!
+    const broken = withCables(office, { ...wall, brokenWires: [wire] })
+    expect(link(broken, 'pc-a', 'lan') !== null).toBe(works)
+  })
+
+  it('does not come up with a cable tester', () => {
+    const testing = withCables(
+      { ...office, devices: [...office.devices, tester('testerMain', 'rack')] },
+      patch('c-spare', 'rack', at('testerMain', 'rj45'), at('switch', '4')),
+    )
+
+    expect([link(testing, 'switch', '4'), link(testing, 'testerMain', 'rj45')]).toEqual([
+      null,
+      null,
+    ])
+  })
 
   it('needs both devices to exist', () => {
     const toNowhere = withCables(office, patch('c-spare', 'rack', at('x', '1'), at('switch', '4')))

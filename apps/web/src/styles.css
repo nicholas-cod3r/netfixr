@@ -48,6 +48,12 @@ button.primary:hover {
   background: #0f4c70;
 }
 
+button.primary:disabled {
+  background: #9aa7b4;
+  border-color: #9aa7b4;
+  cursor: default;
+}
+
 :focus-visible {
   outline: 3px solid #d9730d;
   outline-offset: 2px;
@@ -210,10 +216,18 @@ button.primary:hover {
   position: absolute;
   z-index: 5;
   top: var(--top);
+  transition: transform 0.28s ease-out;
+}
+
+.drawer.right {
   right: 0;
   width: min(340px, 84vw);
   transform: translateX(100%);
-  transition: transform 0.28s ease-out;
+}
+
+.drawer.left {
+  left: 0;
+  transform: translateX(-100%);
 }
 
 .drawer.open {
@@ -228,6 +242,15 @@ button.primary:hover {
   background: #fff;
 }
 
+.drawer.left .drawer-content {
+  display: grid;
+  gap: 0.6rem;
+  /* The names of the tools stick out. */
+  overflow: visible;
+  padding: 0.8rem;
+  border-radius: 0 0 10px;
+}
+
 .drawer.open .drawer-content {
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
 }
@@ -240,6 +263,7 @@ button.primary:hover {
 
 .drawer-tab {
   position: absolute;
+  user-select: none;
   top: 0;
   right: 100%;
   padding: 1rem 0.45rem;
@@ -252,8 +276,84 @@ button.primary:hover {
   box-shadow: -2px 4px 10px rgb(0 0 0 / 0.25);
 }
 
+.drawer.left .drawer-tab {
+  right: auto;
+  left: 100%;
+  border-radius: 0 8px 8px 0;
+  box-shadow: 2px 4px 10px rgb(0 0 0 / 0.25);
+}
+
 .drawer-tab:hover {
   background: #0f4c70;
+}
+
+.tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 66px;
+  padding: 0;
+  border: 1px solid #c3cbd2;
+  border-radius: 10px;
+  background: #eef2f5;
+}
+
+.tool,
+.grabbable {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.drawer.receiving .drawer-content {
+  background: #fff3e0;
+  outline: 3px solid #d9730d;
+}
+
+/* The tool in the player's hand, above everything. It covers exactly the drawn room. */
+.carried {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tool:hover {
+  border-color: #d9730d;
+  background: #fff;
+}
+
+/* Taken out: only its outline is left in the bag. */
+.tool.taken {
+  border-style: dashed;
+  background: none;
+}
+
+.tool.taken svg {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+.tool-tip {
+  position: absolute;
+  z-index: 1;
+  /* Beyond the tab. */
+  left: calc(100% + 58px);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: #1d2733;
+  color: #fff;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.tool:hover .tool-tip,
+.tool:focus-visible .tool-tip {
+  visibility: visible;
 }
 
 .toast {
@@ -274,7 +374,7 @@ button.primary:hover {
   pointer-events: none;
 }
 
-.toast.solved {
+.toast.good {
   background: #166534;
 }
 
@@ -310,7 +410,17 @@ button.primary:hover {
   }
 }
 
-.hint {
+.card.beside {
+  /* Beside the buttons that show it. */
+  right: calc(100% + 12px);
+  bottom: 0;
+  left: auto;
+  display: grid;
+  gap: 0.6rem;
+  width: min(520px, 100cqw - 100px);
+  max-width: none;
+  padding: 0.9rem 1.1rem;
+  transform: none;
   animation: rise 0.35s ease-out;
 }
 
@@ -319,24 +429,59 @@ button.primary:hover {
   font-size: 0.95rem;
 }
 
-.hint svg {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  fill: #fbe3a1;
-  stroke: #a86a07;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.plain {
-  flex: none;
-  padding: 0 0.5rem;
-  border: 0;
-  background: transparent;
-  font-size: 1.4rem;
-  line-height: 1.4;
+.choice legend {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.choice label {
+  position: relative;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #9aa7b4;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.choice label:hover {
+  background: #e4eaf0;
+}
+
+.choice label:has(:checked) {
+  border-color: #14618f;
+  background: #14618f;
+  color: #fff;
+}
+
+.choice label:has(:focus-visible) {
+  outline: 3px solid #d9730d;
+  outline-offset: 2px;
+}
+
+/* The label itself shows whether it is chosen. */
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.beside .primary {
+  justify-self: start;
+}
+
+/* How the game is operated. */
+.hint p + p {
+  color: #55626e;
+  font-size: 0.85rem;
 }
 
 .turn {
@@ -382,23 +527,83 @@ button.primary:hover {
 
 .help {
   position: absolute;
-  z-index: 2;
-  bottom: 16px;
+  /* In a small window the ticket would cover the tip. */
+  z-index: 6;
   right: 16px;
-  width: 42px;
-  height: 42px;
+  bottom: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
   padding: 0;
-  border-color: transparent;
+  border: 2px solid #fff;
   border-radius: 50%;
-  font-size: 1.15rem;
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  background: #14618f;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.round:hover {
+  background: #1f86c4;
+}
+
+.round svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round .bulb {
+  fill: #fbd766;
+  stroke: #fff;
+}
+
+.round .overalls {
+  fill: #a9d3ee;
+}
+
+.round .face {
+  fill: #f2cfa8;
+}
+
+.round .hat {
+  fill: #fbb034;
+  stroke: #8a5200;
+  stroke-width: 1.2;
+}
+
+.round-label {
+  position: absolute;
+  right: calc(100% + 10px);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: #1d2733;
+  color: #fff;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.round[aria-expanded='true'] .round-label {
+  display: none;
+}
+
+.round:hover .round-label,
+.round:focus-visible .round-label {
+  visibility: visible;
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translate(-50%, 16px);
+    transform: translateY(16px);
   }
 }
 
@@ -509,6 +714,103 @@ button.primary:hover {
 .power-outlet text {
   font-size: 12px;
   fill: #1d2733;
+}
+
+.testerMain .body {
+  fill: #e5a823;
+  stroke: #8f6410;
+}
+
+.tester-case {
+  fill: #39424a;
+  stroke: #15191d;
+}
+
+.tester-switch {
+  fill: #232b32;
+}
+
+.tester-slider {
+  fill: #dfe5ea;
+}
+
+.tester-grip {
+  stroke: #8f6410;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.testerRemote .body {
+  fill: #f0c75e;
+  stroke: #8f6410;
+}
+
+.tester-face {
+  fill: #232b32;
+}
+
+.lamp-number,
+.tester .lamp-number {
+  fill: #dfe5ea;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.tester .tester-name {
+  fill: #2b2208;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lamp {
+  fill: #3d4850;
+  stroke: #0b0f13;
+}
+
+/* The tester goes through the eight wires again and again, and stays at each for a moment. */
+.lamp.lit {
+  animation: wire-test 4s step-end infinite;
+  animation-delay: calc(var(--step) * 0.5s);
+}
+
+@keyframes wire-test {
+  0% {
+    fill: #4ade80;
+    filter: drop-shadow(0 0 3px #4ade80);
+  }
+
+  12.5%,
+  100% {
+    fill: #3d4850;
+    filter: none;
+  }
+}
+
+.label-strip {
+  stroke: #d9730d;
+  stroke-width: 2;
+}
+
+.card.repair {
+  max-width: min(780px, 92%);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.wires {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.wires button {
+  min-width: 2rem;
+  padding: 0.35rem 0;
+}
+
+.wires button[aria-pressed='true'] {
+  border-color: #9a3412;
+  background: #9a3412;
+  color: #fff;
 }
 
 .label-strip {
@@ -895,6 +1197,11 @@ button.primary:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lamp.lit {
+    animation: none;
+    fill: #4ade80;
+  }
+
   .led,
   .led.idle,
   .led.light,
@@ -1138,6 +1445,22 @@ button.primary:hover {
 
 .cable-power {
   --cable: #6b7680;
+}
+
+.cable-spare {
+  --cable: #d64545;
+}
+
+.cable-edge + path {
+  fill: none;
+  stroke: var(--cable);
+  stroke-width: 5;
+}
+
+.cable-edge {
+  fill: none;
+  stroke: #8f2626;
+  stroke-width: 7;
 }
 
 .power-plug-body {

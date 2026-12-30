@@ -1,4 +1,4 @@
-import type { Cable, Connector, Device, Port, PortRef, Scenario } from '../model.ts'
+import type { Cable, Connector, Device, DeviceKind, Port, PortRef, Scenario } from '../model.ts'
 
 export const at = (deviceId: string, portId: string): PortRef => ({ deviceId, portId })
 
@@ -11,11 +11,29 @@ export const workstation = (id: string, roomId: string, ip: string, gateway?: st
   network: gateway === undefined ? { ip, prefix: 24 } : { ip, prefix: 24, gateway },
 })
 
+/** Half of a cable tester; in the bag when there is no room. */
+export const tester = (kind: DeviceKind, roomId?: string): Device => ({
+  id: kind,
+  kind,
+  roomId,
+  label: kind,
+  ports: [{ id: 'rj45', label: 'RJ45' }],
+})
+
 export const patch = (id: string, roomId: string, a: PortRef | null, b: PortRef | null): Cable => ({
   id,
   kind: 'patch',
   roomId,
   ends: [a, b],
+})
+
+/** In the bag when there is no room. */
+export const spareCable = (roomId?: string): Cable => ({
+  id: 'spare',
+  kind: 'patch',
+  spare: true,
+  roomId,
+  ends: [null, null],
 })
 
 /** pc-a -- socket ==wall== panel -- switch -- router (internet), and pc-b straight on the switch. */

@@ -22,6 +22,7 @@ const room = (...devices: VisibleDevice[]): VisibleState => ({
     { id: 'patch', kind: 'patch', ends: [null, null] },
     { id: 'mains', kind: 'power', ends: [null, null] },
   ],
+  tools: [],
 })
 
 const [onMains, onBattery, off] = (['on', 'battery', 'off'] as const).map((light) =>
@@ -69,8 +70,13 @@ describe('room sounds', () => {
     expect(vi.mocked(playRocker).mock.calls).toEqual([['off']])
   })
 
-  it('are silent about a command in the terminal', () => {
-    createRoomSounds().play({ type: 'runTerminal', deviceId: 'pc', input: '' }, onMains, onBattery)
+  it.each<Command>([
+    { type: 'runTerminal', deviceId: 'pc', input: '' },
+    { type: 'placeTool', toolId: 'tester' },
+    { type: 'packTool', toolId: 'tester' },
+    { type: 'callTechnician', port: { deviceId: 'wall', portId: '1' }, fault: 'brokenWire' },
+  ])('are silent about $type', (command) => {
+    createRoomSounds().play(command, onMains, onBattery)
     vi.runAllTimers()
 
     for (const play of [playPlug, playRocker, playRelay]) {

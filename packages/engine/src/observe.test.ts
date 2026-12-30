@@ -8,6 +8,8 @@ import {
   office,
   patch,
   poweredOffice,
+  spareCable,
+  tester,
   withCables,
   withDevice,
 } from './test-support/scenario.ts'
@@ -51,6 +53,7 @@ describe('observe', () => {
         },
       ],
       cables: [{ id: 'c-pc', kind: 'patch', ends: [at('pc-a', 'lan'), at('socket', 'front')] }],
+      tools: [],
     })
   })
 
@@ -59,8 +62,10 @@ describe('observe', () => {
     expect(observe(createInitialState(otherUnplugged))).toEqual(observe(start))
   })
 
-  it('never reveals addresses, uplinks or concealed ports', () => {
-    const text = JSON.stringify([observe(start), observe(inRack(office))])
+  it('never reveals addresses, uplinks, concealed ports or broken wires', () => {
+    const wall = office.cables.find((cable) => cable.id === 'wall')!
+    const damaged = withCables(office, { ...wall, brokenWires: [3] })
+    const text = JSON.stringify([observe(createInitialState(damaged)), observe(inRack(damaged))])
 
     for (const secret of [
       '192.168',
@@ -70,6 +75,7 @@ describe('observe', () => {
       '"back"',
       'goals',
       'wall"',
+      'brokenWires',
     ]) {
       expect(text).not.toContain(secret)
     }
@@ -115,6 +121,43 @@ describe('observe', () => {
     expect(strip(poweredOffice)).toMatchObject({ ...look, rocker: 'on', powerLight: 'on' })
     expect(strip(unplugged)).toMatchObject({ ...look, rocker: 'on', powerLight: 'off' })
     expect(strip(off)).toMatchObject({ ...look, rocker: 'off', powerLight: 'off' })
+  })
+
+  it('shows the tools wherever they are, but the lamps only of those in the room', () => {
+    const [main, remote] = [tester('testerMain', 'office'), tester('testerRemote')]
+
+    const view = observe(
+      createInitialState(
+        withCables({ ...office, devices: [...office.devices, main, remote] }, spareCable()),
+      ),
+    )
+
+    expect(view.tools).toEqual([
+      { id: 'testerMain', kind: 'testerMain', label: 'testerMain', roomId: 'office' },
+      { id: 'testerRemote', kind: 'testerRemote', label: 'testerRemote', roomId: null },
+      { id: 'spare', kind: 'patchCable', label: null, roomId: null },
+    ])
+
+    expect(view.devices.slice(2)).toEqual([
+      {
+        id: 'testerMain',
+        kind: 'testerMain',
+        label: 'testerMain',
+        ports: [{ id: 'rj45', label: 'RJ45', connector: 'rj45', led: null, occupied: false }],
+        powerLight: 'on',
+        powerButton: false,
+        rocker: null,
+        lamps: Array(8).fill(false),
+      },
+    ])
+  })
+
+  it('shows a spare cable in the room among the cables and the tools', () => {
+    const { cables, tools } = observe(createInitialState(withCables(office, spareCable('office'))))
+
+    expect(cables.at(-1)).toEqual({ id: 'spare', kind: 'patch', spare: true, ends: [null, null] })
+    expect(cables[0]).not.toHaveProperty('spare')
+    expect(tools).toEqual([{ id: 'spare', kind: 'patchCable', label: null, roomId: 'office' }])
   })
 
   it('shows what was typed into a terminal', () => {

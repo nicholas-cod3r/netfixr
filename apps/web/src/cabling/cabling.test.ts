@@ -59,6 +59,9 @@ describe('numberOf', () => {
   it('counts cables of the same kind only', () => {
     const cables = (['patch', 'power', 'patch'] as const).map((kind) => cable(null, null, kind))
     expect(cables.map((item) => numberOf(item, cables))).toEqual([0, 0, 1])
+    // A spare cable does not change the colours of the others.
+    const spare = { ...cable(null, null), spare: true } as const
+    expect(numberOf(cables[2]!, [spare, ...cables])).toBe(1)
   })
 })
 
@@ -107,6 +110,13 @@ describe('placePlugs', () => {
     const [second] = placePlugs(cable(null, null), 1, layout)
     expect(first.y).toBe(second.y)
     expect(first.x).not.toBe(second.x)
+  })
+
+  it('has a fixed place for the spare cable', () => {
+    const spare = { ...cable(null, null), spare: true } as const
+    const place = placePlugs(spare, 0, layout)
+    expect(placePlugs(spare, 3, layout)).toEqual(place)
+    expect(place[1].x).toBeGreaterThan(place[0].x)
   })
 })
 

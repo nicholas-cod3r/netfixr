@@ -97,6 +97,9 @@ export const createRoomSounds = (): RoomSounds => {
         }
 
         case 'runTerminal':
+        case 'placeTool':
+        case 'packTool':
+        case 'callTechnician':
           return
       }
 

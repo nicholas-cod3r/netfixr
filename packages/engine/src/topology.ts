@@ -9,11 +9,18 @@ export const findDevice = (state: GameState, deviceId: string): Device | undefin
 export const findCableAt = (state: GameState, port: PortRef): Cable | undefined =>
   state.cables.find((cable) => cable.ends.some((end) => samePort(end, port)))
 
+export interface Line {
+  readonly far: PortRef
+  /** Interrupted somewhere between the two ports. May contain the same wire more than once. */
+  readonly brokenWires: readonly number[]
+}
+
 /**
- * Follows the wire from an active port, through sockets and patch panels, to the active port at the
+ * Follows the wires from an active port, through sockets and patch panels, to the active port at the
  * far end. Every port has at most one cable and one internal connection, so the walk cannot loop.
  */
-export const findPeer = (state: GameState, start: PortRef): PortRef | null => {
+export const traceLine = (state: GameState, start: PortRef): Line | null => {
+  const brokenWires: number[] = []
   let current = start
 
   for (;;) {
@@ -23,6 +30,7 @@ export const findPeer = (state: GameState, start: PortRef): PortRef | null => {
       return null
     }
 
+    brokenWires.push(...(cable.brokenWires ?? []))
     const far = samePort(cable.ends[0], current) ? cable.ends[1] : cable.ends[0]
 
     if (!far) {
@@ -34,9 +42,12 @@ export const findPeer = (state: GameState, start: PortRef): PortRef | null => {
     )?.through
 
     if (through === undefined) {
-      return far
+      return { far, brokenWires }
     }
 
     current = { deviceId: far.deviceId, portId: through }
   }
 }
+
+export const findPeer = (state: GameState, start: PortRef): PortRef | null =>
+  traceLine(state, start)?.far ?? null

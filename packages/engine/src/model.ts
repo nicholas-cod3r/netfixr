@@ -2,6 +2,12 @@ import { switchOffUnpowered } from './power.ts'
 
 /** The complete truth about the simulated office. Never hand this to the UI: see `observe`. */
 
+/** The two halves of a cable tester. */
+export type TesterKind = 'testerMain' | 'testerRemote'
+
+/** Carried around by the player. */
+export type ToolKind = TesterKind | 'patchCable'
+
 export type DeviceKind =
   | 'workstation'
   | 'wallSocket'
@@ -11,6 +17,7 @@ export type DeviceKind =
   | 'powerOutlet'
   | 'powerStrip'
   | 'ups'
+  | TesterKind
 
 /**
  * `schuko` and `c13` are outlets that give electricity, an `inlet` takes it. So does a `captive` one,
@@ -38,7 +45,8 @@ export interface NetworkConfig {
 export interface Device {
   readonly id: string
   readonly kind: DeviceKind
-  readonly roomId: string
+  /** Testers only: left out while they are in the player's bag. */
+  readonly roomId?: string
   readonly label: string
   readonly ports: readonly Port[]
   readonly network?: NetworkConfig
@@ -63,9 +71,16 @@ export interface Cable {
    * which is what a UPS has.
    */
   readonly kind: 'patch' | 'power' | 'cord' | 'fixed'
-  /** Movable cables only: where the cable, including a loose end, can be found. */
+  /**
+   * Movable cables only: where the cable, including a loose end, can be found. Left out while a spare
+   * one is in the player's bag.
+   */
   readonly roomId?: string
+  /** Patch cables only: it does not belong to the office, the player carries it around like a tool. */
+  readonly spare?: boolean
   readonly ends: readonly [CableEnd, CableEnd]
+  /** Network cables only: those of the eight wires that are interrupted, by their number from 1. */
+  readonly brokenWires?: readonly number[]
 }
 
 export interface Room {

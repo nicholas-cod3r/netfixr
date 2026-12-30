@@ -1,4 +1,10 @@
-import { connectorFor, type Command, type EndIndex, type VisibleState } from '@netfixr/engine'
+import {
+  connectorFor,
+  type Command,
+  type EndIndex,
+  type VisibleCable,
+  type VisibleState,
+} from '@netfixr/engine'
 import { useState, type PointerEvent } from 'react'
 import {
   cablePath,
@@ -13,11 +19,14 @@ import {
 import { Jack, Plug } from '../cabling/Connectors.tsx'
 import { plugExit } from '../cabling/Rj45.tsx'
 import type { Messages } from '../i18n/messages.ts'
+import { isTesterKind } from '../tools/TesterShape.tsx'
+import type { Carry, DragHandlers } from '../tools/use-carry.ts'
 import { onActivate } from './activate.ts'
 import { Backdrop } from './Backdrop.tsx'
 import { DeviceShape } from './DeviceShape.tsx'
 import { TurnButton } from './TurnButton.tsx'
 import {
+  DRAG_THRESHOLD,
   findPortNear,
   isSamePort,
   keepInScene,
@@ -25,6 +34,7 @@ import {
   RACK,
   SCENE,
   toScenePoint,
+  type PlacedDevice,
   type PlacedPort,
   type Point,
   type RackSide,
@@ -36,6 +46,8 @@ interface Props {
   readonly t: Messages
   /** Where the player left the plugs, by cable. */
   readonly spots: Readonly<Record<string, PlugSpots>>
+  /** Moves the tools, and tells where they are. */
+  readonly carry: Pick<Carry, 'spots' | 'handlersFor' | 'cable'>
   readonly onPlace: (cableId: string, spots: PlugSpots) => void
   /** Settles when the view shows the result. */
   readonly onCommands: (commands: Command[]) => Promise<void>
@@ -55,13 +67,10 @@ interface Drag extends HeldPlug {
   readonly moved: boolean
 }
 
-/** Movements shorter than this are a click, not a drag. */
-const DRAG_THRESHOLD = 6
-
 const scenePoint = (event: PointerEvent<SVGSVGElement>): Point =>
   toScenePoint(event.currentTarget.getBoundingClientRect(), { x: event.clientX, y: event.clientY })
 
-export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: Props) => {
+export const RoomView = ({ view, t, spots, carry, onPlace, onCommands, onUseDevice }: Props) => {
   const [selected, setSelected] = useState<PlugRef | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   /** Dropped, but the result is not known yet. Until then the plug must not jump back. */
@@ -69,7 +78,7 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
   const [side, setSide] = useState<RackSide>('front')
   const held = drag?.moved ? drag : dropped
   const look = lookOf(view.currentRoomId)
-  const layout = layoutRoom(view.devices, look.mirrored, side)
+  const layout = layoutRoom(view.devices, look.mirrored, side, carry.spots)
 
   const cables = view.cables.filter(
     (cable) => layout.kind === 'office' || (cable.kind === 'patch') === (side === 'front'),
@@ -108,6 +117,12 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
 
   const toggle = (plug: PlugRef): void => setSelected(isSamePlug(selected, plug) ? null : plug)
 
+  const nameOf = (cable: VisibleCable): string =>
+    cable.spare ? t.spareCable : t.cable(cable.kind, numberOf(cable, cables))
+
+  /** The same cable as a tool, if it is one that can be put into the bag. */
+  const asTool = ({ cableId }: PlugRef) => view.tools.find((tool) => tool.id === cableId)
+
   const pointerDown = (event: PointerEvent<SVGSVGElement>): void => {
     const plug = (event.target as Element).closest<SVGElement>('[data-cable]')
 
@@ -138,6 +153,11 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
     const distance = Math.hypot(point.x - drag.from.x, point.y - drag.from.y)
     const starts = !drag.moved && distance >= DRAG_THRESHOLD
     const cable = cables.find((item) => item.id === drag.plug.cableId)
+    const tool = asTool(drag.plug)
+
+    if (tool && (drag.moved || starts)) {
+      carry.cable.hold(tool, event)
+    }
 
     setDrag({
       ...drag,
@@ -156,7 +176,12 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
     const port = findPortNear(layout, point)
     setDrag(null)
 
-    if (drag?.moved) {
+    const tool = drag?.moved ? asTool(drag.plug) : undefined
+
+    if (drag && tool && carry.cable.drop(tool, event)) {
+      // If it cannot be packed, because the other end is plugged in, it lies where it was taken from.
+      movePlug(drag.plug, null, { ...drag, point: keepInScene(hangBelow(drag.from)) })
+    } else if (drag?.moved) {
       movePlug(drag.plug, port, { ...drag, point: keepInScene(point) })
     } else if (drag) {
       toggle(drag.plug)
@@ -167,6 +192,7 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
 
   const pointerCancel = (): void => {
     setDrag(null)
+    carry.cable.letGo()
 
     if (drag?.moved) {
       movePlug(drag.plug, null, drag)
@@ -177,6 +203,123 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
 
   const selectedCable = cables.find((cable) => cable.id === selected?.cableId)
   const fitting = selected && selectedCable && connectorFor(selectedCable.kind, selected.end)
+
+  const toolHandlers = (deviceId: string): DragHandlers => {
+    const tool = view.tools.find((item) => item.id === deviceId)!
+    const placed = layout.devices.find((item) => item.device.id === deviceId)!
+    return carry.handlersFor(tool, placed)
+  }
+
+  const drawDevice = (placed: PlacedDevice) => {
+    const { id, kind } = placed.device
+
+    const shape = (
+      <DeviceShape
+        key={id}
+        placed={placed}
+        side={side}
+        t={t}
+        onUse={(position) => onUseDevice(id, position)}
+        onPressPower={() => void onCommands([{ type: 'pressPower', deviceId: id }])}
+      />
+    )
+
+    return isTesterKind(kind) ? (
+      <g key={id} className="grabbable" {...toolHandlers(id)}>
+        {shape}
+      </g>
+    ) : (
+      shape
+    )
+  }
+
+  const drawPort = (placed: PlacedPort, index: number) => {
+    const { port, ref } = placed
+    const className = `port ${placed.deviceKind}${port.connector === fitting ? ' target' : ''}`
+
+    const common = {
+      transform: `translate(${placed.x} ${placed.y})`,
+      'aria-label': describePort(placed),
+    }
+
+    return port.connector === 'captive' ? (
+      <g key={`${ref.deviceId}/${ref.portId}`} className={className} role="img" {...common}>
+        <Jack port={port} index={index} />
+      </g>
+    ) : (
+      <g
+        key={`${ref.deviceId}/${ref.portId}`}
+        className={className}
+        role="button"
+        tabIndex={selected ? 0 : -1}
+        onKeyDown={onActivate(() => selected && movePlug(selected, placed))}
+        {...(isTesterKind(placed.deviceKind) ? toolHandlers(ref.deviceId) : {})}
+        {...common}
+      >
+        <Jack port={port} index={index} />
+      </g>
+    )
+  }
+
+  const drawCable = (cable: VisibleCable, index: number) => {
+    const resting = placePlugs(cable, index, layout, spots[cable.id])
+
+    const heldPoint = (end: EndIndex): Point | null =>
+      held && isSamePlug(held.plug, { cableId: cable.id, end }) ? held.point : null
+
+    const pointOf = (end: EndIndex): Point => heldPoint(end) ?? resting[end]
+    /** A plug that is being moved has already left its port. */
+    const isInPort = (end: EndIndex): boolean => cable.ends[end] !== null && !heldPoint(end)
+
+    const exitOf = (end: EndIndex): Point => ({
+      x: pointOf(end).x,
+      y: pointOf(end).y + plugExit(isInPort(end)),
+    })
+
+    const colour = cable.spare
+      ? 'spare'
+      : cable.kind === 'patch'
+        ? numberOf(cable, cables) % 5
+        : 'power'
+
+    return (
+      <g key={cable.id} className={`cable cable-${colour}`}>
+        <path d={cablePath(exitOf(0), exitOf(1))} />
+        {([0, 1] as const).map((end) => {
+          const fits = connectorFor(cable.kind, end)
+
+          if (fits === 'captive') {
+            return null
+          }
+
+          const plug = { cableId: cable.id, end }
+          const point = pointOf(end)
+          const ref = cable.ends[end]
+          const placed = ref && layout.ports.find((item) => isSamePort(item.ref, ref))
+          return (
+            <g
+              key={end}
+              className={isSamePlug(selected, plug) ? 'plug selected' : 'plug'}
+              data-cable={cable.id}
+              data-end={end}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSamePlug(selected, plug)}
+              aria-label={t.cableEnd(
+                nameOf(cable),
+                t.end(fits, end + 1),
+                placed ? describePort(placed) : null,
+              )}
+              transform={`translate(${point.x} ${point.y})`}
+              onKeyDown={onActivate(() => toggle(plug))}
+            >
+              <Plug fits={fits} pluggedIn={isInPort(end)} />
+            </g>
+          )
+        })}
+      </g>
+    )
+  }
 
   return (
     <div className="room">
@@ -189,101 +332,17 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
         onPointerCancel={pointerCancel}
       >
         <Backdrop kind={layout.kind} look={look} />
-        {layout.devices.map((placed) => (
-          <DeviceShape
-            key={placed.device.id}
-            placed={placed}
-            side={side}
-            t={t}
-            onUse={(position) => onUseDevice(placed.device.id, position)}
-            onPressPower={() =>
-              void onCommands([{ type: 'pressPower', deviceId: placed.device.id }])
-            }
-          />
-        ))}
-        {layout.ports.map((placed, index) => {
-          const { port, ref } = placed
-          const className = `port ${placed.deviceKind}${port.connector === fitting ? ' target' : ''}`
-
-          const common = {
-            transform: `translate(${placed.x} ${placed.y})`,
-            'aria-label': describePort(placed),
-          }
-
-          return port.connector === 'captive' ? (
-            <g key={`${ref.deviceId}/${ref.portId}`} className={className} role="img" {...common}>
-              <Jack port={port} index={index} />
-            </g>
-          ) : (
-            <g
-              key={`${ref.deviceId}/${ref.portId}`}
-              className={className}
-              role="button"
-              tabIndex={selected ? 0 : -1}
-              onKeyDown={onActivate(() => selected && movePlug(selected, placed))}
-              {...common}
-            >
-              <Jack port={port} index={index} />
-            </g>
-          )
-        })}
-        {cables.map((cable, index) => {
-          const number = numberOf(cable, cables)
-          const resting = placePlugs(cable, index, layout, spots[cable.id])
-
-          const heldPoint = (end: EndIndex): Point | null =>
-            held && isSamePlug(held.plug, { cableId: cable.id, end }) ? held.point : null
-
-          const pointOf = (end: EndIndex): Point => heldPoint(end) ?? resting[end]
-          /** A plug that is being moved has already left its port. */
-          const isInPort = (end: EndIndex): boolean => cable.ends[end] !== null && !heldPoint(end)
-
-          const exitOf = (end: EndIndex): Point => ({
-            x: pointOf(end).x,
-            y: pointOf(end).y + plugExit(isInPort(end)),
-          })
-
-          return (
-            <g
-              key={cable.id}
-              className={`cable cable-${cable.kind === 'patch' ? number % 5 : 'power'}`}
-            >
-              <path d={cablePath(exitOf(0), exitOf(1))} />
-              {([0, 1] as const).map((end) => {
-                const fits = connectorFor(cable.kind, end)
-
-                if (fits === 'captive') {
-                  return null
-                }
-
-                const plug = { cableId: cable.id, end }
-                const point = pointOf(end)
-                const ref = cable.ends[end]
-                const placed = ref && layout.ports.find((item) => isSamePort(item.ref, ref))
-                return (
-                  <g
-                    key={end}
-                    className={isSamePlug(selected, plug) ? 'plug selected' : 'plug'}
-                    data-cable={cable.id}
-                    data-end={end}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isSamePlug(selected, plug)}
-                    aria-label={t.cableEnd(
-                      t.cable(cable.kind, number),
-                      t.end(fits, end + 1),
-                      placed ? describePort(placed) : null,
-                    )}
-                    transform={`translate(${point.x} ${point.y})`}
-                    onKeyDown={onActivate(() => toggle(plug))}
-                  >
-                    <Plug fits={fits} pluggedIn={isInPort(end)} />
-                  </g>
-                )
-              })}
-            </g>
-          )
-        })}
+        {layout.devices.map((placed) => !isTesterKind(placed.device.kind) && drawDevice(placed))}
+        {layout.ports.map(
+          (placed, index) => !isTesterKind(placed.deviceKind) && drawPort(placed, index),
+        )}
+        {cables.map((cable, index) => cable.kind !== 'patch' && drawCable(cable, index))}
+        {/* The tools stand in front of the power cables, which would hang over their lamps. */}
+        {layout.devices.map((placed) => isTesterKind(placed.device.kind) && drawDevice(placed))}
+        {layout.ports.map(
+          (placed, index) => isTesterKind(placed.deviceKind) && drawPort(placed, index),
+        )}
+        {cables.map((cable, index) => cable.kind === 'patch' && drawCable(cable, index))}
         {layout.kind === 'rack' && (
           <TurnButton
             label={side === 'front' ? t.showRear : t.showFront}
@@ -298,9 +357,7 @@ export const RoomView = ({ view, t, spots, onPlace, onCommands, onUseDevice }: P
       </svg>
       {selected && selectedCable && (
         <div className="card selection">
-          <span>
-            {t.selectedCable(t.cable(selectedCable.kind, numberOf(selectedCable, cables)))}
-          </span>
+          <span>{t.selectedCable(nameOf(selectedCable))}</span>
           {selectedCable.ends[selected.end] && (
             <button type="button" onClick={() => movePlug(selected, null)}>
               {t.pullOut}

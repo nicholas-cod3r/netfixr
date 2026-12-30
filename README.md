@@ -2,7 +2,7 @@
 
 A browser game that teaches IT troubleshooting. You look after the network of a small office: trace cables, read link lights, use the computers and close tickets.
 
-**Status:** early version with two playable tickets, in English and Hungarian.
+**Status:** early version with three playable tickets, in English and Hungarian.
 
 ## Run it
 
@@ -42,7 +42,7 @@ The last one needs a browser once: `npx playwright install chromium`.
 | `apps/server` | Fastify server |
 | `docs` | Vision, feasibility study and architecture decisions (in Hungarian) |
 
-To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. A ticket starts from a working office in `packages/content/offices` and lists only what is different. The tests check it automatically: the fault must come from the ticket and not from the office, its model solution must fix it, and the texts must be complete in both languages.
+To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. A ticket starts from a working office in `packages/content/offices` and lists only what is different. The tests check it automatically: the fault must come from the ticket and not from the office, each of its model solutions must fix it, and the texts must be complete in both languages.
 
 ## License
 

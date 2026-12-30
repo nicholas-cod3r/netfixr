@@ -1,0 +1,19 @@
+{
+  "id": "broken-wall-cable",
+  "version": 1,
+  "level": 1,
+  "startRoomId": "open-office",
+  "cables": [
+    {
+      "id": "wall-1",
+      "brokenWires": [3]
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-01",
+      "target": "8.8.8.8"
+    }
+  ]
+}

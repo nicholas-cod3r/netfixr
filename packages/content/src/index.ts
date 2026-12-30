@@ -1,6 +1,9 @@
 import office from '../offices/small-office/office.json' with { type: 'json' }
 import officeEn from '../offices/small-office/en.json' with { type: 'json' }
 import officeHu from '../offices/small-office/hu.json' with { type: 'json' }
+import brokenCableEn from '../tickets/broken-wall-cable/en.json' with { type: 'json' }
+import brokenCableHu from '../tickets/broken-wall-cable/hu.json' with { type: 'json' }
+import brokenCableTicket from '../tickets/broken-wall-cable/ticket.json' with { type: 'json' }
 import noInternetEn from '../tickets/no-internet-secretariat/en.json' with { type: 'json' }
 import noInternetHu from '../tickets/no-internet-secretariat/hu.json' with { type: 'json' }
 import noInternetTicket from '../tickets/no-internet-secretariat/ticket.json' with { type: 'json' }
@@ -38,6 +41,7 @@ const load = (ticket: unknown, en: unknown, hu: unknown): Ticket => ({
 export const tickets: readonly Ticket[] = [
   load(noInternetTicket, noInternetEn, noInternetHu),
   load(noPowerTicket, noPowerEn, noPowerHu),
+  load(brokenCableTicket, brokenCableEn, brokenCableHu),
 ]
 
 export const findTicket = (scenarioId: string): Ticket | undefined =>

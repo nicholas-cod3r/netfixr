@@ -2,6 +2,7 @@ import type { Locale } from '@netfixr/content'
 import type {
   CommandError,
   Connector,
+  LineFault,
   PowerLight,
   VisibleCable,
   VisiblePort,
@@ -9,7 +10,7 @@ import type {
 import type { TicketStatus } from '../tickets/TicketList.tsx'
 
 /** What the game tells the player after an action. */
-export type Notice = CommandError | 'connectionLost' | 'solved' | 'notSolved'
+export type Notice = CommandError | 'connectionLost' | 'repaired' | 'solved' | 'notSolved'
 
 export interface Messages {
   readonly language: string
@@ -25,7 +26,8 @@ export interface Messages {
   readonly ticketClosed: string
   readonly backToTickets: string
   readonly closeTicket: string
-  readonly hint: string
+  /** How the game is operated. */
+  readonly controls: string
   readonly openHint: string
   readonly closeHint: string
   readonly showRear: string
@@ -44,10 +46,26 @@ export interface Messages {
   readonly commandLine: string
   readonly cableEnd: (cable: string, end: string, place: string | null) => string
   readonly port: (device: string, port: Pick<VisiblePort, 'label' | 'connector' | 'led'>) => string
+  readonly tools: string
+  readonly cableTester: string
+  readonly spareCable: string
+  readonly takeOut: string
+  readonly bringHere: (from: string) => string
+  readonly putAway: string
+  /** `lamps` tells for the wires 1 to 8 whether their lamp lights up. */
+  readonly lamps: (tester: string, lamps: readonly boolean[]) => string
+  readonly callTechnician: string
+  readonly whichLine: string
+  readonly whichFault: string
+  readonly faults: Readonly<Record<LineFault, string>>
+  readonly requestRepair: string
   readonly notices: Readonly<Record<Notice, string>>
 }
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
+const litWires = (lamps: readonly boolean[]): string =>
+  lamps.flatMap((lit, index) => (lit ? [index + 1] : [])).join(', ')
 
 const cableColours = {
   en: ['blue', 'yellow', 'pink', 'green', 'purple'],
@@ -69,8 +87,9 @@ export const messages: Readonly<Record<Locale, Messages>> = {
     ticketClosed: 'This ticket is closed.',
     backToTickets: 'Back to the tickets',
     closeTicket: 'Close ticket',
-    hint: 'Drag a plug to a port, or click the plug first and then the port. To use a computer, click its screen.',
-    openHint: 'Show tip',
+    controls:
+      'Drag a plug to a port, or click the plug first and then the port. To use a computer, click its screen.',
+    openHint: 'Tip',
     closeHint: 'Close tip',
     showRear: 'Rear of the rack',
     showFront: 'Front of the rack',
@@ -106,6 +125,22 @@ export const messages: Readonly<Record<Locale, Messages>> = {
           return `Port ${label} of ${device}${led === null ? '' : led === 'off' ? ', link light off' : ', link light on'}`
       }
     },
+    tools: 'Tools',
+    cableTester: 'Cable tester',
+    spareCable: 'Spare UTP cable',
+    takeOut: 'take out',
+    bringHere: (from) => `bring here from: ${from}`,
+    putAway: 'put away',
+    lamps: (tester, lamps) => `Lamps of ${tester}, lit: ${litWires(lamps) || 'none'}`,
+    callTechnician: 'Call the technician',
+    whichLine: 'Which line is faulty?',
+    whichFault: 'What is wrong with it?',
+    faults: {
+      brokenWire: 'Broken wire',
+      shortCircuit: 'Short circuit',
+      swappedWires: 'Swapped wires',
+    },
+    requestRepair: 'Request the repair',
     notices: {
       unknownRoom: 'There is no such room.',
       notHere: 'You cannot reach that from here.',
@@ -119,6 +154,10 @@ export const messages: Readonly<Record<Locale, Messages>> = {
       poweredOff: 'The computer is not running.',
       noTerminal: 'This device has no command line.',
       emptyInput: 'Type a command first.',
+      cableAttached: 'There is still a cable in it. Pull that out first.',
+      stillPlugged: 'This cable is still plugged in. Pull it out first.',
+      wrongDiagnosis: 'The technician did not find that fault on this line, and repaired nothing.',
+      repaired: 'The technician has replaced the damaged cable in the wall.',
       connectionLost: 'No connection to the server. Your game is not lost, try again.',
       solved: 'Fixed! The user can work again, the ticket is closed.',
       notSolved: 'The user reports that the problem is still there.',
@@ -138,8 +177,9 @@ export const messages: Readonly<Record<Locale, Messages>> = {
     ticketClosed: 'Ez a hibajegy le van zárva.',
     backToTickets: 'Vissza a hibajegyekhez',
     closeTicket: 'Hibajegy lezárása',
-    hint: 'Húzd a csatlakozót egy portra, vagy kattints előbb a csatlakozóra, aztán a portra. A számítógépet a képernyőjére kattintva használhatod.',
-    openHint: 'Tipp megjelenítése',
+    controls:
+      'Húzd a csatlakozót egy portra, vagy kattints előbb a csatlakozóra, aztán a portra. A számítógépet a képernyőjére kattintva használhatod.',
+    openHint: 'Tipp',
     closeHint: 'Tipp bezárása',
     showRear: 'A rack hátulról',
     showFront: 'A rack elölről',
@@ -181,6 +221,22 @@ export const messages: Readonly<Record<Locale, Messages>> = {
           return `${device}, ${label} port${led === null ? '' : led === 'off' ? ', a kapcsolatjelző nem világít' : ', a kapcsolatjelző világít'}`
       }
     },
+    tools: 'Eszközök',
+    cableTester: 'Kábelteszter',
+    spareCable: 'Tartalék UTP kábel',
+    takeOut: 'elővesz',
+    bringHere: (from) => `idehoz innen: ${from}`,
+    putAway: 'eltesz',
+    lamps: (tester, lamps) => `${tester} lámpái, világít: ${litWires(lamps) || 'egyik sem'}`,
+    callTechnician: 'Szerelő hívása',
+    whichLine: 'Melyik vonal hibás?',
+    whichFault: 'Mi a baja?',
+    faults: {
+      brokenWire: 'Szakadt ér',
+      shortCircuit: 'Zárlat',
+      swappedWires: 'Felcserélt erek',
+    },
+    requestRepair: 'Javítás kérése',
     notices: {
       unknownRoom: 'Nincs ilyen szoba.',
       notHere: 'Ezt innen nem éred el.',
@@ -194,6 +250,10 @@ export const messages: Readonly<Record<Locale, Messages>> = {
       poweredOff: 'A számítógép nem fut.',
       noTerminal: 'Ennek az eszköznek nincs parancssora.',
       emptyInput: 'Előbb írj be egy parancsot.',
+      cableAttached: 'Még van benne kábel. Előbb húzd ki.',
+      stillPlugged: 'Ez a kábel még be van dugva. Előbb húzd ki.',
+      wrongDiagnosis: 'A szerelő ezen a vonalon nem találta ezt a hibát, így nem javított semmit.',
+      repaired: 'A szerelő kicserélte a falban a sérült kábelt.',
       connectionLost: 'Nincs kapcsolat a szerverrel. A játékod nem veszett el, próbáld újra.',
       solved: 'Megjavult! A felhasználó újra tud dolgozni, a hibajegy lezárva.',
       notSolved: 'A felhasználó szerint a hiba továbbra is fennáll.',

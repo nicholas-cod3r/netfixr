@@ -1,4 +1,14 @@
-import type { Connector, DeviceKind, PortRef, VisibleDevice, VisiblePort } from '@netfixr/engine'
+import type {
+  Connector,
+  DeviceKind,
+  PortRef,
+  VisibleDevice,
+  VisiblePort,
+  TesterKind,
+  ToolKind,
+} from '@netfixr/engine'
+import { isTesterKind, TESTER_SIZES } from '../tools/TesterShape.tsx'
+import { TOOL_SIZES } from '../tools/tool-sizes.ts'
 
 /** The part of the room that is always visible. Above y = 0 there is headroom for the floating buttons. */
 export const SCENE = { top: -56, width: 960, height: 596 }
@@ -30,11 +40,23 @@ export const toScenePoint = (box: DOMRectReadOnly, client: Point): Point => {
   }
 }
 
+/** Movements shorter than this are a click, not a drag. */
+export const DRAG_THRESHOLD = 6
+
 /** Keeps a plug within reach: inside the part of the room that is visible in every window size. */
 export const keepInScene = ({ x, y }: Point): Point => ({
   x: Math.min(Math.max(x, 20), SCENE.width - 20),
   y: Math.min(Math.max(y, 24), SCENE.top + SCENE.height - 30),
 })
+
+/** The same for the upper left corner of a tool. */
+export const keepToolInScene = (kind: ToolKind, { x, y }: Point): Point => {
+  const { width, height } = TOOL_SIZES[kind]
+  return {
+    x: Math.min(Math.max(x, 0), SCENE.width - width),
+    y: Math.min(Math.max(y, 0), SCENE.top + SCENE.height - height),
+  }
+}
 
 export interface PlacedPort extends Point {
   readonly ref: PortRef
@@ -59,7 +81,7 @@ export interface RoomLayout {
 const rackKinds = new Set<DeviceKind>(['patchPanel', 'switch', 'router', 'ups', 'powerStrip'])
 /** How close a dropped plug has to be to snap into a port. */
 const SNAP_DISTANCE = 24
-const ROOM_GAP = 50
+const ROOM_GAP = 40
 
 /** Position of the first port within the device, and the distance to the next one. */
 interface PortRow extends Point {
@@ -83,6 +105,11 @@ const rackPorts: Shape['ports'] = {
 
 const rackShape: Shape = { width: 550, height: RACK_UNIT, ports: rackPorts }
 
+const testerShape = (kind: TesterKind): Shape => {
+  const { width, height, jack } = TESTER_SIZES[kind]
+  return { width, height, ports: { ...rackPorts, rj45: { ...jack, gap: 0 } } }
+}
+
 const shapes: Readonly<Record<DeviceKind, Shape>> = {
   patchPanel: rackShape,
   switch: rackShape,
@@ -95,15 +122,17 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
     ports: { ...rackPorts, rj45: { x: 226, y: 252, gap: 0 }, inlet: { x: 196, y: 208, gap: 0 } },
   },
   wallSocket: {
-    width: 84,
+    width: 132,
     height: 100,
-    ports: { ...rackPorts, rj45: { x: 42, y: 64, gap: 0 } },
+    ports: { ...rackPorts, rj45: { x: 37, y: 64, gap: 58 } },
   },
   powerOutlet: {
     width: 128,
     height: 92,
     ports: { ...rackPorts, schuko: { x: 35, y: 57, gap: 58 } },
   },
+  testerMain: testerShape('testerMain'),
+  testerRemote: testerShape('testerRemote'),
 }
 
 const place = (device: VisibleDevice, { x, y }: Point): PlacedDevice => {
@@ -129,14 +158,51 @@ const place = (device: VisibleDevice, { x, y }: Point): PlacedDevice => {
   }
 }
 
-const layoutRack = (visible: readonly VisibleDevice[], side: RackSide): RoomLayout => {
+/** Where the tools stand on the floor until the player moves them: clear of everything else in the room, and of the tip below. */
+const toolPlaces = {
+  rack: { testerMain: 2, testerRemote: 824 },
+  office: { testerMain: 402, testerRemote: 580 },
+} as const
+
+const TOOLS_BOTTOM = 468
+
+/** Where the player has put the tools, by device. */
+export type ToolSpots = Readonly<Record<string, Point>>
+
+const placeTool = (
+  device: VisibleDevice,
+  kind: TesterKind,
+  room: RoomLayout['kind'],
+  mirrored: boolean,
+  spot: Point | undefined,
+): PlacedDevice => {
+  if (spot) {
+    return place(device, spot)
+  }
+
+  const x = toolPlaces[room][kind]
+  const { width, height } = TESTER_SIZES[kind]
+
+  return place(device, {
+    x: mirrored ? SCENE.width - x - width : x,
+    y: TOOLS_BOTTOM - height,
+  })
+}
+
+const layoutRack = (
+  visible: readonly VisibleDevice[],
+  side: RackSide,
+  toolSpots: ToolSpots,
+): RoomLayout => {
   const hasUps = visible.some((device) => device.kind === 'ups')
   const bottomUnit = RACK.units - 1
   let nextUnit = 0
 
-  // What has to do with electricity only is out of sight at the front.
-  const isShown = ({ kind }: VisibleDevice): boolean =>
-    side === 'rear' || (kind !== 'powerOutlet' && kind !== 'powerStrip')
+  // What has to do with electricity only is out of sight at the front, and a tester at the rear.
+  const isShown = (device: VisibleDevice): boolean =>
+    side === 'rear'
+      ? !isTesterKind(device.kind)
+      : device.kind !== 'powerOutlet' && device.kind !== 'powerStrip'
 
   const unitOf = (kind: DeviceKind): number => {
     if (kind === 'ups') {
@@ -159,12 +225,16 @@ const layoutRack = (visible: readonly VisibleDevice[], side: RackSide): RoomLayo
     return unit
   }
 
-  const devices = visible.filter(isShown).map((device) =>
-    device.kind === 'powerOutlet'
+  const devices = visible.filter(isShown).map((device) => {
+    if (isTesterKind(device.kind)) {
+      return placeTool(device, device.kind, 'rack', false, toolSpots[device.id])
+    }
+
+    return device.kind === 'powerOutlet'
       ? // On the wall beside the rack.
         place(device, { x: 14, y: 320 })
-      : place(device, { x: RACK.left + 13, y: RACK.top + unitOf(device.kind) * RACK_UNIT }),
-  )
+      : place(device, { x: RACK.left + 13, y: RACK.top + unitOf(device.kind) * RACK_UNIT })
+  })
 
   return {
     kind: 'rack',
@@ -179,14 +249,19 @@ export const layoutRoom = (
   visible: readonly VisibleDevice[],
   mirrored: boolean,
   side: RackSide = 'front',
+  toolSpots: ToolSpots = {},
 ): RoomLayout => {
   if (visible.some((device) => rackKinds.has(device.kind))) {
-    return layoutRack(visible, side)
+    return layoutRack(visible, side, toolSpots)
   }
 
   let roomX = 70
 
   const devices = visible.map((device) => {
+    if (isTesterKind(device.kind)) {
+      return placeTool(device, device.kind, 'office', mirrored, toolSpots[device.id])
+    }
+
     const { width } = shapes[device.kind]
     const x = mirrored ? SCENE.width - roomX - width : roomX
     roomX += width + ROOM_GAP
@@ -199,8 +274,13 @@ export const layoutRoom = (
 export const isSamePort = (a: PortRef | null, b: PortRef | null): boolean =>
   a?.deviceId === b?.deviceId && a?.portId === b?.portId
 
-export const findPortNear = (layout: RoomLayout, point: Point): PlacedPort | null =>
-  layout.ports.find(
-    ({ port, x, y }) =>
-      port.connector !== 'captive' && Math.hypot(x - point.x, y - point.y) <= SNAP_DISTANCE,
-  ) ?? null
+/** The closest one within reach: a tool can be put down right beside other ports. */
+export const findPortNear = (layout: RoomLayout, point: Point): PlacedPort | null => {
+  const distance = ({ x, y }: Point): number => Math.hypot(x - point.x, y - point.y)
+
+  const [nearest] = layout.ports
+    .filter((placed) => placed.port.connector !== 'captive' && distance(placed) <= SNAP_DISTANCE)
+    .sort((a, b) => distance(a) - distance(b))
+
+  return nearest ?? null
+}

@@ -1,10 +1,18 @@
 import type { Device, GameState, PortRef } from './model.ts'
 import { connectorOf, isRunning } from './power.ts'
-import { findDevice, findPeer, samePort } from './topology.ts'
+import { isTester } from './tester.ts'
+import { findDevice, samePort, traceLine } from './topology.ts'
 
-/** The network port at the far end of the line, provided that the devices at both ends are running. */
+/**
+ * Two of the four pairs are enough for a connection of 100 Mb/s.
+ *
+ * Simplification: every device falls back to that when the other wires are broken.
+ */
+const neededWires = [1, 2, 3, 6]
+
+/** The network port at the far end of a sound line, provided that the devices at both ends are running. */
 export const findLink = (state: GameState, port: PortRef): PortRef | null => {
-  const peer = findPeer(state, port)
+  const line = traceLine(state, port)
 
   const isAlive = ({ deviceId, portId }: PortRef): boolean => {
     const device = findDevice(state, deviceId)
@@ -14,10 +22,14 @@ export const findLink = (state: GameState, port: PortRef): PortRef | null => {
       (item) => item.id === portId && connectorOf(item) === 'rj45',
     )
 
-    return !!device && !!isNetwork && isRunning(state, device)
+    return !!device && !!isNetwork && !isTester(device) && isRunning(state, device)
   }
 
-  return peer && isAlive(port) && isAlive(peer) ? peer : null
+  if (!line || line.brokenWires.some((wire) => neededWires.includes(wire))) {
+    return null
+  }
+
+  return isAlive(port) && isAlive(line.far) ? line.far : null
 }
 
 /**

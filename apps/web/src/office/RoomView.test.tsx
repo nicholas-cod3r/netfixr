@@ -1,11 +1,12 @@
-import type { Connector, LinkLight, VisibleDevice, VisibleState } from '@netfixr/engine'
+import type { Connector, LinkLight, PortRef, VisibleDevice, VisibleState } from '@netfixr/engine'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hangBelow, placePlugs, type PlugSpots } from '../cabling/cabling.ts'
 import { messages } from '../i18n/messages.ts'
 import { pointer, sizeScene } from '../test-support/render-room.ts'
-import { layoutRoom, type Point } from './layout.ts'
+import type { Carry } from '../tools/use-carry.ts'
+import { FLOOR_Y, layoutRoom, type Point } from './layout.ts'
 import { RoomView } from './RoomView.tsx'
 
 const port = (deviceId: string, portId: string) => ({ deviceId, portId })
@@ -45,6 +46,7 @@ const powered = (
 const rack: VisibleState = {
   rooms: [],
   currentRoomId: 'rack',
+  tools: [],
   devices: [
     device('panel', 'patchPanel', ['1'], null),
     device('sw', 'switch', ['1', '2', '3'], 'light'),
@@ -59,6 +61,7 @@ const rack: VisibleState = {
 const office: VisibleState = {
   rooms: [],
   currentRoomId: 'office',
+  tools: [],
   devices: [device('pc', 'workstation', ['LAN'], 'off'), device('w1', 'wallSocket', ['W1'], null)],
   cables: [],
 }
@@ -66,17 +69,44 @@ const office: VisibleState = {
 const setup = (view: VisibleState) => {
   const onCommands = vi.fn(() => Promise.resolve())
   const onUseDevice = vi.fn()
+  const down = vi.fn<(toolId: string, spot: Point | null) => void>()
+
+  /** `drop` tells whether the cable was dropped into the bag. */
+  const cable = {
+    hold: vi.fn<Carry['cable']['hold']>(),
+    drop: vi.fn<Carry['cable']['drop']>(() => false),
+    letGo: vi.fn(),
+  }
+
+  const carry: ComponentProps<typeof RoomView>['carry'] = {
+    spots: { remote: { x: 300, y: 200 } },
+    handlersFor: (tool, spot) => ({
+      onPointerDown: () => down(tool.id, spot),
+      onPointerMove: vi.fn(),
+      onPointerUp: vi.fn(),
+      onPointerCancel: vi.fn(),
+    }),
+    cable,
+  }
 
   const Room = ({ view }: { view: VisibleState }) => {
     const [spots, setSpots] = useState<Record<string, PlugSpots>>({})
     const onPlace = (id: string, placed: PlugSpots) => setSpots({ ...spots, [id]: placed })
-    return <RoomView view={view} t={messages.en} {...{ spots, onPlace, onCommands, onUseDevice }} />
+    return (
+      <RoomView
+        view={view}
+        t={messages.en}
+        {...{ spots, carry, onPlace, onCommands, onUseDevice }}
+      />
+    )
   }
 
   const result = render(<Room view={view} />)
   return {
     onCommands,
     onUseDevice,
+    down,
+    cable,
     svg: sizeScene(result.container),
     rerender: (next: VisibleState) => result.rerender(<Room view={next} />),
   }
@@ -392,6 +422,7 @@ describe('devices', () => {
 const wired: VisibleState = {
   rooms: [],
   currentRoomId: 'office',
+  tools: [],
   devices: [
     powered('pc', 'workstation', { powerButton: true, powerLight: 'off' }, 'rj45', 'inlet'),
     powered('e1', 'powerOutlet', { powerLight: null }, 'schuko', 'schuko'),
@@ -402,6 +433,7 @@ const wired: VisibleState = {
 const wiredRack: VisibleState = {
   rooms: [],
   currentRoomId: 'rack',
+  tools: [],
   devices: [
     ...rack.devices,
     powered('ups', 'ups', { powerButton: true }, 'inlet', 'c13'),
@@ -549,5 +581,151 @@ describe('the rear of the rack', () => {
     cleanup()
     const devices = wiredRack.devices.map((item) => ({ ...item, powerLight: 'off' as const }))
     expect(bars({ ...wiredRack, devices })).toBe(0)
+  })
+})
+
+describe('the spare cable', () => {
+  const withSpare = (end: PortRef | null = null): VisibleState => ({
+    ...rack,
+    tools: [{ id: 'spare', kind: 'patchCable', label: null, roomId: 'rack' }],
+    cables: [{ id: 'spare', kind: 'patch', spare: true, ends: [null, end] }, ...rack.cables],
+  })
+
+  const sparePlug = (end: number) =>
+    screen.getByRole('button', { name: new RegExp(`^Spare UTP cable, end ${end}`) })
+
+  const from = { x: 120, y: FLOOR_Y + 50 }
+
+  it('has its own name and colour, and leaves those of the others alone', () => {
+    const { svg } = setup(withSpare())
+    expect(sparePlug(1).closest('.cable-spare')).not.toBeNull()
+    expect(plug('c1', 1).closest('.cable-0')).not.toBeNull()
+    fireEvent.keyDown(sparePlug(1), { key: 'Enter' })
+    expect(screen.getByText('Selected: Spare UTP cable')).toBeTruthy()
+    expect(svg.querySelectorAll('.port.target')).toHaveLength(4)
+  })
+
+  it('is plugged in like any other cable', () => {
+    const { svg, cable, onCommands } = setup(withSpare())
+    pointer('pointerDown', sparePlug(1), from)
+    pointer('pointerMove', svg, { x: from.x + 2, y: from.y })
+    // That may still become a click.
+    expect(cable.hold).not.toHaveBeenCalled()
+    pointer('pointerMove', svg, nowhere)
+    pointer('pointerMove', svg, portAt('sw', '3'))
+    expect(cable.hold.mock.calls.map(([tool]) => tool.id)).toEqual(['spare', 'spare'])
+    pointer('pointerUp', svg, portAt('sw', '3'))
+
+    expect(onCommands.mock.calls).toEqual([
+      [[{ type: 'plugCable', cableId: 'spare', end: 0, port: port('sw', '3') }]],
+    ])
+  })
+
+  it('goes back to where it was when the bag cannot take it', () => {
+    const { svg, cable, onCommands } = setup(withSpare(port('sw', '3')))
+    cable.drop.mockReturnValue(true)
+    const start = portAt('sw', '3')
+    drag(svg, sparePlug(2), start, nowhere)
+    expect(onCommands.mock.calls).toEqual([[[{ type: 'unplugCable', cableId: 'spare', end: 1 }]]])
+    expect(sparePlug(2).getAttribute('transform')).toBe(at(hangBelow(start)))
+  })
+
+  it('is let go of when the system takes the pointer away', () => {
+    const { svg, cable } = setup(withSpare())
+    pointer('pointerDown', sparePlug(1), from)
+    pointer('pointerMove', svg, nowhere)
+    fireEvent.pointerCancel(svg)
+    expect(cable.letGo).toHaveBeenCalledTimes(1)
+    expect(cable.drop).not.toHaveBeenCalled()
+  })
+
+  it('is the only one that can be put into the bag', () => {
+    const { svg, cable } = setup(withSpare())
+    drag(svg, plug('c1', 2), looseEnd, nowhere)
+    expect([cable.hold, cable.drop].map((item) => item.mock.calls.length)).toEqual([0, 0])
+  })
+})
+
+describe('cable tester', () => {
+  const lamps = [true, true, false, true, true, true, true, true]
+
+  const testing: VisibleState = {
+    ...office,
+    tools: [
+      { id: 'master', kind: 'testerMain', label: 'MASTER', roomId: 'office' },
+      { id: 'remote', kind: 'testerRemote', label: 'REMOTE', roomId: 'office' },
+    ],
+    devices: [
+      ...office.devices,
+      { ...device('master', 'testerMain', ['RJ45'], null), lamps },
+      { ...device('remote', 'testerRemote', ['RJ45'], null), lamps, powerLight: null },
+    ],
+    cables: [
+      { id: 'p', kind: 'power', ends: [null, null] },
+      { id: 'c', kind: 'patch', ends: [port('master', 'RJ45'), port('remote', 'RJ45')] },
+    ],
+  }
+
+  it('starts over with all lamps when one of them changes, so that they keep their order', () => {
+    const { svg, rerender } = setup(testing)
+    const shown = () => [...svg.querySelectorAll('.testerMain .lamp')]
+    const before = shown()
+    rerender({ ...testing, cables: [] })
+    expect(shown()).toEqual(before)
+
+    rerender({
+      ...testing,
+      devices: testing.devices.map((item) =>
+        item.lamps ? { ...item, lamps: lamps.with(2, true) } : item,
+      ),
+    })
+
+    expect(shown().filter((lamp) => before.includes(lamp))).toEqual([])
+    expect(shown().map((lamp) => lamp.classList.contains('lit'))).toEqual(Array(8).fill(true))
+  })
+
+  it('shows a lamp for every wire, and only the main half has a power light', () => {
+    const { svg } = setup(testing)
+
+    expect(
+      screen.getByRole('img', { name: 'Lamps of MASTER, lit: 1, 2, 4, 5, 6, 7, 8' }),
+    ).toBeTruthy()
+
+    const count = (kind: string, name: string) => svg.querySelectorAll(`.${kind} .${name}`).length
+
+    expect(
+      ['testerMain', 'testerRemote'].map((kind) => [
+        count(kind, 'lamp'),
+        count(kind, 'lamp.lit'),
+        count(kind, 'power'),
+      ]),
+    ).toEqual([
+      [8, 7, 1],
+      [8, 7, 0],
+    ])
+  })
+
+  it('can be taken hold of by its body and by its jack, where the player has put it', () => {
+    const { svg, down } = setup(testing)
+    fireEvent.pointerDown(svg.querySelector('.testerRemote .body')!)
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Port RJ45 of REMOTE' }))
+    fireEvent.pointerDown(svg.querySelector('.testerMain .body')!)
+
+    expect(down.mock.calls.map(([id]) => id)).toEqual(['remote', 'remote', 'master'])
+    expect(down.mock.calls[0]![1]).toMatchObject({ x: 300, y: 200 })
+  })
+
+  it('is drawn in front of the power cables and behind the network cables', () => {
+    const { svg } = setup(testing)
+
+    const order = [...svg.querySelectorAll('.cable, .tester')].map((item) =>
+      item.classList.contains('tester')
+        ? 'tester'
+        : item.classList.contains('cable-power')
+          ? 'power'
+          : 'patch',
+    )
+
+    expect(order).toEqual(['power', 'tester', 'tester', 'patch'])
   })
 })

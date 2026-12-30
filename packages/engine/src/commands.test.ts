@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { apply, type Command } from './commands.ts'
-import { createInitialState, type GameState } from './model.ts'
-import { at, office, poweredOffice, withDevice } from './test-support/scenario.ts'
+import { apply, type Command, type LineFault } from './commands.ts'
+import { isSolved } from './evaluate.ts'
+import { createInitialState, type GameState, type PortRef } from './model.ts'
+import {
+  at,
+  office,
+  poweredOffice,
+  spareCable,
+  tester,
+  withCables,
+  withDevice,
+} from './test-support/scenario.ts'
 
 const start = createInitialState(office)
 
@@ -162,4 +171,147 @@ describe('runTerminal', () => {
 
   it('refuses blank input', () =>
     expect(apply(start, type('pc-a', '  '))).toEqual(refused('emptyInput')))
+})
+
+describe('placeTool and packTool', () => {
+  const place: Command = { type: 'placeTool', toolId: 'testerMain' }
+  const pack: Command = { type: 'packTool', toolId: 'testerMain' }
+  const move = (roomId: string): Command => ({ type: 'move', roomId })
+
+  const packed = createInitialState({
+    ...office,
+    devices: [...office.devices, tester('testerMain')],
+  })
+
+  const roomOf = (state: GameState) =>
+    state.devices.find((device) => device.id === 'testerMain')?.roomId
+
+  const plugged = run(packed, move('rack'), place, {
+    type: 'plugCable',
+    cableId: 'c-spare',
+    end: 0,
+    port: at('testerMain', 'rj45'),
+  })
+
+  it('take a tool out of the bag, to another room and back into the bag', () => {
+    const here = run(packed, place)
+    const there = run(here, move('rack'), place)
+
+    expect([packed, here, there, run(there, pack)].map(roomOf)).toEqual([
+      undefined,
+      'office',
+      'rack',
+      undefined,
+    ])
+  })
+
+  it('cannot plug a cable into a tool that is in the bag', () => {
+    expect(
+      apply(run(packed, move('rack')), {
+        type: 'plugCable',
+        cableId: 'c-spare',
+        end: 0,
+        port: at('testerMain', 'rj45'),
+      }),
+    ).toEqual(refused('notHere'))
+  })
+
+  it.each([
+    ['put away', plugged, pack],
+    ['fetched from another room', run(plugged, move('office')), place],
+  ])('leave a tool with a cable in it where it is, instead of being %s', (_name, state, command) =>
+    expect(apply(state, command)).toEqual(refused('cableAttached')),
+  )
+
+  it.each([
+    ['something that is not a tool', 'pc-a'],
+    ['a cable of the office', 'c-spare'],
+    ['something that does not exist', 'nope'],
+  ])('refuse %s', (_name, toolId) =>
+    expect(apply(packed, { type: 'packTool', toolId })).toEqual(refused('notHere')),
+  )
+
+  describe('with a spare cable', () => {
+    const bag = createInitialState(withCables(office, spareCable()))
+    const placeCable: Command = { type: 'placeTool', toolId: 'spare' }
+    const packCable: Command = { type: 'packTool', toolId: 'spare' }
+
+    const plugIn: Command = {
+      type: 'plugCable',
+      cableId: 'spare',
+      end: 1,
+      port: at('switch', '4'),
+    }
+
+    const roomOfCable = (state: GameState) =>
+      state.cables.find((cable) => cable.id === 'spare')?.roomId
+
+    const inUse = run(bag, move('rack'), placeCable, plugIn)
+
+    it('take it out, to another room and back into the bag', () => {
+      const here = run(bag, placeCable)
+      const there = run(here, move('rack'), placeCable)
+
+      expect([bag, here, there, run(there, packCable)].map(roomOfCable)).toEqual([
+        undefined,
+        'office',
+        'rack',
+        undefined,
+      ])
+    })
+
+    it('cannot use it while it is in the bag', () =>
+      expect(apply(run(bag, move('rack')), plugIn)).toEqual(refused('notHere')))
+
+    it.each([
+      ['put away', inUse, packCable],
+      ['fetched from another room', run(inUse, move('office')), placeCable],
+    ])('leave it where it is plugged in, instead of being %s', (_name, state, command) =>
+      expect(apply(state, command)).toEqual(refused('stillPlugged')),
+    )
+  })
+})
+
+describe('callTechnician', () => {
+  const wall = office.cables.find((cable) => cable.id === 'wall')!
+  const damaged = createInitialState(withCables(office, { ...wall, brokenWires: [3, 6] }))
+  const front = at('socket', 'front')
+
+  const call = (port: PortRef, fault: LineFault = 'brokenWire'): Command => ({
+    type: 'callTechnician',
+    port,
+    fault,
+  })
+
+  it.each([
+    ['the socket', damaged, front],
+    ['the patch panel', run(damaged, { type: 'move', roomId: 'rack' }), at('panel', 'front')],
+  ])('has the line repaired from %s', (_name, state, port) => {
+    expect(isSolved(state, office.goals)).toBe(false)
+    expect(isSolved(run(state, call(port)), office.goals)).toBe(true)
+  })
+
+  it.each<[string, GameState, LineFault]>([
+    ['another fault', damaged, 'shortCircuit'],
+    ['yet another fault', damaged, 'swappedWires'],
+    ['a line that is sound', start, 'brokenWire'],
+    ['a line that has been repaired', run(damaged, call(front)), 'brokenWire'],
+  ])('is in vain for %s', (_name, state, fault) =>
+    expect(apply(state, call(front, fault))).toEqual(refused('wrongDiagnosis')),
+  )
+
+  it.each([
+    ['another room', at('panel', 'front')],
+    ['a concealed port', at('socket', 'back')],
+    ['a port without a line behind it', at('pc-a', 'lan')],
+    ['an unknown port', at('socket', 'nope')],
+    ['an unknown device', at('nope', 'front')],
+  ])('is refused for %s', (_name, port) =>
+    expect(apply(damaged, call(port))).toEqual(refused('notHere')),
+  )
+
+  it('is refused for a socket that no line leads to', () => {
+    const cut = createInitialState(withCables(office, { ...wall, ends: [null, null] }))
+    expect(apply(cut, call(front))).toEqual(refused('notHere'))
+  })
 })

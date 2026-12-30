@@ -1,5 +1,5 @@
 import { tickets, type Ticket } from '@netfixr/content'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
@@ -9,7 +9,7 @@ import { openLocalSession, type OpenSession } from './sessions/open-session.ts'
 
 vi.mock('./sound/plug-sounds.ts', () => ({ playPlug: vi.fn() }))
 
-const [ticket, powerTicket] = tickets as [Ticket, Ticket]
+const [ticket, powerTicket, wallTicket] = tickets as [Ticket, Ticket, Ticket]
 
 const setup = (openSession: OpenSession = openLocalSession) => {
   const result = render(<App tickets={tickets} openSession={openSession} initialLocale="en" />)
@@ -149,9 +149,13 @@ describe('playing', () => {
     expect(tab.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('keeps the tip until it is dismissed, and can call it back', async () => {
+  it('gives a tip only when it is asked for, and keeps it until it is dismissed', async () => {
     const { user } = await play()
-    const tip = await screen.findByRole('note')
+    const ask = await screen.findByRole('button', { name: 'Tip' })
+    expect([screen.queryByRole('note'), ask.getAttribute('aria-expanded')]).toEqual([null, 'false'])
+    await user.click(ask)
+    const tip = screen.getByRole('note')
+    expect(tip.textContent).toContain(ticket.text.en.hint)
 
     await user.click(button('Server room'))
 
@@ -161,8 +165,6 @@ describe('playing', () => {
     expect(screen.getByRole('note')).toBe(tip)
     await user.click(button('Close tip'))
     expect(screen.queryByRole('note')).toBeNull()
-    await user.click(button('Show tip'))
-    expect(screen.queryByRole('note')).not.toBeNull()
   })
 
   it('switches the language without losing the game', async () => {
@@ -306,5 +308,69 @@ describe('playing', () => {
     await waitFor(() => expect(vi.mocked(playPlug).mock.calls).toEqual([['patch', 'in']]))
     await user.click(button('Close ticket'))
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/^Fixed!/))
+  })
+
+  it('is solved by a technician, who has to be told what is wrong', async () => {
+    const { user } = setup()
+    await user.click(card(wallTicket))
+    const radio = (name: string) => screen.getByRole('radio', { name })
+
+    const order = async (line: string, fault: string) => {
+      await user.click(await screen.findByRole('button', { name: 'Call the technician' }))
+      const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Request the repair' })
+      await user.click(radio(line))
+      expect(submit.disabled).toBe(true)
+      // Not even by other means than the button.
+      fireEvent.submit(screen.getByRole('form'))
+      expect(screen.queryByRole('form')).not.toBeNull()
+      await user.click(radio(fault))
+      await user.click(submit)
+      expect(screen.queryByRole('form')).toBeNull()
+    }
+
+    await order('W2', 'Broken wire')
+    await screen.findByText(/did not find that fault/)
+    await order('W1', 'Broken wire')
+    const message = await screen.findByText(/has replaced the damaged cable/)
+    expect(message.className).toBe('toast good')
+    await user.click(button('Close ticket'))
+    await screen.findByText(/^Fixed!/)
+  })
+
+  it('lets the player choose among the lines of the room', async () => {
+    const { user } = await play()
+    await user.click(await screen.findByRole('button', { name: 'Call the technician' }))
+    const lines = () => within(screen.getByRole('group', { name: /line/ })).getAllByRole('radio')
+    expect(lines()).toHaveLength(2)
+    await user.click(button('Server room'))
+    await waitFor(() => expect(lines()).toHaveLength(8))
+    // The tip takes its place, and the other way round.
+    await user.click(button('Tip'))
+    expect([screen.queryByRole('form'), screen.queryByRole('note') !== null]).toEqual([null, true])
+    await user.click(button('Call the technician'))
+    expect([screen.queryByRole('form') !== null, screen.queryByRole('note')]).toEqual([true, null])
+    await user.click(button('Call the technician'))
+    expect(screen.queryByRole('form')).toBeNull()
+  })
+
+  it('keeps the spare cable in the bag until it is needed', async () => {
+    const { user } = await play()
+    await user.click(await screen.findByRole('button', { name: 'Tools' }))
+    await user.click(button('Spare UTP cable: take out'))
+    expect(await screen.findAllByRole('button', { name: /^Spare UTP cable, end/ })).toHaveLength(2)
+    await user.click(button('Spare UTP cable: put away'))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Spare UTP cable, end/ })).toBeNull(),
+    )
+  })
+
+  it('lets the player take the cable tester out and put it away', async () => {
+    const { user } = await play()
+    await user.click(await screen.findByRole('button', { name: 'Tools' }))
+    await user.click(button('Cable tester, MASTER: take out'))
+    expect(await screen.findByRole('img', { name: 'Lamps of MASTER, lit: none' })).toBeTruthy()
+    await user.click(button('Cable tester, MASTER: put away'))
+    await waitFor(() => expect(screen.queryByRole('img', { name: /^Lamps/ })).toBeNull())
   })
 })

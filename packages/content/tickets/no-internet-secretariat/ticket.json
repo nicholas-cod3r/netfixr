@@ -1,6 +1,6 @@
 {
   "id": "no-internet-secretariat",
-  "version": 2,
+  "version": 3,
   "level": 1,
   "startRoomId": "secretariat",
   "cables": [
@@ -9,7 +9,7 @@
       "ends": [
         {
           "deviceId": "panel-01",
-          "portId": "front-2"
+          "portId": "front-3"
         },
         null
       ]

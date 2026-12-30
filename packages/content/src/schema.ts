@@ -1,4 +1,4 @@
-import { connectorFor, connectorOf, type Scenario } from '@netfixr/engine'
+import { connectorFor, connectorOf, isTester, type Scenario } from '@netfixr/engine'
 import { z } from 'zod'
 
 const id = z.string().min(1)
@@ -22,8 +22,10 @@ export const officeSchema = z.strictObject({
         'powerOutlet',
         'powerStrip',
         'ups',
+        'testerMain',
+        'testerRemote',
       ]),
-      roomId: id,
+      roomId: id.optional(),
       label: z.string().min(1),
       ports: z.array(
         z.strictObject({
@@ -50,6 +52,7 @@ export const officeSchema = z.strictObject({
       id,
       kind: z.enum(['patch', 'power', 'cord', 'fixed']),
       roomId: id.optional(),
+      spare: z.boolean().optional(),
       ends: cableEnds,
     }),
   ),
@@ -61,8 +64,14 @@ const ticketSchema = z.strictObject({
   version: z.int().positive(),
   level: z.int().positive(),
   startRoomId: id,
-  /** The cables that are plugged in differently than in the working office. */
-  cables: z.array(z.strictObject({ id, ends: cableEnds })),
+  /** The cables that are damaged or plugged in differently than in the working office. */
+  cables: z.array(
+    z.strictObject({
+      id,
+      ends: cableEnds.optional(),
+      brokenWires: z.array(z.int().min(1).max(8)).min(1).optional(),
+    }),
+  ),
   goals: z
     .array(z.strictObject({ type: z.literal('canReach'), deviceId: id, target: z.ipv4() }))
     .min(1),
@@ -98,7 +107,10 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
   requireRoom(scenario.startRoomId, 'startRoomId')
 
   for (const device of scenario.devices) {
-    requireRoom(device.roomId, device.id)
+    // Tools without a room are in the player's bag.
+    if (device.roomId !== undefined || !isTester(device)) {
+      requireRoom(device.roomId, device.id)
+    }
 
     for (const value of duplicates(device.ports.map((port) => port.id))) {
       errors.push(`${device.id}: duplicate port ${value}`)
@@ -120,7 +132,12 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
   const usedPorts: string[] = []
 
   for (const cable of scenario.cables) {
-    if (cable.kind !== 'fixed') {
+    if (cable.spare && cable.kind !== 'patch') {
+      errors.push(`${cable.id}: only a patch cable can be spare`)
+    }
+
+    // A spare cable without a room is in the player's bag.
+    if (cable.kind !== 'fixed' && (cable.roomId !== undefined || !cable.spare)) {
       requireRoom(cable.roomId, cable.id)
     }
 
@@ -181,7 +198,7 @@ export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
     devices,
     cables: cables.map((cable) => ({
       ...cable,
-      ends: changes.find((change) => change.id === cable.id)?.ends ?? cable.ends,
+      ...changes.find((change) => change.id === cable.id),
     })),
   }
 
@@ -206,7 +223,10 @@ export const officeTextSchema = z.strictObject({
 export const ticketTextSchema = z.strictObject({
   title: z.string().min(1),
   description: z.string().min(1),
+  /** What the player has to know in any case. */
   briefing: z.string().min(1),
+  /** Help for those who are stuck, shown only on request. */
+  hint: z.string().min(1),
 })
 
 export type TicketText = z.infer<typeof ticketTextSchema> & z.infer<typeof officeTextSchema>

@@ -38,7 +38,7 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
     }
   })
 
-  await page.getByRole('button', { name: /^No internet/ }).click()
+  await page.getByRole('button', { name: /^No internet in the secretariat/ }).click()
   await ping(page, '8.8.8.8')
   await expect(page.getByRole('log')).toContainText('transmit failed')
   await page.keyboard.press('Escape')
@@ -76,7 +76,10 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   await expect(page.getByRole('status')).toContainText('Fixed!')
 
   await page.getByRole('button', { name: 'Back to the tickets' }).click()
-  await expect(page.getByRole('button', { name: /^No internet/ })).toContainText('Solved')
+
+  await expect(page.getByRole('button', { name: /^No internet in the secretariat/ })).toContainText(
+    'Solved',
+  )
 
   await page.getByRole('button', { name: /does not start/ }).click()
   // The ticket covers the computer until it is put away.
@@ -99,6 +102,80 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
 
   // Proves that the two projects really exercise two different places.
   expect(apiCalls.length > 0).toBe(project.name === 'engine-on-server')
+})
+
+test('the player finds a broken wire with the cable tester', async ({ page }) => {
+  const button = (name: string | RegExp) => page.getByRole('button', { name })
+  const lamps = page.getByRole('img', { name: /^Lamps of/ })
+  await button(/since the whiteboard/).click()
+  await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await button('Tools').click()
+  // A tool can be dragged into the room and back into the bag, or taken with a click.
+  // Hovering waits until the bag has slid in.
+  await button('Cable tester, REMOTE: take out').hover()
+  const remote = page.locator('.room .testerRemote .body')
+  await drag(page, button('Cable tester, REMOTE: take out'), page.locator('.whiteboard'))
+  const [dropped, aim] = [await centre(remote), await centre(page.locator('.whiteboard'))]
+  expect(Math.hypot(dropped.x - aim.x, dropped.y - aim.y)).toBeLessThan(10)
+  await drag(page, remote, page.locator('.pot'))
+  await drag(page, remote, button(/^Cable tester, MASTER/))
+  await expect(remote).toBeHidden()
+  await button('Cable tester, REMOTE: take out').click()
+  await drag(page, button(/^Blue cable, end 1: Port LAN/), button('Port RJ45 of REMOTE'))
+  await page.getByRole('button', { name: 'Server room', exact: true }).click()
+  await button('Cable tester, MASTER: take out').click()
+  await drag(page, button(/^Yellow cable, end 2: Port 2/), button('Port RJ45 of MASTER'))
+  await expect(lamps).toHaveAccessibleName('Lamps of MASTER, lit: 1, 2, 4, 5, 6, 7, 8')
+
+  // There is another line to the same wall socket.
+  await drag(page, button(/^Yellow cable, end 1/), button(/^Port W2 of/))
+  await drag(page, button(/^Yellow cable, end 2/), button(/^Port 2 of IT-012/))
+  await page.getByRole('button', { name: 'Open-plan office', exact: true }).click()
+  await drag(page, button(/^Blue cable, end 1: Port RJ45/), button(/^Port LAN of PC-01/))
+  await drag(page, button(/^Blue cable, end 2/), button(/^Port W2 of/))
+
+  await expect(
+    page.getByRole('button', { name: 'Port LAN of PC-01, link light on', exact: true }),
+  ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await button('Close ticket').click()
+  await expect(page.getByRole('status')).toContainText('Fixed!')
+})
+
+test('the player tries the tester on the spare cable, then has the wall repaired', async ({
+  page,
+}) => {
+  const button = (name: string | RegExp) => page.getByRole('button', { name })
+  const lamps = page.getByRole('img', { name: /^Lamps of MASTER/ })
+  const loose = page.getByRole('button', { name: /^Spare UTP cable, end \d: loose/ })
+  await button(/since the whiteboard/).click()
+  await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await button('Tools').click()
+  await button('Cable tester, MASTER: take out').click()
+  await button('Cable tester, REMOTE: take out').click()
+  await drag(page, button('Spare UTP cable: take out'), page.locator('.whiteboard'))
+  await expect(loose).toHaveCount(2)
+  await drag(page, button(/^Spare UTP cable, end 1/), button('Port RJ45 of MASTER'))
+  await drag(page, button(/^Spare UTP cable, end 2/), button('Port RJ45 of REMOTE'))
+  await expect(lamps).toHaveAccessibleName('Lamps of MASTER, lit: 1, 2, 3, 4, 5, 6, 7, 8')
+
+  // It cannot be put away while the other end is still plugged in.
+  await drag(page, button(/^Spare UTP cable, end 1/), button('Spare UTP cable: put away'))
+  await expect(page.getByRole('status')).toContainText('still plugged in')
+  await expect(loose).toHaveCount(1)
+  await drag(page, button(/^Spare UTP cable, end 2/), button('Spare UTP cable: put away'))
+  await expect(page.getByRole('button', { name: /^Spare UTP cable, end/ })).toHaveCount(0)
+  await expect(button('Spare UTP cable: take out')).toBeVisible()
+
+  await button('Call the technician').click()
+  await page.getByText('W1', { exact: true }).last().click()
+  await page.getByText('Broken wire', { exact: true }).click()
+  await button('Request the repair').click()
+  await expect(page.getByRole('status')).toContainText('has replaced the damaged cable')
+  await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await button('Close ticket').click()
+  await expect(page.getByRole('status')).toContainText('Fixed!')
 })
 
 test('the game can be switched to Hungarian', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, type Scenario } from './model.ts'
 import { at, office, patch, withCables } from './test-support/scenario.ts'
-import { findCableAt, findPeer, samePort } from './topology.ts'
+import { findCableAt, findPeer, samePort, traceLine } from './topology.ts'
 
 describe('samePort', () => {
   it('needs the same device and the same port', () => {
@@ -46,5 +46,22 @@ describe('findPeer', () => {
     expect(
       peer(withCables(office, patch('c-panel', 'rack', null, at('switch', '1'))), 'pc-a', 'lan'),
     ).toBeNull()
+  })
+})
+
+describe('traceLine', () => {
+  it('collects the broken wires of every cable on the way', () => {
+    const wall = office.cables.find((cable) => cable.id === 'wall')!
+
+    const damaged = withCables(
+      office,
+      { ...wall, brokenWires: [3, 4] },
+      { ...patch('c-panel', 'rack', at('panel', 'front'), at('switch', '1')), brokenWires: [8] },
+    )
+
+    expect(traceLine(createInitialState(damaged), at('pc-a', 'lan'))).toEqual({
+      far: at('switch', '1'),
+      brokenWires: [3, 4, 8],
+    })
   })
 })

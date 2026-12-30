@@ -51,7 +51,8 @@ export const useGame = (
           onAccepted(command, before, result.view)
         }
 
-        return null
+        // Everything else can be seen in the room.
+        return commands.at(-1)?.type === 'callTechnician' ? 'repaired' : null
       }),
     closeTicket: () =>
       enqueue(async () => {

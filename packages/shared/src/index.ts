@@ -2,9 +2,12 @@ import type {
   CableEnd,
   Command,
   CommandError,
+  DeviceKind,
   DispatchResult,
   SaveGame,
   TerminalResult,
+  TesterKind,
+  ToolKind,
   VisibleState,
 } from '@netfixr/engine'
 import { z } from 'zod'
@@ -24,6 +27,13 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('unplugCable'), cableId: id, end: endIndex }),
   z.strictObject({ type: z.literal('pressPower'), deviceId: id }),
   z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
+  z.strictObject({ type: z.literal('placeTool'), toolId: id }),
+  z.strictObject({ type: z.literal('packTool'), toolId: id }),
+  z.strictObject({
+    type: z.literal('callTechnician'),
+    port: portRef,
+    fault: z.enum(['brokenWire', 'shortCircuit', 'swappedWires']),
+  }),
 ]) satisfies z.ZodType<Command>
 
 const commandErrorSchema = z.enum([
@@ -39,6 +49,9 @@ const commandErrorSchema = z.enum([
   'poweredOff',
   'noTerminal',
   'emptyInput',
+  'cableAttached',
+  'stillPlugged',
+  'wrongDiagnosis',
 ]) satisfies z.ZodType<CommandError>
 
 const terminalResultSchema = z.discriminatedUnion('type', [
@@ -56,22 +69,32 @@ const terminalResultSchema = z.discriminatedUnion('type', [
 
 const cableEndSchema = portRef.nullable() satisfies z.ZodType<CableEnd>
 
+const testerKindSchema = z.enum(['testerMain', 'testerRemote']) satisfies z.ZodType<TesterKind>
+
+const toolKindSchema = z.enum([
+  ...testerKindSchema.options,
+  'patchCable',
+]) satisfies z.ZodType<ToolKind>
+
+const deviceKindSchema = z.enum([
+  'workstation',
+  'wallSocket',
+  'patchPanel',
+  'switch',
+  'router',
+  'powerOutlet',
+  'powerStrip',
+  'ups',
+  ...testerKindSchema.options,
+]) satisfies z.ZodType<DeviceKind>
+
 export const visibleStateSchema = z.strictObject({
   rooms: z.array(z.strictObject({ id })),
   currentRoomId: id,
   devices: z.array(
     z.strictObject({
       id,
-      kind: z.enum([
-        'workstation',
-        'wallSocket',
-        'patchPanel',
-        'switch',
-        'router',
-        'powerOutlet',
-        'powerStrip',
-        'ups',
-      ]),
+      kind: deviceKindSchema,
       label: z.string(),
       ports: z.array(
         z.strictObject({
@@ -88,13 +111,23 @@ export const visibleStateSchema = z.strictObject({
       terminal: z
         .array(z.strictObject({ input: z.string(), result: terminalResultSchema }))
         .optional(),
+      lamps: z.array(z.boolean()).length(8).optional(),
     }),
   ),
   cables: z.array(
     z.strictObject({
       id,
       kind: z.enum(['patch', 'power', 'cord']),
+      spare: z.literal(true).optional(),
       ends: z.tuple([cableEndSchema, cableEndSchema]),
+    }),
+  ),
+  tools: z.array(
+    z.strictObject({
+      id,
+      kind: toolKindSchema,
+      label: z.string().nullable(),
+      roomId: id.nullable(),
     }),
   ),
 }) satisfies z.ZodType<VisibleState>

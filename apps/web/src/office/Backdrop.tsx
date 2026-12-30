@@ -71,7 +71,7 @@ const Window = ({ x }: { readonly x: number }) => (
 
 /** A filing cabinet with binders on top. */
 const Cabinet = () => (
-  <g className="cabinet" transform="translate(715 300)">
+  <g className="cabinet" transform="translate(735 300)">
     {['#b5483a', '#2f6f9f', '#2f6f9f', '#d29a2d', '#4c8a5b'].map((fill, index) => (
       <g key={index}>
         <rect fill={fill} x={14 + index * 19} y={-52} width={17} height={52} rx={1} />
@@ -91,7 +91,7 @@ const Cabinet = () => (
 /** A whiteboard with some notes, and a plant below the window. */
 const Whiteboard = () => (
   <g>
-    <g transform="translate(320 70)">
+    <g className="whiteboard" transform="translate(320 70)">
       <rect className="board-frame" width={210} height={130} rx={3} />
       <rect className="board" x={6} y={6} width={198} height={118} />
       <path className="note blue" d="M 22 28 H 92 M 22 44 H 78 M 22 60 H 86" />

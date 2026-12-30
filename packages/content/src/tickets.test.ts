@@ -12,9 +12,9 @@ const workingCables = officeSchema.parse(
 describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
   'ticket %s',
   (id, { scenario, text }) => {
-    const solution = JSON.parse(
-      readFileSync(new URL(`../tickets/${id}/solution.json`, import.meta.url), 'utf8'),
-    ) as Command[]
+    const solutions = JSON.parse(
+      readFileSync(new URL(`../tickets/${id}/solutions.json`, import.meta.url), 'utf8'),
+    ) as Record<string, Command[]>
 
     it('has nothing wrong with it but what its data file changes', () => {
       const healthy = createInitialState({ ...scenario, cables: workingCables })
@@ -24,20 +24,23 @@ describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
     it('is broken at the start', () =>
       expect(isSolved(createInitialState(scenario), scenario.goals)).toBe(false))
 
-    it('is fixed by the model solution, and not a step earlier', () => {
-      let state = createInitialState(scenario)
+    it.each(Object.entries(solutions))(
+      'is fixed by "%s", and not a step earlier',
+      (_name, solution) => {
+        let state = createInitialState(scenario)
 
-      solution.forEach((command, index) => {
-        const result = apply(state, command)
+        solution.forEach((command, index) => {
+          const result = apply(state, command)
 
-        if (!result.ok) {
-          throw new Error(`step ${index}: ${result.error}`)
-        }
+          if (!result.ok) {
+            throw new Error(`step ${index}: ${result.error}`)
+          }
 
-        state = result.value
-        expect(isSolved(state, scenario.goals)).toBe(index === solution.length - 1)
-      })
-    })
+          state = result.value
+          expect(isSolved(state, scenario.goals)).toBe(index === solution.length - 1)
+        })
+      },
+    )
 
     it.each(locales)('names every room in %s', (locale) =>
       expect(Object.keys(text[locale].rooms).sort()).toEqual(

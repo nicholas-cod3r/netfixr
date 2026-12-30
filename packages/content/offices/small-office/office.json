@@ -38,7 +38,7 @@
       "id": "socket-01",
       "kind": "wallSocket",
       "roomId": "open-office",
-      "label": "W1",
+      "label": "W1–W2",
       "ports": [
         {
           "id": "front-1",
@@ -49,6 +49,17 @@
           "id": "back-1",
           "label": "W1",
           "through": "front-1",
+          "concealed": true
+        },
+        {
+          "id": "front-2",
+          "label": "W2",
+          "through": "back-2"
+        },
+        {
+          "id": "back-2",
+          "label": "W2",
+          "through": "front-2",
           "concealed": true
         }
       ]
@@ -98,17 +109,28 @@
       "id": "socket-02",
       "kind": "wallSocket",
       "roomId": "secretariat",
-      "label": "W2",
+      "label": "W3–W4",
       "ports": [
         {
           "id": "front-1",
-          "label": "W2",
+          "label": "W3",
           "through": "back-1"
         },
         {
           "id": "back-1",
-          "label": "W2",
+          "label": "W3",
           "through": "front-1",
+          "concealed": true
+        },
+        {
+          "id": "front-2",
+          "label": "W4",
+          "through": "back-2"
+        },
+        {
+          "id": "back-2",
+          "label": "W4",
+          "through": "front-2",
           "concealed": true
         }
       ]
@@ -389,6 +411,28 @@
         }
       ],
       "on": true
+    },
+    {
+      "id": "tester-main",
+      "kind": "testerMain",
+      "label": "MASTER",
+      "ports": [
+        {
+          "id": "rj45",
+          "label": "RJ45"
+        }
+      ]
+    },
+    {
+      "id": "tester-remote",
+      "kind": "testerRemote",
+      "label": "REMOTE",
+      "ports": [
+        {
+          "id": "rj45",
+          "label": "RJ45"
+        }
+      ]
     }
   ],
   "cables": [
@@ -411,12 +455,40 @@
       "kind": "fixed",
       "ends": [
         {
+          "deviceId": "socket-01",
+          "portId": "back-2"
+        },
+        {
+          "deviceId": "panel-01",
+          "portId": "back-2"
+        }
+      ]
+    },
+    {
+      "id": "wall-3",
+      "kind": "fixed",
+      "ends": [
+        {
           "deviceId": "socket-02",
           "portId": "back-1"
         },
         {
           "deviceId": "panel-01",
+          "portId": "back-3"
+        }
+      ]
+    },
+    {
+      "id": "wall-4",
+      "kind": "fixed",
+      "ends": [
+        {
+          "deviceId": "socket-02",
           "portId": "back-2"
+        },
+        {
+          "deviceId": "panel-01",
+          "portId": "back-4"
         }
       ]
     },
@@ -487,7 +559,7 @@
       "ends": [
         {
           "deviceId": "panel-01",
-          "portId": "front-2"
+          "portId": "front-3"
         },
         {
           "deviceId": "switch-01",
@@ -584,6 +656,12 @@
           "portId": "cord"
         }
       ]
+    },
+    {
+      "id": "patch-spare",
+      "kind": "patch",
+      "spare": true,
+      "ends": [null, null]
     }
   ]
 }

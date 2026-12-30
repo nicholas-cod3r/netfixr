@@ -4,11 +4,14 @@ import {
   findPortNear,
   isSamePort,
   keepInScene,
+  keepToolInScene,
   layoutRoom,
   RACK,
   RACK_UNIT,
   SCENE,
   toScenePoint,
+  type PlacedDevice,
+  type Point,
 } from './layout.ts'
 
 const device = (
@@ -177,12 +180,64 @@ it('keeps the outlets of the UPS clear of the cable that comes down from the pow
   expect(xOf('captive')[0]! - Math.max(...xOf('c13'))).toBeGreaterThanOrEqual(100)
 })
 
+describe('tools', () => {
+  const tools = [device('main', 'testerMain', 'rj45'), device('remote', 'testerRemote', 'rj45')]
+  const isTool = ({ device: { id } }: PlacedDevice) => id === 'main' || id === 'remote'
+
+  it.each([
+    ['an office', layoutRoom([...furniture, ...tools], false), office],
+    ['a mirrored office', layoutRoom([...tools, ...furniture], true), mirrored],
+    ['front of a rack', layoutRoom([...tools, ...equipment], false), rack],
+  ])('stand apart in %s and leave everything else in its place', (_name, layout, before) => {
+    const placed = layout.devices.filter(isTool)
+    expect(layout.devices.filter((item) => !isTool(item))).toEqual(before.devices)
+
+    const [first, second] = placed.toSorted((a, b) => a.x - b.x) as [PlacedDevice, PlacedDevice]
+    expect(first.x).toBeGreaterThanOrEqual(0)
+    expect(first.x + first.width).toBeLessThan(second.x)
+    expect(second.x + second.width).toBeLessThanOrEqual(SCENE.width)
+  })
+
+  it.each([
+    ['an office', furniture],
+    ['a rack', equipment],
+  ])('stay where the player has put them in %s', (_name, others) => {
+    const layout = layoutRoom([...others, ...tools], false, 'front', { remote: { x: 20, y: 30 } })
+    const remote = layout.devices.find(({ device: { id } }) => id === 'remote')!
+    expect([remote.x, remote.y]).toEqual([20, 30])
+    expect(remote.ports[0]!.x).toBeGreaterThan(20)
+  })
+
+  it('cannot leave the scene', () => {
+    const [topLeft, bottomRight] = [-500, 5000].map((far) =>
+      keepToolInScene('testerMain', { x: far, y: far }),
+    ) as [Point, Point]
+
+    expect(topLeft).toEqual({ x: 0, y: 0 })
+    expect(bottomRight.x).toBeLessThan(SCENE.width - 100)
+    expect(bottomRight.y).toBeLessThan(SCENE.top + SCENE.height - 40)
+  })
+
+  it('are out of sight behind the rack', () =>
+    expect(layoutRoom([...equipment, ...tools], false, 'rear').devices.filter(isTool)).toEqual([]))
+})
+
 describe('findPortNear', () => {
   const [first, second] = rack.ports
 
   it('snaps to the port under the pointer', () => {
     expect(findPortNear(rack, { x: second!.x + 5, y: second!.y - 5 })).toEqual(second)
     expect(findPortNear(rack, first!)).toEqual(first)
+  })
+
+  it('prefers the closest port to the first one', () => {
+    const between = { x: first!.x + 15, y: first!.y }
+    const near = { ...rack, ports: [first!, { ...second!, x: between.x + 5 }] }
+    expect(findPortNear(near, between)).toEqual(near.ports[1])
+
+    expect(findPortNear({ ...near, ports: near.ports.toReversed() }, between)).toEqual(
+      near.ports[1],
+    )
   })
 
   it('does not find the place of a built-in cable', () => {

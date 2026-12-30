@@ -10,6 +10,9 @@ describe('commandSchema', () => {
     { type: 'unplugCable', cableId: 'c', end: 1 },
     { type: 'pressPower', deviceId: 'pc' },
     { type: 'runTerminal', deviceId: 'pc', input: '' },
+    { type: 'placeTool', toolId: 'tester' },
+    { type: 'packTool', toolId: 'tester' },
+    { type: 'callTechnician', port, fault: 'brokenWire' },
   ])('accepts $type', (command) => expect(commandSchema.parse(command)).toEqual(command))
 
   it.each([
@@ -18,6 +21,7 @@ describe('commandSchema', () => {
     ['an extra field', { type: 'move', roomId: 'office', admin: true }],
     ['a third cable end', { type: 'unplugCable', cableId: 'c', end: 2 }],
     ['oversized input', { type: 'runTerminal', deviceId: 'pc', input: 'x'.repeat(501) }],
+    ['an unknown fault', { type: 'callTechnician', port, fault: 'any' }],
     ['nothing', null],
   ])('rejects %s', (_name, value) => expect(commandSchema.safeParse(value).success).toBe(false))
 })
@@ -27,7 +31,14 @@ describe('visibleStateSchema', () => {
     rooms: [{ id: 'a' }],
     currentRoomId: 'a',
     devices: [],
-    cables: [{ id: 'c', kind: 'patch', ends: [port, null] }],
+    cables: [
+      { id: 'c', kind: 'patch', ends: [port, null] },
+      { id: 's', kind: 'patch', spare: true, ends: [null, null] },
+    ],
+    tools: [
+      { id: 't', kind: 'testerMain', label: 'MASTER', roomId: null },
+      { id: 's', kind: 'patchCable', label: null, roomId: 'a' },
+    ],
   }
 
   it('accepts a view', () => expect(visibleStateSchema.parse(view)).toEqual(view))

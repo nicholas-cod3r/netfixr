@@ -78,6 +78,16 @@ describe.each(locales)('messages in %s', (locale) => {
     expect(t.openTerminal('PC-01')).toContain('PC-01')
   })
 
+  it('name the room that a tool is brought from', () => {
+    expect(t.bringHere('Attic')).toContain('Attic')
+  })
+
+  it('list the lamps of a tester that light up', () => {
+    const none = Array<boolean>(8).fill(false)
+    expect(t.lamps('MASTER', none.with(1, true).with(7, true))).toMatch(/MASTER.*: 2, 8$/)
+    expect(t.lamps('MASTER', none)).not.toMatch(/\d|: $/)
+  })
+
   it('tell a loose cable end from a plugged one', () => {
     expect(t.cableEnd('c', 'end 1', 'port X')).toMatch(/^C, end 1: port X$/)
     expect(t.cableEnd('c', 'end 1', null)).not.toContain('null')

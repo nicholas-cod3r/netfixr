@@ -14,12 +14,14 @@ import { createMemorySessionStore, type SessionStore } from './sessions/session-
 
 const { scenario } = tickets[0]!
 
-const solution = JSON.parse(
-  readFileSync(
-    new URL(`../../../packages/content/tickets/${scenario.id}/solution.json`, import.meta.url),
-    'utf8',
-  ),
-) as Command[]
+const [solution] = Object.values(
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../packages/content/tickets/${scenario.id}/solutions.json`, import.meta.url),
+      'utf8',
+    ),
+  ) as Record<string, Command[]>,
+) as [Command[]]
 
 const newApp = (store: SessionStore = createMemorySessionStore(10)) =>
   buildApp(store, { logger: false })

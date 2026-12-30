@@ -4,7 +4,7 @@ import { SCENE } from '../office/layout.ts'
 
 /** jsdom has no layout, so the scene is given its own size: one pixel is one scene unit. */
 export const sizeScene = (container: HTMLElement): SVGSVGElement => {
-  const svg = container.querySelector('svg')
+  const svg = container.querySelector<SVGSVGElement>('svg.scene')
 
   if (!svg) {
     throw new Error('no scene')

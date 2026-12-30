@@ -77,7 +77,12 @@ export const switchOffUnpowered = (state: GameState): GameState => {
 
 export type PowerLight = 'off' | 'on' | 'battery'
 
-const passiveKinds = new Set<Device['kind']>(['wallSocket', 'patchPanel', 'powerOutlet'])
+const passiveKinds = new Set<Device['kind']>([
+  'wallSocket',
+  'patchPanel',
+  'powerOutlet',
+  'testerRemote',
+])
 
 /** The light that shows whether a device is on, or null if it has none. */
 export const findPowerLight = (state: GameState, device: Device): PowerLight | null => {

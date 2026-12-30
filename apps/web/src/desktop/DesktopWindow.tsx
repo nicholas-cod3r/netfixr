@@ -9,10 +9,11 @@ import {
   type DesktopChange,
   type OpenWindow,
 } from './desktop-state.ts'
-import { ProgramIcon, titles } from './programs.tsx'
+import { ProgramIcon } from './programs.tsx'
 
 interface Props {
   readonly window: OpenWindow
+  readonly title: string
   /** Those with a higher number are in front. */
   readonly layer: number
   readonly active: boolean
@@ -30,10 +31,9 @@ interface Drag {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max)
 
-export const DesktopWindow = ({ window, layer, active, onChange, children }: Props) => {
+export const DesktopWindow = ({ window, title, layer, active, onChange, children }: Props) => {
   const drag = useRef<Drag | null>(null)
   const { program, offset, minimized, maximized } = window
-  const title = titles[program]
 
   const grab = (event: PointerEvent): void => {
     if (event.button !== 0 || maximized) {

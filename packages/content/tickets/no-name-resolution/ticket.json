@@ -1,0 +1,24 @@
+{
+  "id": "no-name-resolution",
+  "version": 1,
+  "level": 2,
+  "startRoomId": "manager-office",
+  "devices": [
+    {
+      "id": "pc-03",
+      "network": {
+        "ip": "192.168.1.23",
+        "prefix": 24,
+        "gateway": "192.168.1.1",
+        "dns": ["192.168.1.10"]
+      }
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-03",
+      "target": "www.example.com"
+    }
+  ]
+}

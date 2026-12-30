@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseIp } from './address.ts'
 import { createInitialState, type Device, type PingOutcome, type Scenario } from './model.ts'
-import { describeNetwork, findGateway, ping } from './network.ts'
+import { findGateway, ping } from './network.ts'
 import { at, office, patch, withCables, withDevice, workstation } from './test-support/scenario.ts'
 import { findDevice } from './topology.ts'
 
@@ -145,37 +145,5 @@ describe('findGateway', () => {
     expect(gatewayOf(configured('192.168.1.10', 24, '192.168.1.99'))).toBeUndefined()
     expect(gatewayOf(configured('192.168.10.10', 16, '192.168.1.1'))).toBeUndefined()
     expect(gatewayOf(withDevice(office, 'pc-a', { network: undefined }))).toBeUndefined()
-  })
-})
-
-describe('describeNetwork', () => {
-  const describePc = (scenario: Scenario) => {
-    const state = createInitialState(scenario)
-    return describeNetwork(state, findDevice(state, 'pc-a') as Device)
-  }
-
-  it('shows the settings', () =>
-    expect(describePc(office)).toEqual({
-      ip: '192.168.1.10',
-      mask: '255.255.255.0',
-      gateway: '192.168.1.1',
-      status: 'connected',
-    }))
-
-  it('leaves empty what is not set', () => {
-    expect(describePc(configured('192.168.1.10', 24)).gateway).toBe('')
-
-    expect(describePc(withDevice(office, 'pc-a', { network: undefined }))).toEqual({
-      ip: '',
-      mask: '',
-      gateway: '',
-      status: 'noInternet',
-    })
-  })
-
-  it('tells about a missing link, a conflict and a missing internet connection', () => {
-    expect(describePc(configured('192.168.10.10', 24, '192.168.10.1')).status).toBe('noInternet')
-    expect(describePc(unplugged).status).toBe('disconnected')
-    expect(describePc(configured('192.168.1.20', 24)).status).toBe('conflict')
   })
 })

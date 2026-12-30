@@ -190,6 +190,8 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   await expect(page.getByRole('log')).toContainText('Reply from 192.168.10.22: Destination host')
   await button('Network: No internet access').click()
   await button('Network and internet settings').click()
+  // The ticket that has been put away beside the room must not be scrolled into sight.
+  expect(await page.locator('.game').evaluate((game) => game.scrollLeft)).toBe(0)
   await page.getByRole('button', { name: /^Ethernet/ }).click()
 
   // The title of the window moves it, also over other windows, but not out of the screen.
@@ -202,7 +204,8 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   expect((await centre(title)).y).toBeLessThan(corner.y)
   // The taskbar stays in front.
   await tray.click({ trial: true })
-  await title.dblclick()
+  // Its upper half can still be reached.
+  await title.dblclick({ position: { x: 20, y: 4 } })
 
   // Esc closes only what is on top. The computer stays.
   await button('Edit IP assignment').click()
@@ -303,6 +306,65 @@ test('the back button of the browser leads back in the game, not out of it', asy
   await reloaded
   await expect(list).toContainText('New')
   expect(await page.evaluate(() => history.state as unknown)).toBeNull()
+})
+
+test('the player corrects the DNS server of a Linux computer', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const log = page.getByRole('log')
+  const nano = page.getByRole('dialog', { name: 'GNU nano' })
+
+  const type = async (command: string): Promise<void> => {
+    await page.keyboard.type(command)
+    await page.keyboard.press('Enter')
+  }
+
+  await page.getByRole('button', { name: /on the manager's computer/ }).click()
+  await button('Use PC-03').click()
+  await button('Terminal').click()
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeFocused()
+  await type('ping 8.8.8.8')
+  await expect(log).toContainText('0% packet loss')
+  await type('ping www.example.com')
+  await expect(log).toContainText('Temporary failure in name resolution')
+
+  // Without the right to it, the file cannot be saved.
+  await type('nano /etc/resolv.conf')
+  await expect(nano).toContainText('unwritable')
+  await page.keyboard.press('Control+x')
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeFocused()
+  // The Tab key completes the commands and the files.
+  await page.keyboard.type('sudo na')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('/etc/')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('region')).toContainText('hostname  resolv.conf')
+  await page.keyboard.type('r')
+  await page.keyboard.press('Tab')
+
+  await expect(page.getByRole('textbox', { name: 'Command' })).toHaveValue(
+    'sudo nano /etc/resolv.conf ',
+  )
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('textbox', { name: 'Text of' })).toBeFocused()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('nameserver 192.168.1.1')
+  await page.keyboard.press('Control+o')
+  await page.keyboard.press('Enter')
+  await expect(nano).toContainText('Wrote 3 lines')
+  await page.keyboard.press('Control+x')
+  await expect(button('System menu, network: Connected')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeFocused()
+  await type('ping www.example.com')
+  await expect(log).toContainText('64 bytes from 203.0.113.')
+  await page.keyboard.press('Control+d')
+  await expect(page.getByRole('region')).toBeHidden()
+  await button('Terminal').click()
+  await expect(log).toBeEmpty()
+  await page.keyboard.press('Escape')
+  await button('Close ticket').click()
+  await expect(page.getByRole('status')).toContainText('Fixed!')
 })
 
 test('the game can be switched to Hungarian', async ({ page }) => {

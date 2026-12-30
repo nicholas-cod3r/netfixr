@@ -28,7 +28,17 @@ describe('isSolved', () => {
     expect(isSolved(state, [goal('pc-a', '192.168.1.10')])).toBe(true)
   })
 
-  it('is not met by an unknown device or a malformed address', () => {
+  it('can name the target, which then has to be found too', () => {
+    const lost = withDevice(office, 'pc-a', {
+      network: { ip: '192.168.1.10', prefix: 24, gateway: '192.168.1.1', dns: [] },
+    })
+
+    expect(isSolved(state, [goal('pc-a', 'www.example.com')])).toBe(true)
+    expect(isSolved(createInitialState(lost), [goal('pc-a', 'www.example.com')])).toBe(false)
+    expect(isSolved(createInitialState(lost), [goal('pc-a', '8.8.8.8')])).toBe(true)
+  })
+
+  it('is not met by an unknown device or an unknown name', () => {
     expect(isSolved(state, [goal('nope', '8.8.8.8')])).toBe(false)
     expect(isSolved(state, [goal('pc-a', 'nope')])).toBe(false)
   })

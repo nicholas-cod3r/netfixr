@@ -17,7 +17,13 @@ vi.mock('./sound/switch-sounds.ts', () => ({
   playRelay: vi.fn(),
 }))
 
-const [ticket, powerTicket, wallTicket, addressTicket] = tickets as [Ticket, Ticket, Ticket, Ticket]
+const [ticket, powerTicket, wallTicket, addressTicket, namesTicket] = tickets as [
+  Ticket,
+  Ticket,
+  Ticket,
+  Ticket,
+  Ticket,
+]
 
 const setup = (openSession: OpenSession = openLocalSession) => {
   const result = render(<App tickets={tickets} openSession={openSession} initialLocale="en" />)
@@ -440,6 +446,28 @@ describe('playing', () => {
     await user.click(button('Edit IP assignment'))
     await save('192.168.1.22')
     await screen.findByRole('button', { name: 'Network: Connected' })
+    await user.click(button('Back to the room'))
+    await user.click(button('Close ticket'))
+    await screen.findByText(/^Fixed!/)
+  })
+
+  it('is solved by correcting the DNS server in a file on Linux', async () => {
+    const { user } = setup()
+    await user.click(card(namesTicket))
+    await user.click(await screen.findByRole('button', { name: 'Use PC-03' }))
+    await user.click(button('Terminal'))
+    await user.keyboard('ping www.example.com{Enter}')
+    const log = () => screen.getByRole('log').textContent
+    await waitFor(() => expect(log()).toContain('Temporary failure in name resolution'))
+    await user.keyboard('sudo nano /etc/resolv.conf{Enter}')
+    const text = await screen.findByRole('textbox', { name: 'Text of /etc/resolv.conf' })
+    await user.clear(text)
+    await user.type(text, 'nameserver 192.168.1.1{Control>}x{/Control}y{Enter}')
+    await screen.findByRole('log')
+    expect(button('System menu, network: Connected')).toBeTruthy()
+    await user.click(button('System menu, network: Connected'))
+    await user.click(button('Restart'))
+    expect(screen.getByRole('dialog', { name: 'PC-03' }).textContent).toContain('Restarting')
     await user.click(button('Back to the room'))
     await user.click(button('Close ticket'))
     await screen.findByText(/^Fixed!/)

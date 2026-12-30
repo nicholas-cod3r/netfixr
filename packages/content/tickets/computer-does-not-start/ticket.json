@@ -1,6 +1,6 @@
 {
   "id": "computer-does-not-start",
-  "version": 2,
+  "version": 3,
   "level": 1,
   "startRoomId": "open-office",
   "cables": [
@@ -19,7 +19,7 @@
     {
       "type": "canReach",
       "deviceId": "pc-01",
-      "target": "8.8.8.8"
+      "target": "www.example.com"
     }
   ]
 }

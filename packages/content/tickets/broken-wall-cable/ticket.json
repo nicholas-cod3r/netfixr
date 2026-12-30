@@ -1,6 +1,6 @@
 {
   "id": "broken-wall-cable",
-  "version": 1,
+  "version": 2,
   "level": 1,
   "startRoomId": "open-office",
   "cables": [
@@ -13,7 +13,7 @@
     {
       "type": "canReach",
       "deviceId": "pc-01",
-      "target": "8.8.8.8"
+      "target": "www.example.com"
     }
   ]
 }

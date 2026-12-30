@@ -5,6 +5,8 @@ const fields = [
   ['ip', 'IP address'],
   ['mask', 'Subnet mask'],
   ['gateway', 'Gateway'],
+  ['preferredDns', 'Preferred DNS'],
+  ['alternateDns', 'Alternate DNS'],
 ] as const
 
 interface Props {

@@ -11,6 +11,7 @@ const networkSchema = z.strictObject({
   ip: z.ipv4(),
   prefix: z.int().min(1).max(32),
   gateway: z.ipv4().optional(),
+  dns: z.array(z.ipv4()).optional(),
 })
 
 /** The office as it is when everything works. Tickets start from it and break something. */
@@ -42,6 +43,7 @@ export const officeSchema = z.strictObject({
           concealed: z.boolean().optional(),
         }),
       ),
+      system: z.enum(['windows', 'linux']).optional(),
       network: networkSchema.optional(),
       internetUplink: z.boolean().optional(),
       on: z.boolean().optional(),
@@ -77,7 +79,13 @@ const ticketSchema = z.strictObject({
   /** The devices that have other network settings than in the working office. */
   devices: z.array(z.strictObject({ id, network: networkSchema })).default([]),
   goals: z
-    .array(z.strictObject({ type: z.literal('canReach'), deviceId: id, target: z.ipv4() }))
+    .array(
+      z.strictObject({
+        type: z.literal('canReach'),
+        deviceId: id,
+        target: z.ipv4().or(z.hostname()),
+      }),
+    )
     .min(1),
 })
 

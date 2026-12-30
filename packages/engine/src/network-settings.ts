@@ -8,10 +8,14 @@ export interface NetworkInput {
   readonly mask: string
   /** Empty for none. */
   readonly gateway: string
+  /** Empty for none, just as the other one. */
+  readonly preferredDns: string
+  readonly alternateDns: string
 }
 
 /** `reservedIp`: with this mask it stands for the network itself or for everybody on it. */
-export type SettingsError = 'invalidIp' | 'invalidMask' | 'reservedIp' | 'invalidGateway'
+export type SettingsError =
+  'invalidIp' | 'invalidMask' | 'reservedIp' | 'invalidGateway' | 'invalidDns'
 
 const readAddress = (text: string): number | null => {
   const address = parseIp(text.trim())
@@ -44,13 +48,33 @@ export const readNetworkSettings = (input: NetworkInput): Result<NetworkConfig, 
     return fail('reservedIp')
   }
 
-  if (input.gateway.trim() === '') {
-    return ok({ ip: formatIp(ip), prefix })
-  }
-
+  const hasGateway = input.gateway.trim() !== ''
   const gateway = readAddress(input.gateway)
 
-  return gateway === null
-    ? fail('invalidGateway')
-    : ok({ ip: formatIp(ip), prefix, gateway: formatIp(gateway) })
+  if (hasGateway && gateway === null) {
+    return fail('invalidGateway')
+  }
+
+  const dns: string[] = []
+
+  for (const text of [input.preferredDns, input.alternateDns]) {
+    if (text.trim() === '') {
+      continue
+    }
+
+    const server = readAddress(text)
+
+    if (server === null) {
+      return fail('invalidDns')
+    }
+
+    dns.push(formatIp(server))
+  }
+
+  return ok({
+    ip: formatIp(ip),
+    prefix,
+    ...(gateway === null ? {} : { gateway: formatIp(gateway) }),
+    dns,
+  })
 }

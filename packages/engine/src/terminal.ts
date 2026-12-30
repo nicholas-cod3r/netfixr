@@ -1,41 +1,38 @@
-import { parseIp } from './address.ts'
-import type { Device, GameState, TerminalResult } from './model.ts'
-import { describeNetwork, ping } from './network.ts'
+import { HOME } from './files.ts'
+import { linuxPrompt, runOnLinux } from './linux-shell.ts'
+import type { Device, GameState, Terminal } from './model.ts'
+import { runOnWindows, WINDOWS_PROMPT } from './windows-shell.ts'
 
-export const execute = (state: GameState, device: Device, input: string): TerminalResult => {
+const newTerminal: Terminal = { entries: [], directory: HOME }
+
+export const terminalOf = (state: GameState, device: Device): Terminal =>
+  state.terminals[device.id] ?? newTerminal
+
+export const promptOf = (state: GameState, device: Device): string =>
+  device.system === 'linux'
+    ? linuxPrompt(device, terminalOf(state, device).directory)
+    : WINDOWS_PROMPT
+
+/** Runs what the player has typed and returns the terminal as it is afterwards. */
+export const execute = (state: GameState, device: Device, input: string): Terminal => {
   const [name = '', ...args] = input.trim().split(/\s+/)
+  const terminal = terminalOf(state, device)
+  const run = device.system === 'linux' ? runOnLinux : runOnWindows
 
-  switch (name.toLowerCase()) {
-    case 'help':
-      return { type: 'help' }
+  const { output, clear, exit, directory, editor } = run(
+    { state, device, directory: terminal.directory, asRoot: false },
+    name,
+    args,
+  )
 
-    case 'ipconfig':
-      return args.length > 0
-        ? { type: 'usage', command: 'ipconfig' }
-        : { type: 'ipconfig', network: describeNetwork(state, device) }
+  if (exit) {
+    return newTerminal
+  }
 
-    case 'ping': {
-      const [target] = args
-
-      if (target === undefined || args.length > 1) {
-        return { type: 'usage', command: 'ping' }
-      }
-
-      const address = parseIp(target)
-
-      if (address === null) {
-        return { type: 'unknownHost', host: target }
-      }
-
-      return {
-        type: 'ping',
-        source: device.network?.ip ?? null,
-        target,
-        outcome: ping(state, device, address),
-      }
-    }
-
-    default:
-      return { type: 'unknownCommand', name }
+  const entry = { prompt: promptOf(state, device), input, output, ...(clear ? { clear } : {}) }
+  return {
+    entries: [...terminal.entries, entry],
+    directory: directory ?? terminal.directory,
+    ...(editor ? { editor } : {}),
   }
 }

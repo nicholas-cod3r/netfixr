@@ -7,6 +7,30 @@ const forbidImports = (message, ...group) => ({
   'no-restricted-imports': ['error', { patterns: [{ group, message }] }],
 })
 
+/** For the code of the client, but not for its tests. */
+const forbidInClient = (...patterns) => ({
+  'no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        {
+          group: ['@netfixr/server', '**/apps/server/**'],
+          message: 'The client must not depend on the server.',
+        },
+        {
+          group: ['@netfixr/engine'],
+          importNamePattern:
+            '^(apply|createInitialState|createLocalSession|replay|isSolved|observe|find.*|GameState|Scenario)$',
+          message: 'The UI may only use GameSession and visible state.',
+        },
+        ...patterns,
+      ],
+    },
+  ],
+})
+
+const clientTests = ['**/*.test.{ts,tsx}', '**/test-support/**']
+
 /** Statements that need air around them when they take more than one line. */
 const blocks = [
   'block-like',
@@ -69,26 +93,32 @@ export default defineConfig(
   {
     // The UI works with visible state only. Sessions are opened in one place, see ADR 0001.
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    ignores: ['apps/web/src/sessions/**', '**/*.test.{ts,tsx}', '**/test-support/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@netfixr/server', '**/apps/server/**'],
-              message: 'The client must not depend on the server.',
-            },
-            {
-              group: ['@netfixr/engine'],
-              importNamePattern:
-                '^(apply|createInitialState|createLocalSession|replay|isSolved|observe|find.*|GameState|Scenario)$',
-              message: 'The UI may only use GameSession and visible state.',
-            },
-          ],
-        },
-      ],
-    },
+    ignores: ['apps/web/src/sessions/**', ...clientTests],
+    rules: forbidInClient(),
+  },
+  {
+    files: ['apps/web/src/desktop/windows/**'],
+    ignores: clientTests,
+    rules: forbidInClient({
+      group: ['**/linux/**'],
+      message: 'Windows must not depend on Linux. Move what they share one folder up.',
+    }),
+  },
+  {
+    files: ['apps/web/src/desktop/linux/**'],
+    ignores: clientTests,
+    rules: forbidInClient({
+      group: ['**/windows/**'],
+      message: 'Linux must not depend on Windows. Move what they share one folder up.',
+    }),
+  },
+  {
+    files: ['apps/web/src/desktop/*', 'apps/web/src/terminal/**'],
+    ignores: ['apps/web/src/desktop/systems.ts', ...clientTests],
+    rules: forbidInClient({
+      group: ['**/windows/**', '**/linux/**'],
+      message: 'What the systems share must not depend on any of them. Only systems.ts knows them.',
+    }),
   },
   {
     files: ['packages/content/src/**/*.ts', 'packages/shared/src/**/*.ts'],

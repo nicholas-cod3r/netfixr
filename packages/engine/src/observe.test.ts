@@ -41,11 +41,13 @@ describe('observe', () => {
           powerButton: false,
           rocker: null,
           desktop: {
-            terminal: [],
+            system: 'windows',
+            terminal: { entries: [], prompt: 'C:\\>' },
             network: {
               ip: '192.168.1.10',
               mask: '255.255.255.0',
               gateway: '192.168.1.1',
+              dns: ['192.168.1.1'],
               status: 'connected',
             },
             starts: 0,
@@ -178,6 +180,30 @@ describe('observe', () => {
     expect(JSON.stringify(router)).not.toContain('192.168')
   })
 
+  it('shows the file that is open in the editor as it was last saved', () => {
+    const linux = createInitialState(withDevice(office, 'pc-a', { system: 'linux' }))
+    const deviceId = 'pc-a'
+
+    const editorAfter = (input: string, text?: string) => {
+      const opened = apply(linux, { type: 'runTerminal', deviceId, input })
+      const next = opened.ok ? opened.value : linux
+      const saved = text === undefined ? null : apply(next, { type: 'saveFile', deviceId, text })
+      return observe(saved?.ok ? saved.value : next).devices[0]?.desktop?.terminal.editor
+    }
+
+    const notes = { path: '/home/user/notes', writable: true }
+    expect(editorAfter('ls')).toBeUndefined()
+    expect(editorAfter('nano notes')).toEqual({ ...notes, text: '', isNew: true })
+    expect(editorAfter('nano notes', 'a')).toEqual({ ...notes, text: 'a', isNew: false })
+
+    expect(editorAfter('nano /etc/hostname')).toEqual({
+      path: '/etc/hostname',
+      text: 'pc-a\n',
+      isNew: false,
+      writable: false,
+    })
+  })
+
   it('shows what was typed into a terminal', () => {
     const result = apply(start, { type: 'runTerminal', deviceId: 'pc-a', input: 'help' })
 
@@ -185,8 +211,7 @@ describe('observe', () => {
       throw new Error(result.error)
     }
 
-    expect(observe(result.value).devices[0]?.desktop?.terminal).toEqual([
-      { input: 'help', result: { type: 'help' } },
-    ])
+    const terminal = observe(result.value).devices[0]?.desktop?.terminal
+    expect(terminal?.entries.map(({ input }) => input)).toEqual(['help'])
   })
 })

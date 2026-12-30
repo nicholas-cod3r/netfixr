@@ -1,7 +1,7 @@
 import type { NetworkInfo, NetworkInput } from '@netfixr/engine'
-import type { SettingsPage } from './desktop-state.ts'
+import type { SettingsPage } from '../desktop-state.ts'
 import { EditIpSettings } from './EditIpSettings.tsx'
-import { NetworkIcon, networkStatuses } from './programs.tsx'
+import { NetworkIcon, networkStatuses } from '../programs.tsx'
 
 interface Props {
   readonly network: NetworkInfo
@@ -24,7 +24,8 @@ const details: Readonly<Record<NetworkInfo['status'], string>> = {
 
 /** The content of the settings window. There are only as many pages as the tickets need. */
 export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: Props) => {
-  const { ip, mask, gateway, status } = network
+  const { ip, mask, gateway, dns, status } = network
+  const [preferredDns = '', alternateDns = ''] = dns
 
   const summary = (
     <div className={`settings-status ${status}`}>
@@ -44,7 +45,7 @@ export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: 
         <button type="button" className="settings-row" onClick={() => onPage('ethernet')}>
           <span>
             <strong>Ethernet</strong>
-            <small>IP address, subnet mask and gateway</small>
+            <small>IP address, subnet mask, gateway and DNS servers</small>
           </span>
           <span aria-hidden="true">›</span>
         </button>
@@ -68,7 +69,7 @@ export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: 
         <button
           type="button"
           aria-label="Edit IP assignment"
-          onClick={() => onEdit({ ip, mask, gateway })}
+          onClick={() => onEdit({ ip, mask, gateway, preferredDns, alternateDns })}
         >
           Edit
         </button>
@@ -80,6 +81,8 @@ export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: 
         <dd>{mask}</dd>
         <dt>IPv4 default gateway:</dt>
         <dd>{gateway}</dd>
+        <dt>IPv4 DNS servers:</dt>
+        <dd>{dns.join(', ')}</dd>
       </dl>
       {edit && (
         <EditIpSettings

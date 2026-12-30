@@ -14,6 +14,20 @@ export interface OpenWindow {
 
 export type SettingsPage = 'network' | 'ethernet'
 
+/**
+ * What the editor is asking. `save` is the question before saving, `saveAndExit` the same on the way
+ * out, and `exit` whether to save at all.
+ */
+export type NanoQuestion = 'save' | 'saveAndExit' | 'exit'
+
+export interface NanoState {
+  /** What has been typed over the file. */
+  readonly text: string
+  readonly question: NanoQuestion | null
+  /** Shown until something is typed. */
+  readonly message: string
+}
+
 /** What the player has done on the screen of a computer. It has no effect outside of the screen. */
 export interface DesktopState {
   /** The one in front last. */
@@ -24,11 +38,19 @@ export interface DesktopState {
   readonly edit: NetworkInput | null
   /** The line that is being typed into the command prompt. */
   readonly input: string
+  /** Null while nothing has been done with the file that is open on the command line. */
+  readonly nano: NanoState | null
 }
 
 export type DesktopChange = (state: DesktopState) => DesktopState
 
-export const newDesktop: DesktopState = { windows: [], page: 'network', edit: null, input: '' }
+export const newDesktop: DesktopState = {
+  windows: [],
+  page: 'network',
+  edit: null,
+  input: '',
+  nano: null,
+}
 
 /** The program that gets what is typed, if any window can be seen. */
 export const findFront = ({ windows }: DesktopState): Program | undefined =>
@@ -76,3 +98,6 @@ export const toggleMaximized = (program: Program): DesktopChange =>
 
 export const moveTo = (program: Program, offset: Point): DesktopChange =>
   changeWindow(program, () => ({ offset }))
+
+/** Closes the terminal for good. Closing its window alone leaves everything in it as it is. */
+export const leaveTerminal: DesktopChange = (state) => ({ ...close('terminal')(state), input: '' })

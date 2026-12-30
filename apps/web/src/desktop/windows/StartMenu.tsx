@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import { show, showSettings, type DesktopChange, type Program } from './desktop-state.ts'
-import { PowerIcon, ProgramIcon } from './programs.tsx'
+import { show, showSettings, type DesktopChange, type Program } from '../desktop-state.ts'
+import { PowerIcon, ProgramIcon } from '../programs.tsx'
 
 interface Entry {
   readonly program: Program
@@ -37,7 +37,7 @@ const entries: readonly Entry[] = [
     program: 'settings',
     title: 'Ethernet settings',
     kind: 'System settings',
-    keywords: 'ip address ipv4 subnet mask default gateway static network adapter',
+    keywords: 'ip address ipv4 subnet mask default gateway static network adapter dns server',
     open: showSettings('ethernet'),
   },
 ]

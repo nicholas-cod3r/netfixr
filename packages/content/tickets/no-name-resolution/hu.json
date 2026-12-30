@@ -1,0 +1,6 @@
+{
+  "title": "Egyetlen weboldal sem nyílik meg a vezető gépén",
+  "description": "„Üdv! Két hét szabadság után jöttem vissza, és a gépemen (PC-03) egyetlen weboldal sem nyílik meg. A kábel be van dugva, megnéztem, és senki másnak nincs gondja. Mi lehet ez?”",
+  "briefing": "A PC-03-on Linux fut. Amíg a gazdája távol volt, az iroda régi szerverét végleg leállították, és a többi gép beállításait ehhez igazították. Akkor zárd le a jegyet, ha a PC-03-ról újra elérhetők a weboldalak.",
+  "hint": "Nyisd meg a PC-03-on a terminált a bal szélen lévő ikonnal. Próbáld ki ezt: „ping 8.8.8.8”, majd ezt: „ping www.example.com”. A cím válaszol, tehát a kapcsolattal nincs baj. A név viszont nem, mert a gép nem tudja kideríteni, melyik cím tartozik hozzá. Erre való a DNS-szerver. Az /etc/resolv.conf fájl mondja meg, melyiket kell kérdezni, a tartalmát pedig a „cat /etc/resolv.conf” mutatja meg. Hasonlítsd össze egy működő gép, például a PC-01 DNS-szerverével. A fájl javításához írd be: „sudo nano /etc/resolv.conf”. A „sudo” nélkül nem lehet elmenteni, mert a rendszeré. Mentés: Ctrl+O, majd Enter, kilépés: Ctrl+X. A „help” parancs felsorolja, mi mindent használhatsz még."
+}

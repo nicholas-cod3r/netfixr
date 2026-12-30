@@ -7,6 +7,9 @@
       "id": "open-office"
     },
     {
+      "id": "manager-office"
+    },
+    {
       "id": "server-room"
     }
   ],
@@ -30,7 +33,8 @@
       "network": {
         "ip": "192.168.1.21",
         "prefix": 24,
-        "gateway": "192.168.1.1"
+        "gateway": "192.168.1.1",
+        "dns": ["192.168.1.1"]
       },
       "on": true
     },
@@ -101,7 +105,8 @@
       "network": {
         "ip": "192.168.1.22",
         "prefix": 24,
-        "gateway": "192.168.1.1"
+        "gateway": "192.168.1.1",
+        "dns": ["192.168.1.1"]
       },
       "on": true
     },
@@ -140,6 +145,79 @@
       "kind": "powerOutlet",
       "roomId": "secretariat",
       "label": "E2",
+      "ports": [
+        {
+          "id": "outlet-1",
+          "label": "1",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-2",
+          "label": "2",
+          "connector": "schuko"
+        }
+      ]
+    },
+    {
+      "id": "pc-03",
+      "kind": "workstation",
+      "roomId": "manager-office",
+      "label": "PC-03",
+      "system": "linux",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
+        }
+      ],
+      "network": {
+        "ip": "192.168.1.23",
+        "prefix": 24,
+        "gateway": "192.168.1.1",
+        "dns": ["192.168.1.1"]
+      },
+      "on": true
+    },
+    {
+      "id": "socket-03",
+      "kind": "wallSocket",
+      "roomId": "manager-office",
+      "label": "W5–W6",
+      "ports": [
+        {
+          "id": "front-1",
+          "label": "W5",
+          "through": "back-1"
+        },
+        {
+          "id": "back-1",
+          "label": "W5",
+          "through": "front-1",
+          "concealed": true
+        },
+        {
+          "id": "front-2",
+          "label": "W6",
+          "through": "back-2"
+        },
+        {
+          "id": "back-2",
+          "label": "W6",
+          "through": "front-2",
+          "concealed": true
+        }
+      ]
+    },
+    {
+      "id": "outlet-04",
+      "kind": "powerOutlet",
+      "roomId": "manager-office",
+      "label": "E4",
       "ports": [
         {
           "id": "outlet-1",
@@ -493,6 +571,34 @@
       ]
     },
     {
+      "id": "wall-5",
+      "kind": "fixed",
+      "ends": [
+        {
+          "deviceId": "socket-03",
+          "portId": "back-1"
+        },
+        {
+          "deviceId": "panel-01",
+          "portId": "back-5"
+        }
+      ]
+    },
+    {
+      "id": "wall-6",
+      "kind": "fixed",
+      "ends": [
+        {
+          "deviceId": "socket-03",
+          "portId": "back-2"
+        },
+        {
+          "deviceId": "panel-01",
+          "portId": "back-6"
+        }
+      ]
+    },
+    {
       "id": "patch-1",
       "kind": "patch",
       "roomId": "open-office",
@@ -568,6 +674,36 @@
       ]
     },
     {
+      "id": "patch-6",
+      "kind": "patch",
+      "roomId": "manager-office",
+      "ends": [
+        {
+          "deviceId": "pc-03",
+          "portId": "lan"
+        },
+        {
+          "deviceId": "socket-03",
+          "portId": "front-1"
+        }
+      ]
+    },
+    {
+      "id": "patch-7",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "panel-01",
+          "portId": "front-5"
+        },
+        {
+          "deviceId": "switch-01",
+          "portId": "port-4"
+        }
+      ]
+    },
+    {
       "id": "power-1",
       "kind": "power",
       "roomId": "open-office",
@@ -638,6 +774,21 @@
         },
         {
           "deviceId": "router-01",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "power-6",
+      "kind": "power",
+      "roomId": "manager-office",
+      "ends": [
+        {
+          "deviceId": "outlet-04",
+          "portId": "outlet-1"
+        },
+        {
+          "deviceId": "pc-03",
           "portId": "ac"
         }
       ]

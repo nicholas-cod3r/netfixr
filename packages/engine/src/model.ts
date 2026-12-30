@@ -40,6 +40,8 @@ export interface NetworkConfig {
   readonly ip: string
   readonly prefix: number
   readonly gateway?: string
+  /** Asked for the addresses of names, in this order. */
+  readonly dns?: readonly string[]
 }
 
 /** What a computer shows of its network settings. */
@@ -48,12 +50,15 @@ export interface NetworkInfo {
   readonly ip: string
   readonly mask: string
   readonly gateway: string
+  readonly dns: readonly string[]
   /**
    * `conflict`: another device on the network has the same address. `connected` also means that the
-   * internet can be reached, which a computer finds out by itself.
+   * internet can be reached by name, which a computer finds out by itself.
    */
   readonly status: 'connected' | 'noInternet' | 'disconnected' | 'conflict'
 }
+
+export type OperatingSystem = 'windows' | 'linux'
 
 export interface Device {
   readonly id: string
@@ -63,7 +68,12 @@ export interface Device {
   readonly label: string
   readonly ports: readonly Port[]
   readonly network?: NetworkConfig
-  /** Routers only: the device forwards to a working internet connection. */
+  /** Computers only. Windows when left out. */
+  readonly system?: OperatingSystem
+  /**
+   * Routers only: the device forwards to a working internet connection, and answers questions about
+   * names.
+   */
   readonly internetUplink?: boolean
   /** Devices with a power button or switch only: whether it is on. The others run on their own. */
   readonly on?: boolean
@@ -102,22 +112,26 @@ export interface Room {
 
 export type PingOutcome = 'reply' | 'timedOut' | 'hostUnreachable' | 'transmitFailed'
 
-export type TerminalResult =
-  | {
-      readonly type: 'ping'
-      readonly source: string | null
-      readonly target: string
-      readonly outcome: PingOutcome
-    }
-  | { readonly type: 'unknownHost'; readonly host: string }
-  | { readonly type: 'ipconfig'; readonly network: NetworkInfo }
-  | { readonly type: 'usage'; readonly command: 'ping' | 'ipconfig' }
-  | { readonly type: 'help' }
-  | { readonly type: 'unknownCommand'; readonly name: string }
-
+/** The simulated system speaks English in every language of the game, as a real one often would. */
 export interface TerminalEntry {
+  readonly prompt: string
   readonly input: string
-  readonly result: TerminalResult
+  readonly output: readonly string[]
+  /** Everything up to this one has been removed from the screen. */
+  readonly clear?: true
+}
+
+/** A file that the player has opened on the command line. */
+export interface Editor {
+  readonly path: string
+  readonly asRoot: boolean
+}
+
+export interface Terminal {
+  readonly entries: readonly TerminalEntry[]
+  /** Linux only: where the player is among the files. */
+  readonly directory: string
+  readonly editor?: Editor
 }
 
 export interface GameState {
@@ -125,7 +139,9 @@ export interface GameState {
   readonly currentRoomId: string
   readonly devices: readonly Device[]
   readonly cables: readonly Cable[]
-  readonly terminals: Readonly<Record<string, readonly TerminalEntry[]>>
+  readonly terminals: Readonly<Record<string, Terminal>>
+  /** Linux computers only: the text of the files that the player has saved, by device and path. */
+  readonly files: Readonly<Record<string, Readonly<Record<string, string>>>>
   /** How many times each device has been started since the beginning of the game. */
   readonly starts: Readonly<Record<string, number>>
 }
@@ -133,6 +149,7 @@ export interface GameState {
 export interface Goal {
   readonly type: 'canReach'
   readonly deviceId: string
+  /** An address or a name. */
   readonly target: string
 }
 
@@ -153,5 +170,6 @@ export const createInitialState = (scenario: Scenario): GameState =>
     devices: scenario.devices,
     cables: scenario.cables,
     terminals: {},
+    files: {},
     starts: {},
   })

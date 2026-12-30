@@ -16,8 +16,9 @@ const pc = (starts: number | null, id = 'pc'): VisibleDevice => ({
     ? {}
     : {
         desktop: {
-          terminal: [],
-          network: { ip: '', mask: '', gateway: '', status: 'connected' },
+          system: 'windows',
+          terminal: { entries: [], prompt: '' },
+          network: { ip: '', mask: '', gateway: '', dns: [], status: 'connected' },
           starts,
         },
       }),

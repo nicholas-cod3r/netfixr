@@ -1,5 +1,5 @@
 import type { NetworkInfo } from '@netfixr/engine'
-import { Clock } from './Clock.tsx'
+import { Clock } from '../Clock.tsx'
 import {
   findFront,
   minimize,
@@ -7,15 +7,10 @@ import {
   show,
   type DesktopChange,
   type DesktopState,
-} from './desktop-state.ts'
-import {
-  NetworkIcon,
-  networkStatuses,
-  ProgramIcon,
-  SoundIcon,
-  StartIcon,
-  titles,
-} from './programs.tsx'
+} from '../desktop-state.ts'
+import { NetworkIcon, networkStatuses, ProgramIcon, SoundIcon } from '../programs.tsx'
+import { StartIcon } from './StartIcon.tsx'
+import { titles } from './titles.ts'
 
 export type Popup = 'start' | 'network'
 

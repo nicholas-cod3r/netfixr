@@ -3,14 +3,15 @@ import { cleanup, createEvent, fireEvent, render, screen, within } from '@testin
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '../i18n/messages.ts'
-import { newDesktop, show, showSettings, type DesktopChange } from './desktop-state.ts'
-import { Desktop } from './Desktop.tsx'
+import { messages } from '../../i18n/messages.ts'
+import { newDesktop, show, showSettings, type DesktopChange } from '../desktop-state.ts'
+import { WindowsDesktop } from './WindowsDesktop.tsx'
 
 const network: NetworkInfo = {
   ip: '192.168.10.22',
   mask: '255.255.255.0',
   gateway: '192.168.10.1',
+  dns: ['192.168.1.1', '9.9.9.9'],
   status: 'connected',
 }
 
@@ -30,7 +31,13 @@ const setup = ({
 }: Options = {}) => {
   const [onRun, onConfigure] = [vi.fn(), vi.fn(async () => accepted)]
   const [onShutDown, onRestart] = [vi.fn(), vi.fn()]
-  const shown: VisibleDesktop = { terminal: [], network: { ...network, status }, starts: 0 }
+
+  const shown: VisibleDesktop = {
+    system: 'windows',
+    terminal: { entries: [], prompt: 'C:\\>' },
+    network: { ...network, status },
+    starts: 0,
+  }
 
   const Owner = () => {
     const [state, setState] = useState(() =>
@@ -38,13 +45,15 @@ const setup = ({
     )
 
     return (
-      <Desktop
+      <WindowsDesktop
         shown={shown}
         state={state}
         t={messages.en}
         onChange={setState}
         onRun={onRun}
         onConfigure={onConfigure}
+        onSaveFile={async () => true}
+        onCloseEditor={() => undefined}
         onShutDown={onShutDown}
         onRestart={onRestart}
         live={live}
@@ -315,7 +324,14 @@ describe('the settings', () => {
     const { user } = setup({ before: [settings] })
     expect(screen.queryByRole('definition')).toBeNull()
     await user.click(button(/^Ethernet/))
-    expect(values()).toEqual(['192.168.10.22', '255.255.255.0', '192.168.10.1'])
+
+    expect(values()).toEqual([
+      '192.168.10.22',
+      '255.255.255.0',
+      '192.168.10.1',
+      '192.168.1.1, 9.9.9.9',
+    ])
+
     await user.click(button('Network & internet'))
     expect(screen.queryByRole('definition')).toBeNull()
   })
@@ -332,11 +348,20 @@ describe('the settings', () => {
     await user.clear(field('IP address'))
     await user.keyboard('192.168.1.22')
     await user.clear(field('Gateway'))
+    await user.clear(field('Alternate DNS'))
     expect(onConfigure).not.toHaveBeenCalled()
     await user.click(button('Save'))
 
     expect(onConfigure.mock.calls).toEqual([
-      [{ ip: '192.168.1.22', mask: '255.255.255.0', gateway: '' }],
+      [
+        {
+          ip: '192.168.1.22',
+          mask: '255.255.255.0',
+          gateway: '',
+          preferredDns: '192.168.1.1',
+          alternateDns: '',
+        },
+      ],
     ])
 
     expect(popup('Edit IP settings')).toBeNull()
@@ -373,5 +398,11 @@ describe('the command prompt', () => {
     await user.keyboard('ipconfig{Enter}')
     expect(onRun.mock.calls).toEqual([['ipconfig']])
     expect(commandLine().value).toBe('')
+  })
+
+  it('is closed with a command, and then it is over', async () => {
+    const { user, onRun } = setup({ before: [terminal] })
+    await user.keyboard('exit{Enter}')
+    expect([windows(), onRun.mock.calls]).toEqual([[], [['exit']]])
   })
 })

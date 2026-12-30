@@ -5,7 +5,9 @@
       "deviceId": "pc-02",
       "ip": "192.168.1.22",
       "mask": "255.255.255.0",
-      "gateway": "192.168.1.1"
+      "gateway": "192.168.1.1",
+      "preferredDns": "9.9.9.9",
+      "alternateDns": ""
     }
   ],
   "another-free-address": [
@@ -14,7 +16,9 @@
       "deviceId": "pc-02",
       "ip": "192.168.1.150",
       "mask": "255.255.255.0",
-      "gateway": "192.168.1.1"
+      "gateway": "192.168.1.1",
+      "preferredDns": "192.168.1.1",
+      "alternateDns": ""
     }
   ]
 }

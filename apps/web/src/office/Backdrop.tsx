@@ -111,6 +111,64 @@ const Whiteboard = () => (
   </g>
 )
 
+/** The books on each shelf: colour, width and height. */
+const shelves = [
+  [
+    ['#7a3b32', 16, 58],
+    ['#33506b', 20, 66],
+    ['#c79a4b', 13, 52],
+    ['#4b6b57', 18, 62],
+    ['#8a5a7a', 14, 56],
+  ],
+  [
+    ['#33506b', 18, 60],
+    ['#33506b', 18, 60],
+    ['#33506b', 18, 60],
+    ['#c79a4b', 15, 50],
+  ],
+  [
+    ['#4b6b57', 22, 64],
+    ['#7a3b32', 15, 54],
+    ['#5b6875', 19, 60],
+    ['#c79a4b', 14, 48],
+    ['#33506b', 17, 58],
+  ],
+] as const
+
+/** A tall bookcase with a trophy on top. */
+const Bookcase = () => (
+  <g className="bookcase" transform="translate(745 172)">
+    <path
+      className="trophy"
+      d="M 56 -34 H 84 V -24 Q 84 -10 73 -9 V -5 H 82 V 0 H 58 V -5 H 67 V -9 Q 56 -10 56 -24 Z"
+    />
+    <rect className="case-frame" width={140} height={300} rx={3} />
+    {shelves.map((books, shelf) => {
+      const bottom = 92 + shelf * 84
+      return (
+        <g key={shelf}>
+          <rect className="case-back" x={9} y={bottom - 76} width={122} height={76} />
+          {books.map(([fill, width, height], index) => {
+            const x = 13 + books.slice(0, index).reduce((sum, [, before]) => sum + before + 1, 0)
+            return (
+              <rect
+                key={index}
+                fill={fill}
+                x={x}
+                y={bottom - height}
+                width={width}
+                height={height}
+                rx={1}
+              />
+            )
+          })}
+        </g>
+      )
+    })}
+    <rect className="case-back" x={9} y={268} width={122} height={24} />
+  </g>
+)
+
 export const Backdrop = ({ kind, look, computers }: Props) => (
   <g className={`backdrop ${kind}`} clipPath="url(#around-glass)">
     <defs>
@@ -152,5 +210,6 @@ export const Backdrop = ({ kind, look, computers }: Props) => (
     {kind === 'rack' ? <Rack /> : <Window x={look.windowX} />}
     {look.decor === 'cabinet' && <Cabinet />}
     {look.decor === 'whiteboard' && <Whiteboard />}
+    {look.decor === 'bookcase' && <Bookcase />}
   </g>
 )

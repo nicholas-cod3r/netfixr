@@ -150,12 +150,8 @@ describe('runTerminal', () => {
   it('keeps the history of each device', () => {
     const state = run(start, type('pc-a', 'help'), type('pc-a', 'foo'))
 
-    expect(state.terminals).toEqual({
-      'pc-a': [
-        { input: 'help', result: { type: 'help' } },
-        { input: 'foo', result: { type: 'unknownCommand', name: 'foo' } },
-      ],
-    })
+    expect(Object.keys(state.terminals)).toEqual(['pc-a'])
+    expect(state.terminals['pc-a']!.entries.map(({ input }) => input)).toEqual(['help', 'foo'])
   })
 
   it('refuses a device in another room', () =>
@@ -183,7 +179,7 @@ describe('starting a computer', () => {
   const look = (state: GameState) => ({
     on: state.devices[0]?.on,
     starts: state.starts['pc-a'],
-    lines: state.terminals['pc-a']?.length,
+    lines: state.terminals['pc-a']?.entries.length,
   })
 
   it('is counted, unlike turning it off', () => {
@@ -201,7 +197,7 @@ describe('starting a computer', () => {
 
   it('empties the screen when it restarts by itself, but keeps the settings', () => {
     const after = run(powered, help, restart, restart)
-    expect(look(after)).toEqual({ on: true, starts: 2, lines: 0 })
+    expect(look(after)).toEqual({ on: true, starts: 2, lines: undefined })
     expect(after.devices).toEqual(powered.devices)
   })
 
@@ -214,7 +210,13 @@ describe('starting a computer', () => {
 })
 
 describe('configureNetwork', () => {
-  const input = { ip: '192.168.1.50', mask: '255.255.0.0', gateway: '192.168.1.1' }
+  const input = {
+    ip: '192.168.1.50',
+    mask: '255.255.0.0',
+    gateway: '192.168.1.1',
+    preferredDns: '9.9.9.9',
+    alternateDns: '',
+  }
 
   const configure = (deviceId: string, change = {}): Command => ({
     type: 'configureNetwork',
@@ -230,6 +232,7 @@ describe('configureNetwork', () => {
       ip: '192.168.1.50',
       prefix: 16,
       gateway: '192.168.1.1',
+      dns: ['9.9.9.9'],
     })
 
     expect(devices.slice(1)).toEqual(start.devices.slice(1))
@@ -239,6 +242,7 @@ describe('configureNetwork', () => {
     expect(run(start, configure('pc-a', { gateway: '' })).devices[0]?.network).toEqual({
       ip: '192.168.1.50',
       prefix: 16,
+      dns: ['9.9.9.9'],
     }))
 
   it('refuses settings that are not valid', () =>
@@ -249,6 +253,62 @@ describe('configureNetwork', () => {
     expect(apply(start, configure('pc-b'))).toEqual(refused('notHere'))
     expect(apply(start, configure('socket'))).toEqual(refused('notAComputer'))
     expect(apply(off, configure('pc-a'))).toEqual(refused('poweredOff'))
+  })
+
+  it('is not possible on Linux, where the settings are in files', () => {
+    const linux = createInitialState(withDevice(office, 'pc-a', { system: 'linux' }))
+    expect(apply(linux, configure('pc-a'))).toEqual(refused('notHere'))
+  })
+})
+
+describe('the editor', () => {
+  const deviceId = 'pc-a'
+  const linux = createInitialState(withDevice(poweredOffice, 'pc-a', { system: 'linux' }))
+  const open = (input: string): Command => ({ type: 'runTerminal', deviceId, input })
+  const save = (text: string, deviceId = 'pc-a'): Command => ({ type: 'saveFile', deviceId, text })
+  const close = (deviceId = 'pc-a'): Command => ({ type: 'closeEditor', deviceId })
+  const dnsOf = ({ devices }: GameState) => devices[0]?.network?.dns
+
+  it('saves a file as often as wanted, until it is closed', () => {
+    const state = run(linux, open('nano notes'), save('a'), save('b'))
+    expect(state.files).toEqual({ 'pc-a': { '/home/user/notes': 'b' } })
+    const closed = run(state, close())
+    expect(closed.terminals['pc-a']!.entries).toHaveLength(1)
+    expect(apply(closed, save('c'))).toEqual(refused('notHere'))
+  })
+
+  it('changes the DNS servers at once', () => {
+    const state = run(linux, open('sudo nano /etc/resolv.conf'), save('nameserver 9.9.9.9'))
+    expect([dnsOf(linux), dnsOf(state)]).toEqual([['192.168.1.1'], ['9.9.9.9']])
+    // Files are still there after a restart, unlike what is on the screen.
+    const later = run(state, { type: 'restart', deviceId })
+    expect([dnsOf(later), later.files]).toEqual([['9.9.9.9'], state.files])
+  })
+
+  it('gives no network settings to a computer that has none', () => {
+    const blank = createInitialState(
+      withDevice(office, 'pc-a', { system: 'linux', network: undefined }),
+    )
+
+    const state = run(blank, open('sudo nano /etc/resolv.conf'), save('nameserver 9.9.9.9'))
+    expect(state.devices).toEqual(blank.devices)
+  })
+
+  it('lets only the administrator change the files of the system', () =>
+    expect(apply(run(linux, open('nano /etc/hostname')), save('a'))).toEqual(
+      refused('permissionDenied'),
+    ))
+
+  it('works only on a running computer in the room', () => {
+    const off = run(linux, open('nano notes'), { type: 'pressPower', deviceId })
+
+    for (const command of [save('a'), close()]) {
+      expect(apply(off, command)).toEqual(refused('poweredOff'))
+    }
+
+    for (const command of [save('a', 'pc-b'), close('pc-b')]) {
+      expect(apply(linux, command)).toEqual(refused('notHere'))
+    }
   })
 })
 

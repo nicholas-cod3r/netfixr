@@ -2,6 +2,7 @@
   "rooms": {
     "secretariat": "Titkárság",
     "open-office": "Nagy iroda",
+    "manager-office": "Vezetői iroda",
     "server-room": "Szerverszoba"
   }
 }

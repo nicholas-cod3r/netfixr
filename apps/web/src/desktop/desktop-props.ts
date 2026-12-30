@@ -1,0 +1,22 @@
+import type { NetworkInput, VisibleDesktop } from '@netfixr/engine'
+import type { Messages } from '../i18n/messages.ts'
+import type { DesktopChange, DesktopState } from './desktop-state.ts'
+
+/** What the desktop of every system needs. */
+export interface DesktopProps {
+  readonly shown: VisibleDesktop
+  readonly state: DesktopState
+  /** The player sits in front of it. Otherwise it is only seen from a distance. */
+  readonly live: boolean
+  readonly t: Messages
+  readonly onChange: (change: DesktopChange) => void
+  /** The player has entered a line on the command line. */
+  readonly onRun: (input: string) => void
+  /** Resolves to whether the settings were accepted. */
+  readonly onConfigure: (input: NetworkInput) => Promise<boolean>
+  /** The player saves the file that is open on the command line. Resolves to whether it was saved. */
+  readonly onSaveFile: (text: string) => Promise<boolean>
+  readonly onCloseEditor: () => void
+  readonly onShutDown: () => void
+  readonly onRestart: () => void
+}

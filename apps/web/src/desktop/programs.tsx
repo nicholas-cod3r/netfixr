@@ -3,11 +3,6 @@ import type { ReactNode } from 'react'
 import type { Program } from './desktop-state.ts'
 
 /** English like the rest of the simulated system. */
-export const titles: Readonly<Record<Program, string>> = {
-  settings: 'Settings',
-  terminal: 'Command Prompt',
-}
-
 export const networkStatuses: Readonly<Record<NetworkInfo['status'], string>> = {
   connected: 'Connected',
   noInternet: 'No internet access',
@@ -45,16 +40,6 @@ const pictures: Readonly<Record<Program, ReactNode>> = {
 export const ProgramIcon = ({ program }: { readonly program: Program }) => (
   <svg viewBox="0 0 40 40" aria-hidden="true">
     {pictures[program]}
-  </svg>
-)
-
-/** Deliberately not the logo of the real system. */
-export const StartIcon = () => (
-  <svg viewBox="0 0 40 40" aria-hidden="true">
-    <circle cx={20} cy={9.5} r={7} fill="#1b87c9" />
-    <circle cx={9.5} cy={20} r={7} fill="#2aa5b8" />
-    <circle cx={30.5} cy={20} r={7} fill="#14618f" />
-    <circle cx={20} cy={30.5} r={7} fill="#1b87c9" />
   </svg>
 )
 

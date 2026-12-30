@@ -8,7 +8,7 @@ export const workstation = (id: string, roomId: string, ip: string, gateway?: st
   roomId,
   label: id,
   ports: [{ id: 'lan', label: 'LAN' }],
-  network: gateway === undefined ? { ip, prefix: 24 } : { ip, prefix: 24, gateway },
+  network: gateway === undefined ? { ip, prefix: 24 } : { ip, prefix: 24, gateway, dns: [gateway] },
 })
 
 /** Half of a cable tester; in the bag when there is no room. */

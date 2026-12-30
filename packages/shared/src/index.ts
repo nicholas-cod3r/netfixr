@@ -6,10 +6,10 @@ import type {
   DispatchResult,
   NetworkInfo,
   SaveGame,
-  TerminalResult,
   TesterKind,
   ToolKind,
   VisibleState,
+  VisibleTerminal,
 } from '@netfixr/engine'
 import { z } from 'zod'
 
@@ -30,12 +30,16 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('pressPower'), deviceId: id }),
   z.strictObject({ type: z.enum(['shutDown', 'restart']), deviceId: id }),
   z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
+  z.strictObject({ type: z.literal('saveFile'), deviceId: id, text: z.string().max(5000) }),
+  z.strictObject({ type: z.literal('closeEditor'), deviceId: id }),
   z.strictObject({
     type: z.literal('configureNetwork'),
     deviceId: id,
     ip: address,
     mask: address,
     gateway: address,
+    preferredDns: address,
+    alternateDns: address,
   }),
   z.strictObject({ type: z.literal('placeTool'), toolId: id }),
   z.strictObject({ type: z.literal('packTool'), toolId: id }),
@@ -62,32 +66,42 @@ const commandErrorSchema = z.enum([
   'cableAttached',
   'stillPlugged',
   'wrongDiagnosis',
+  'permissionDenied',
   'invalidIp',
   'invalidMask',
   'reservedIp',
   'invalidGateway',
+  'invalidDns',
 ]) satisfies z.ZodType<CommandError>
 
 const networkInfoSchema = z.strictObject({
   ip: z.string(),
   mask: z.string(),
   gateway: z.string(),
+  dns: z.array(z.string()),
   status: z.enum(['connected', 'noInternet', 'disconnected', 'conflict']),
 }) satisfies z.ZodType<NetworkInfo>
 
-const terminalResultSchema = z.discriminatedUnion('type', [
-  z.strictObject({
-    type: z.literal('ping'),
-    source: z.string().nullable(),
-    target: z.string(),
-    outcome: z.enum(['reply', 'timedOut', 'hostUnreachable', 'transmitFailed']),
-  }),
-  z.strictObject({ type: z.literal('ipconfig'), network: networkInfoSchema }),
-  z.strictObject({ type: z.literal('unknownHost'), host: z.string() }),
-  z.strictObject({ type: z.literal('usage'), command: z.enum(['ping', 'ipconfig']) }),
-  z.strictObject({ type: z.literal('help') }),
-  z.strictObject({ type: z.literal('unknownCommand'), name: z.string() }),
-]) satisfies z.ZodType<TerminalResult>
+const terminalSchema = z.strictObject({
+  entries: z.array(
+    z.strictObject({
+      prompt: z.string(),
+      input: z.string(),
+      output: z.array(z.string()),
+      clear: z.literal(true).optional(),
+    }),
+  ),
+  prompt: z.string(),
+  files: z.strictObject({ directory: z.string(), paths: z.array(z.string()) }).optional(),
+  editor: z
+    .strictObject({
+      path: z.string(),
+      text: z.string(),
+      isNew: z.boolean(),
+      writable: z.boolean(),
+    })
+    .optional(),
+}) satisfies z.ZodType<VisibleTerminal>
 
 const cableEndSchema = portRef.nullable() satisfies z.ZodType<CableEnd>
 
@@ -132,7 +146,8 @@ export const visibleStateSchema = z.strictObject({
       rocker: z.enum(['on', 'off']).nullable(),
       desktop: z
         .strictObject({
-          terminal: z.array(z.strictObject({ input: z.string(), result: terminalResultSchema })),
+          system: z.enum(['windows', 'linux']),
+          terminal: terminalSchema,
           network: networkInfoSchema,
           starts: z.int(),
         })

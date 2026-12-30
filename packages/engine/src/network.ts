@@ -1,10 +1,10 @@
-import { classifyAddress, formatMask, parseIp, sameSubnet } from './address.ts'
-import type { Device, GameState, NetworkConfig, NetworkInfo, PingOutcome } from './model.ts'
+import { classifyAddress, parseIp, sameSubnet } from './address.ts'
+import type { Device, GameState, NetworkConfig, PingOutcome } from './model.ts'
 import { findLink, findSegment } from './segment.ts'
 
 type Host = Device & { readonly network: NetworkConfig }
 
-const hasLink = (state: GameState, device: Device): boolean =>
+export const hasLink = (state: GameState, device: Device): boolean =>
   device.ports.some((port) => findLink(state, { deviceId: device.id, portId: port.id }) !== null)
 
 /** The other devices on the same segment that have this address. */
@@ -20,9 +20,15 @@ const findNeighbour = (state: GameState, device: Device, address: number): Host 
 }
 
 /** Simplification: when two devices have the same address, neither of them can use it. */
-const hasConflict = (state: GameState, device: Device): boolean => {
+export const hasConflict = (state: GameState, device: Device): boolean => {
   const address = device.network ? parseIp(device.network.ip) : null
   return address !== null && findHolders(state, device, address).length > 0
+}
+
+export interface Reached {
+  readonly outcome: PingOutcome
+  /** The device of the office that has answered. Left out when it is somebody on the internet. */
+  readonly host?: Device
 }
 
 /**
@@ -32,11 +38,11 @@ const hasConflict = (state: GameState, device: Device): boolean => {
  * Simplification: an answer comes back only when the sender's address belongs to the subnet of the
  * device that answers or forwards. No device takes a detour through its own gateway.
  */
-export const ping = (state: GameState, source: Device, target: number): PingOutcome => {
+export const reach = (state: GameState, source: Device, target: number): Reached => {
   const addressClass = classifyAddress(target)
 
   if (addressClass === 'loopback') {
-    return 'reply'
+    return { outcome: 'reply', host: source }
   }
 
   const { network } = source
@@ -49,18 +55,18 @@ export const ping = (state: GameState, source: Device, target: number): PingOutc
     !hasLink(state, source) ||
     hasConflict(state, source)
   ) {
-    return 'transmitFailed'
+    return { outcome: 'transmitFailed' }
   }
 
   if (target === ownIp) {
-    return 'reply'
+    return { outcome: 'reply', host: source }
   }
 
   const isLocal = sameSubnet(ownIp, target, network.prefix)
   const next = isLocal ? target : parseIp(network.gateway ?? '')
 
   if (next === null) {
-    return 'transmitFailed'
+    return { outcome: 'transmitFailed' }
   }
 
   const neighbour = sameSubnet(ownIp, next, network.prefix)
@@ -68,48 +74,27 @@ export const ping = (state: GameState, source: Device, target: number): PingOutc
     : undefined
 
   if (!neighbour) {
-    return 'hostUnreachable'
+    return { outcome: 'hostUnreachable' }
   }
 
   if (!sameSubnet(next, ownIp, neighbour.network.prefix)) {
-    return 'timedOut'
+    return { outcome: 'timedOut' }
   }
 
-  return isLocal || (neighbour.internetUplink === true && addressClass === 'public')
-    ? 'reply'
-    : 'timedOut'
+  if (isLocal) {
+    return { outcome: 'reply', host: neighbour }
+  }
+
+  const isForwarded = neighbour.internetUplink === true && addressClass === 'public'
+  return { outcome: isForwarded ? 'reply' : 'timedOut' }
 }
+
+export const ping = (state: GameState, source: Device, target: number): PingOutcome =>
+  reach(state, source, target).outcome
 
 /** The gateway of a device, provided that they can talk to each other. */
 export const findGateway = (state: GameState, device: Device): Device | undefined => {
   const address = parseIp(device.network?.gateway ?? '')
 
-  return address !== null && ping(state, device, address) === 'reply'
-    ? findNeighbour(state, device, address)
-    : undefined
-}
-
-/** Asked by the computers to find out whether they have an internet connection. */
-const PROBE_ADDRESS = parseIp('1.1.1.1') as number
-
-const findStatus = (state: GameState, device: Device): NetworkInfo['status'] => {
-  if (!hasLink(state, device)) {
-    return 'disconnected'
-  }
-
-  if (hasConflict(state, device)) {
-    return 'conflict'
-  }
-
-  return ping(state, device, PROBE_ADDRESS) === 'reply' ? 'connected' : 'noInternet'
-}
-
-export const describeNetwork = (state: GameState, device: Device): NetworkInfo => {
-  const { network } = device
-  return {
-    ip: network?.ip ?? '',
-    mask: network ? formatMask(network.prefix) : '',
-    gateway: network?.gateway ?? '',
-    status: findStatus(state, device),
-  }
+  return address === null ? undefined : reach(state, device, address).host
 }

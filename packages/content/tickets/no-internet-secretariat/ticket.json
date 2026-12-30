@@ -1,6 +1,6 @@
 {
   "id": "no-internet-secretariat",
-  "version": 3,
+  "version": 4,
   "level": 1,
   "startRoomId": "secretariat",
   "cables": [
@@ -19,7 +19,7 @@
     {
       "type": "canReach",
       "deviceId": "pc-02",
-      "target": "8.8.8.8"
+      "target": "www.example.com"
     }
   ]
 }

@@ -3,15 +3,19 @@ import type {
   Cable,
   CableEnd,
   Connector,
+  Device,
   DeviceKind,
   GameState,
   NetworkInfo,
+  OperatingSystem,
   TerminalEntry,
   ToolKind,
 } from './model.ts'
-import { describeNetwork } from './network.ts'
+import { canWrite, listPaths, readFile } from './files.ts'
+import { describeNetwork } from './network-info.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
 import { findLamps, isTester } from './tester.ts'
+import { promptOf, terminalOf } from './terminal.ts'
 import { findCableAt } from './topology.ts'
 
 export interface VisiblePort {
@@ -23,8 +27,27 @@ export interface VisiblePort {
   readonly occupied: boolean
 }
 
+/** A file that the player is editing. */
+export interface VisibleEditor {
+  readonly path: string
+  /** As it was last saved. */
+  readonly text: string
+  /** It does not exist until it is saved. */
+  readonly isNew: boolean
+  readonly writable: boolean
+}
+
+export interface VisibleTerminal {
+  readonly entries: readonly TerminalEntry[]
+  readonly prompt: string
+  /** Linux only: where the player is, and what there is on the computer. Directories end with a slash. */
+  readonly files?: { readonly directory: string; readonly paths: readonly string[] }
+  readonly editor?: VisibleEditor
+}
+
 export interface VisibleDesktop {
-  readonly terminal: readonly TerminalEntry[]
+  readonly system: OperatingSystem
+  readonly terminal: VisibleTerminal
   readonly network: NetworkInfo
   /** Differs after every start: whatever was open before is gone. */
   readonly starts: number
@@ -73,6 +96,32 @@ export interface VisibleState {
   readonly tools: readonly VisibleTool[]
 }
 
+const observeTerminal = (state: GameState, device: Device): VisibleTerminal => {
+  const { entries, editor, directory } = terminalOf(state, device)
+
+  const terminal: VisibleTerminal = {
+    entries,
+    prompt: promptOf(state, device),
+    ...(device.system === 'linux' ? { files: { directory, paths: listPaths(state, device) } } : {}),
+  }
+
+  if (!editor) {
+    return terminal
+  }
+
+  const { path, asRoot } = editor
+  const text = readFile(state, device, path)
+  return {
+    ...terminal,
+    editor: {
+      path,
+      text: text ?? '',
+      isNew: text === undefined,
+      writable: canWrite(path, asRoot),
+    },
+  }
+}
+
 /** Every field is copied by name, so a new field in the model stays hidden until it is added here. */
 export const observe = (state: GameState): VisibleState => ({
   rooms: state.rooms.map(({ id }) => ({ id })),
@@ -103,7 +152,8 @@ export const observe = (state: GameState): VisibleState => ({
       ...(device.kind === 'workstation' && isRunning(state, device)
         ? {
             desktop: {
-              terminal: state.terminals[device.id] ?? [],
+              system: device.system ?? 'windows',
+              terminal: observeTerminal(state, device),
               network: describeNetwork(state, device),
               starts: state.starts[device.id] ?? 0,
             },

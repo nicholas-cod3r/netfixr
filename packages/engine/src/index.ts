@@ -8,6 +8,7 @@ export {
   type LineFault,
 } from './commands.ts'
 
+export { complete, type Completion } from './completion.ts'
 export { isSolved } from './evaluate.ts'
 
 export {
@@ -20,11 +21,10 @@ export {
   type GameState,
   type Goal,
   type NetworkInfo,
-  type PingOutcome,
+  type OperatingSystem,
   type PortRef,
   type Scenario,
   type TerminalEntry,
-  type TerminalResult,
   type TesterKind,
   type ToolKind,
 } from './model.ts'
@@ -34,8 +34,10 @@ export {
   type VisibleCable,
   type VisibleDesktop,
   type VisibleDevice,
+  type VisibleEditor,
   type VisiblePort,
   type VisibleState,
+  type VisibleTerminal,
   type VisibleTool,
 } from './observe.ts'
 

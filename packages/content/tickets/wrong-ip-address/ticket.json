@@ -1,6 +1,6 @@
 {
   "id": "wrong-ip-address",
-  "version": 1,
+  "version": 2,
   "level": 2,
   "startRoomId": "secretariat",
   "devices": [
@@ -9,7 +9,8 @@
       "network": {
         "ip": "192.168.10.22",
         "prefix": 24,
-        "gateway": "192.168.10.1"
+        "gateway": "192.168.10.1",
+        "dns": ["9.9.9.9"]
       }
     }
   ],
@@ -17,7 +18,7 @@
     {
       "type": "canReach",
       "deviceId": "pc-02",
-      "target": "8.8.8.8"
+      "target": "www.example.com"
     }
   ]
 }

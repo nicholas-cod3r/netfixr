@@ -1,8 +1,9 @@
-import type { Cable, CableEnd, Device, GameState, PortRef } from './model.ts'
+import { canWrite, readDnsServers, RESOLV_CONF } from './files.ts'
+import type { Cable, CableEnd, Device, GameState, PortRef, Terminal } from './model.ts'
 import { readNetworkSettings, type NetworkInput, type SettingsError } from './network-settings.ts'
 import { connectorFor, connectorOf, hasRocker, isRunning, switchOffUnpowered } from './power.ts'
 import { fail, ok, type Result } from './result.ts'
-import { execute } from './terminal.ts'
+import { execute, terminalOf } from './terminal.ts'
 import { isTester } from './tester.ts'
 import { findCableAt, findDevice } from './topology.ts'
 
@@ -23,9 +24,12 @@ export type Command =
   | { readonly type: 'unplugCable'; readonly cableId: string; readonly end: EndIndex }
   | { readonly type: 'pressPower'; readonly deviceId: string }
   | { readonly type: 'runTerminal'; readonly deviceId: string; readonly input: string }
+  /** Saves the file that is open in the editor of a computer. */
+  | { readonly type: 'saveFile'; readonly deviceId: string; readonly text: string }
+  | { readonly type: 'closeEditor'; readonly deviceId: string }
   /** What a computer can do by itself. It is turned on again with its button. */
   | { readonly type: 'shutDown' | 'restart'; readonly deviceId: string }
-  /** Replaces the network settings of a computer with what the player has typed. */
+  /** Replaces the network settings of a Windows computer with what the player has typed. */
   | ({ readonly type: 'configureNetwork'; readonly deviceId: string } & NetworkInput)
   /** Puts a tool into the current room, from the bag or from where it was left. */
   | { readonly type: 'placeTool'; readonly toolId: string }
@@ -57,6 +61,7 @@ export type CommandError =
   | 'cableAttached'
   | 'stillPlugged'
   | 'wrongDiagnosis'
+  | 'permissionDenied'
   | SettingsError
 
 /**
@@ -86,6 +91,52 @@ const withDevice = (state: GameState, device: Device, changed: Device): GameStat
   ...state,
   devices: state.devices.map((item) => (item === device ? changed : item)),
 })
+
+const withTerminal = (state: GameState, { id }: Device, terminal: Terminal): GameState => ({
+  ...state,
+  terminals: { ...state.terminals, [id]: terminal },
+})
+
+const withoutKey = <T>(record: Readonly<Record<string, T>>, key: string) =>
+  Object.fromEntries(Object.entries(record).filter(([other]) => other !== key))
+
+/** Some files are also settings, which take effect at once. */
+const saveFile = (
+  state: GameState,
+  deviceId: string,
+  text: string,
+): Result<GameState, CommandError> => {
+  const computer = findRunningComputer(state, deviceId)
+
+  if (!computer.ok) {
+    return computer
+  }
+
+  const device = computer.value
+  const { editor } = terminalOf(state, device)
+
+  if (!editor) {
+    return fail('notHere')
+  }
+
+  if (!canWrite(editor.path, editor.asRoot)) {
+    return fail('permissionDenied')
+  }
+
+  const saved: GameState = {
+    ...state,
+    files: { ...state.files, [device.id]: { ...state.files[device.id], [editor.path]: text } },
+  }
+
+  return ok(
+    editor.path === RESOLV_CONF && device.network
+      ? withDevice(saved, device, {
+          ...device,
+          network: { ...device.network, dns: readDnsServers(text) },
+        })
+      : saved,
+  )
+}
 
 const countStart = (state: GameState, { id }: Device): GameState => ({
   ...state,
@@ -247,7 +298,7 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
 
       const { id } = computer.value
       return ok(
-        countStart({ ...state, terminals: { ...state.terminals, [id]: [] } }, computer.value),
+        countStart({ ...state, terminals: withoutKey(state.terminals, id) }, computer.value),
       )
     }
 
@@ -263,9 +314,21 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
       }
 
       const device = computer.value
-      const entry = { input: command.input, result: execute(state, device, command.input) }
-      const history = state.terminals[device.id] ?? []
-      return ok({ ...state, terminals: { ...state.terminals, [device.id]: [...history, entry] } })
+      return ok(withTerminal(state, device, execute(state, device, command.input)))
+    }
+
+    case 'saveFile':
+      return saveFile(state, command.deviceId, command.text)
+
+    case 'closeEditor': {
+      const computer = findRunningComputer(state, command.deviceId)
+
+      if (!computer.ok) {
+        return computer
+      }
+
+      const { entries, directory } = terminalOf(state, computer.value)
+      return ok(withTerminal(state, computer.value, { entries, directory }))
     }
 
     case 'configureNetwork': {
@@ -275,8 +338,14 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
         return computer
       }
 
-      const network = readNetworkSettings(command)
       const device = computer.value
+
+      // It has no such window: there the settings are in files.
+      if (device.system === 'linux') {
+        return fail('notHere')
+      }
+
+      const network = readNetworkSettings(command)
       return network.ok
         ? ok(withDevice(state, device, { ...device, network: network.value }))
         : network

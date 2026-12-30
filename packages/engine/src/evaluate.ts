@@ -1,5 +1,6 @@
 import { classifyAddress, parseIp } from './address.ts'
 import type { GameState, Goal } from './model.ts'
+import { resolve } from './names.ts'
 import { ping } from './network.ts'
 import { findDevice } from './topology.ts'
 
@@ -13,12 +14,16 @@ const isImpersonated = (state: GameState, target: number): boolean =>
 
 const isMet = (state: GameState, goal: Goal): boolean => {
   const device = findDevice(state, goal.deviceId)
-  const target = parseIp(goal.target)
+
+  if (!device) {
+    return false
+  }
+
+  const target = resolve(state, device, goal.target)
   return (
-    device !== undefined &&
-    target !== null &&
-    !isImpersonated(state, target) &&
-    ping(state, device, target) === 'reply'
+    target.type === 'found' &&
+    !isImpersonated(state, target.address) &&
+    ping(state, device, target.address) === 'reply'
   )
 }
 

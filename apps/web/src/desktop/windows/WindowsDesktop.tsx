@@ -1,41 +1,26 @@
-import type { NetworkInput, VisibleDesktop } from '@netfixr/engine'
 import { useState, type ReactNode } from 'react'
-import type { Messages } from '../i18n/messages.ts'
-import { Terminal } from '../terminal/Terminal.tsx'
+import { Terminal } from '../../terminal/Terminal.tsx'
+import type { DesktopProps } from '../desktop-props.ts'
 import {
   findFront,
+  leaveTerminal,
   programs,
   showSettings,
   type DesktopChange,
-  type DesktopState,
   type Program,
-} from './desktop-state.ts'
-import { DesktopWindow } from './DesktopWindow.tsx'
-import { NetworkIcon, networkStatuses } from './programs.tsx'
+} from '../desktop-state.ts'
+import { DesktopWindow } from '../DesktopWindow.tsx'
+import { NetworkIcon, networkStatuses } from '../programs.tsx'
 import { Settings } from './Settings.tsx'
 import { StartMenu } from './StartMenu.tsx'
 import { Taskbar, type Popup } from './Taskbar.tsx'
-
-interface Props {
-  readonly shown: VisibleDesktop
-  readonly state: DesktopState
-  /** The player sits in front of it. Otherwise it is only seen from a distance. */
-  readonly live: boolean
-  readonly t: Messages
-  readonly onChange: (change: DesktopChange) => void
-  /** The player has entered a line on the command line. */
-  readonly onRun: (input: string) => void
-  /** Resolves to whether the settings were accepted. */
-  readonly onConfigure: (input: NetworkInput) => Promise<boolean>
-  readonly onShutDown: () => void
-  readonly onRestart: () => void
-}
+import { titles } from './titles.ts'
 
 /**
  * The desktop of a simulated Windows 11 computer. Everything is where it is on a real one, but there
  * is only as much of it as the tickets need.
  */
-export const Desktop = ({
+export const WindowsDesktop = ({
   shown,
   state,
   live,
@@ -45,7 +30,7 @@ export const Desktop = ({
   onConfigure,
   onShutDown,
   onRestart,
-}: Props) => {
+}: DesktopProps) => {
   const [popup, setPopup] = useState<Popup | null>(null)
   const { status } = shown.network
   const front = findFront(state)
@@ -64,12 +49,16 @@ export const Desktop = ({
     ),
     terminal: (
       <Terminal
-        entries={shown.terminal}
+        shown={shown.terminal}
         input={state.input}
         active={live && front === 'terminal' && !popup}
         t={t}
         onInput={(input) => onChange((current) => ({ ...current, input }))}
         onRun={onRun}
+        onExit={() => {
+          onChange(leaveTerminal)
+          onRun('exit')
+        }}
       />
     ),
   }
@@ -105,6 +94,7 @@ export const Desktop = ({
               <DesktopWindow
                 key={program}
                 window={window}
+                title={titles[program]}
                 layer={layer + 1}
                 active={program === front}
                 onChange={onChange}

@@ -1,0 +1,29 @@
+import type { Device, Editor, GameState } from './model.ts'
+
+/** What a command has to work with. */
+export interface Shell {
+  readonly state: GameState
+  readonly device: Device
+  /** Linux only, like `asRoot`: where the player is among the files. */
+  readonly directory: string
+  /** Run by the administrator, whom Linux calls root. */
+  readonly asRoot: boolean
+}
+
+export interface Outcome {
+  readonly output: readonly string[]
+  /** Removes everything from the screen. */
+  readonly clear?: true
+  /** The terminal is over. The next one begins anew. */
+  readonly exit?: true
+  /** Where the player has gone. */
+  readonly directory?: string
+  /** The file that the player has opened. */
+  readonly editor?: Editor
+}
+
+export type ShellCommand = (shell: Shell, args: readonly string[]) => Outcome
+
+export const print = (...output: readonly string[]): Outcome => ({ output })
+
+export const PACKETS = 4

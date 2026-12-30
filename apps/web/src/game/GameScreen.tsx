@@ -3,9 +3,9 @@ import type { GameSession, VisibleDevice, VisibleState } from '@netfixr/engine'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
 import { newDesktop, type DesktopState } from '../desktop/desktop-state.ts'
-import { Desktop } from '../desktop/Desktop.tsx'
 import { Monitor } from '../desktop/Monitor.tsx'
 import { PowerScreen } from '../desktop/PowerScreen.tsx'
+import { systems } from '../desktop/systems.ts'
 import { screenKey, usePower } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
 import { enterRoom, sitDown, standUp, useSteps } from '../navigation/places.ts'
@@ -174,10 +174,12 @@ export const GameScreen = ({
       return null
     }
 
+    const { system } = device.desktop
+    const { Desktop, Icon } = systems[system]
     const phase = power.phaseOf(device)
 
     if (phase) {
-      return <PowerScreen phase={phase} />
+      return <PowerScreen system={system} icon={<Icon />} phase={phase} />
     }
 
     const { id: deviceId } = device
@@ -193,6 +195,8 @@ export const GameScreen = ({
         }
         onRun={(input) => void game.run({ type: 'runTerminal', deviceId, input })}
         onConfigure={(input) => game.run({ type: 'configureNetwork', deviceId, ...input })}
+        onSaveFile={(text) => game.run({ type: 'saveFile', deviceId, text })}
+        onCloseEditor={() => void game.run({ type: 'closeEditor', deviceId })}
         onShutDown={() => turnOff(device, 'shutDown')}
         onRestart={() => turnOff(device, 'restart')}
       />

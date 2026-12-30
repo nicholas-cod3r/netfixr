@@ -8,6 +8,7 @@ describe('commandSchema', () => {
     { type: 'move', roomId: 'office' },
     { type: 'plugCable', cableId: 'c', end: 0, port },
     { type: 'unplugCable', cableId: 'c', end: 1 },
+    { type: 'pressPower', deviceId: 'pc' },
     { type: 'runTerminal', deviceId: 'pc', input: '' },
   ])('accepts $type', (command) => expect(commandSchema.parse(command)).toEqual(command))
 
@@ -26,7 +27,7 @@ describe('visibleStateSchema', () => {
     rooms: [{ id: 'a' }],
     currentRoomId: 'a',
     devices: [],
-    cables: [{ id: 'c', ends: [port, null] }],
+    cables: [{ id: 'c', kind: 'patch', ends: [port, null] }],
   }
 
   it('accepts a view', () => expect(visibleStateSchema.parse(view)).toEqual(view))

@@ -1,4 +1,4 @@
-import type { Cable, Device, PortRef, Scenario } from '../model.ts'
+import type { Cable, Connector, Device, Port, PortRef, Scenario } from '../model.ts'
 
 export const at = (deviceId: string, portId: string): PortRef => ({ deviceId, portId })
 
@@ -73,6 +73,74 @@ export const office: Scenario = {
     patch('c-spare', 'rack', null, null),
   ],
   goals: [{ type: 'canReach', deviceId: 'pc-a', target: '8.8.8.8' }],
+}
+
+const inlet: Port = { id: 'ac', label: 'AC', connector: 'inlet' }
+
+const outlets = (connector: Connector): readonly Port[] =>
+  ['1', '2'].map((id) => ({ id, label: id, connector }))
+
+export const power = (id: string, roomId: string, a: PortRef | null, b: PortRef | null): Cable => ({
+  ...patch(id, roomId, a, b),
+  kind: 'power',
+})
+
+export const cord = (id: string, roomId: string, a: PortRef | null, b: PortRef | null): Cable => ({
+  ...patch(id, roomId, a, b),
+  kind: 'cord',
+})
+
+/**
+ * The same office with electricity: pc-a is on a wall outlet, the switch and the router are on a power
+ * strip behind a UPS. pc-b needs none.
+ */
+export const poweredOffice: Scenario = {
+  ...office,
+  devices: [
+    ...office.devices.map((device) => {
+      switch (device.id) {
+        case 'pc-a':
+          return { ...device, on: true, ports: [...device.ports, inlet] }
+        case 'switch':
+        case 'router':
+          return { ...device, ports: [...device.ports, inlet] }
+        default:
+          return device
+      }
+    }),
+    {
+      id: 'outlet-a',
+      kind: 'powerOutlet',
+      roomId: 'office',
+      label: 'E1',
+      ports: outlets('schuko'),
+    },
+    { id: 'outlet-b', kind: 'powerOutlet', roomId: 'rack', label: 'E2', ports: outlets('schuko') },
+    {
+      id: 'ups',
+      kind: 'ups',
+      roomId: 'rack',
+      label: 'UPS',
+      on: true,
+      ports: [inlet, ...outlets('c13')],
+    },
+    {
+      id: 'strip',
+      kind: 'powerStrip',
+      roomId: 'rack',
+      label: 'PS',
+      on: true,
+      ports: [{ ...inlet, connector: 'captive' }, ...outlets('schuko')],
+    },
+  ],
+  cables: [
+    ...office.cables,
+    power('p-pc', 'office', at('outlet-a', '1'), at('pc-a', 'ac')),
+    power('p-ups', 'rack', at('outlet-b', '1'), at('ups', 'ac')),
+    cord('j-strip', 'rack', at('ups', '1'), at('strip', 'ac')),
+    power('p-switch', 'rack', at('strip', '1'), at('switch', 'ac')),
+    power('p-router', 'rack', at('strip', '2'), at('router', 'ac')),
+  ],
 }
 
 export const withDevice = (scenario: Scenario, id: string, change: Partial<Device>): Scenario => ({

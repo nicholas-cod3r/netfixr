@@ -1,4 +1,7 @@
-import { RACK, RACK_HOLES, RACK_UNIT, type PlacedDevice } from './layout.ts'
+import type { Messages } from '../i18n/messages.ts'
+import { RACK, RACK_HOLES, RACK_UNIT, type PlacedDevice, type RackSide } from './layout.ts'
+import { PowerButton } from './PowerButton.tsx'
+import { RockerSwitch } from './RockerSwitch.tsx'
 
 interface Props {
   readonly placed: PlacedDevice
@@ -59,21 +62,23 @@ const Switch = ({ placed: { device, x, y, width, height, ports } }: Props) => (
     <text x={x + 20} y={y + 26}>
       {device.label}
     </text>
-    <circle className="power" cx={x + 25} cy={y + 44} r={3.5} />
-    <text className="print" x={x + 34} y={y + 48}>
+    <circle className={`power ${device.powerLight}`} cx={x + 25} cy={y + 41} r={3.5} />
+    <text className="print" x={x + 34} y={y + 45}>
       PWR
     </text>
-    <path className="vents" d={`M ${x + 20} ${y + 60} h 70 M ${x + 20} ${y + 66} h 70`} />
-    {ports.map(({ port, x: portX }) => (
-      <text key={port.id} className="print" x={portX} y={y + 24} textAnchor="middle">
-        {port.label}
-      </text>
-    ))}
+    <path className="vents" d={`M ${x + 20} ${y + 57} h 70 M ${x + 20} ${y + 63} h 70`} />
+    {ports
+      .filter(({ port }) => port.connector === 'rj45')
+      .map(({ port, x: portX }) => (
+        <text key={port.id} className="print" x={portX} y={y + 24} textAnchor="middle">
+          {port.label}
+        </text>
+      ))}
   </>
 )
 
-/** Stands on its own feet, with its back and antennas to the player. */
-const Router = ({ placed: { device, x, y, height, ports } }: Props) => (
+/** Stands on its own feet, whichever side it is seen from. */
+const RouterBody = ({ placed: { device, x, y, height } }: Props) => (
   <>
     {[x + 46, x + 304].map((footX) => (
       <rect
@@ -93,31 +98,139 @@ const Router = ({ placed: { device, x, y, height, ports } }: Props) => (
       </g>
     ))}
     <rect className="body" x={x + 20} y={y + 16} width={340} height={height - 22} rx={12} />
-    <text x={x + 40} y={y + 50}>
+    <text x={x + 40} y={y + 48}>
       {device.label}
     </text>
-    <circle className="power-jack" cx={x + 270} cy={y + 46} r={8} />
-    <circle className="power-pin" cx={x + 270} cy={y + 46} r={2.5} />
-    <text className="print" x={x + 270} y={y + 32} textAnchor="middle">
-      12V
-    </text>
-    <circle className="power" cx={x + 318} cy={y + 46} r={3.5} />
-    {ports.map(({ port, x: portX, y: portY }) => (
-      <text key={port.id} className="print" x={portX + 24} y={portY + 4}>
-        {port.label}
-      </text>
-    ))}
   </>
 )
 
-export const RackDevice = ({ placed }: Props) => {
+const Router = ({ placed }: Props) => (
+  <>
+    <RouterBody placed={placed} />
+    <circle
+      className={`power ${placed.device.powerLight}`}
+      cx={placed.x + 318}
+      cy={placed.y + 44}
+      r={3.5}
+    />
+    {placed.ports
+      .filter(({ port }) => port.connector === 'rj45')
+      .map(({ port, x: portX, y: portY }) => (
+        <text key={port.id} className="print" x={portX + 24} y={portY + 4}>
+          {port.label}
+        </text>
+      ))}
+  </>
+)
+
+interface ControlProps extends Props {
+  readonly t: Messages
+  readonly onPressPower: () => void
+}
+
+const Ups = ({ placed: { device, x, y, width, height }, t, onPressPower }: ControlProps) => (
+  <>
+    <rect className="body" x={x} y={y + 1} width={width} height={height - 2} rx={3} />
+    <text x={x + 20} y={y + 44}>
+      {device.label}
+    </text>
+    <path
+      className="vents"
+      d={[22, 32, 42, 52].map((line) => `M ${x + 110} ${y + line} h 210`).join(' ')}
+    />
+    {/* The gauge shows the charge of the battery; the light tells where the power comes from. */}
+    <rect className="gauge" x={x + 350} y={y + 20} width={84} height={34} rx={3} />
+    {device.powerLight !== 'off' &&
+      [0, 1, 2, 3].map((bar) => (
+        <rect
+          key={bar}
+          className="gauge-bar"
+          x={x + 358 + bar * 18}
+          y={y + 27}
+          width={14}
+          height={20}
+        />
+      ))}
+    <PowerButton device={device} t={t} x={x + 490} y={y + 37} radius={16} onPress={onPressPower} />
+  </>
+)
+
+/** The back of a device that is mounted at the front: a plain box without ears. */
+const Rear = ({
+  placed: { device, x, y, width, height, ports },
+  t,
+  onPressPower,
+}: ControlProps) => (
+  <>
+    <rect className="body" x={x} y={y + 1} width={width} height={height - 2} rx={2} />
+    {device.kind === 'switch' && (
+      <>
+        <text x={x + 20} y={y + 44}>
+          {device.label}
+        </text>
+        <path
+          className="vents"
+          d={[20, 28, 36, 44, 52].map((line) => `M ${x + 110} ${y + line} h 240`).join(' ')}
+        />
+      </>
+    )}
+    {device.kind === 'patchPanel' &&
+      // The cables from the walls, clamped to the back of the jacks.
+      ports.map(({ port, x: portX }) => (
+        <g key={port.id}>
+          <rect className="clamp" x={portX - 15} y={y + 20} width={30} height={26} rx={2} />
+          <path className="wall-cable" d={`M ${portX} ${y + 40} V ${y + height + 18}`} />
+        </g>
+      ))}
+    {device.kind === 'patchPanel' && (
+      <path
+        className="wall-cable bundle"
+        d={`M ${x + 140} ${y + height + 20} H ${RACK.right - 38} V ${y}`}
+      />
+    )}
+    {device.kind === 'ups' && (
+      <text x={x + 110} y={y + 44}>
+        {device.label}
+      </text>
+    )}
+    {device.kind === 'powerStrip' && (
+      <>
+        <text x={x + 411} y={y + 43}>
+          {device.label}
+        </text>
+        <RockerSwitch device={device} t={t} x={x + 485} y={y + 38} onPress={onPressPower} />
+      </>
+    )}
+  </>
+)
+
+interface RackDeviceProps extends ControlProps {
+  readonly side: RackSide
+}
+
+export const RackDevice = ({ placed, side, t, onPressPower }: RackDeviceProps) => {
   const { kind } = placed.device
+
+  if (kind === 'router') {
+    return (
+      <g className="device rack-device router">
+        {side === 'front' ? <Router placed={placed} /> : <RouterBody placed={placed} />}
+      </g>
+    )
+  }
+
   return (
     <g className={`device rack-device ${kind}`}>
-      {kind !== 'router' && <Ears y={placed.y} />}
-      {kind === 'patchPanel' && <PatchPanel placed={placed} />}
-      {kind === 'switch' && <Switch placed={placed} />}
-      {kind === 'router' && <Router placed={placed} />}
+      {side === 'front' ? (
+        <>
+          <Ears y={placed.y} />
+          {kind === 'patchPanel' && <PatchPanel placed={placed} />}
+          {kind === 'switch' && <Switch placed={placed} />}
+          {kind === 'ups' && <Ups placed={placed} t={t} onPressPower={onPressPower} />}
+        </>
+      ) : (
+        <Rear placed={placed} t={t} onPressPower={onPressPower} />
+      )}
     </g>
   )
 }

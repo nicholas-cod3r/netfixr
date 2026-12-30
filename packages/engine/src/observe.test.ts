@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { apply } from './commands.ts'
 import { createInitialState, type GameState, type Scenario } from './model.ts'
 import { observe } from './observe.ts'
-import { at, office, patch, withCables } from './test-support/scenario.ts'
+import {
+  at,
+  cord,
+  office,
+  patch,
+  poweredOffice,
+  withCables,
+  withDevice,
+} from './test-support/scenario.ts'
 
 const start = createInitialState(office)
 
@@ -26,17 +34,23 @@ describe('observe', () => {
           id: 'pc-a',
           kind: 'workstation',
           label: 'pc-a',
-          ports: [{ id: 'lan', label: 'LAN', led: 'light', occupied: true }],
+          ports: [{ id: 'lan', label: 'LAN', connector: 'rj45', led: 'light', occupied: true }],
+          powerLight: 'on',
+          powerButton: false,
+          rocker: null,
           terminal: [],
         },
         {
           id: 'socket',
           kind: 'wallSocket',
           label: 'W1',
-          ports: [{ id: 'front', label: 'W1', led: null, occupied: true }],
+          ports: [{ id: 'front', label: 'W1', connector: 'rj45', led: null, occupied: true }],
+          powerLight: null,
+          powerButton: false,
+          rocker: null,
         },
       ],
-      cables: [{ id: 'c-pc', ends: [at('pc-a', 'lan'), at('socket', 'front')] }],
+      cables: [{ id: 'c-pc', kind: 'patch', ends: [at('pc-a', 'lan'), at('socket', 'front')] }],
     })
   })
 
@@ -66,6 +80,41 @@ describe('observe', () => {
     expect(port(inRack(office), 'switch', '4')).toMatchObject({ led: 'off', occupied: false })
     const loose = withCables(office, patch('c-router', 'rack', at('switch', '2'), null))
     expect(port(inRack(loose), 'switch', '2')).toMatchObject({ led: 'off', occupied: true })
+  })
+
+  it('shows power ports without a link light, power cables and power buttons', () => {
+    const view = observe(createInitialState(poweredOffice))
+    const pc = view.devices.find((device) => device.id === 'pc-a')
+
+    expect(pc?.ports[1]).toEqual({
+      id: 'ac',
+      label: 'AC',
+      connector: 'inlet',
+      led: null,
+      occupied: true,
+    })
+
+    expect(pc?.powerButton).toBe(true)
+    expect(view.cables.map((cable) => cable.kind)).toEqual(['patch', 'power'])
+  })
+
+  it('shows neither a terminal nor link lights on a computer that is off', () => {
+    const state = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
+    const pc = observe(state).devices[0]
+    expect([pc?.powerLight, pc?.ports[0]?.led]).toEqual(['off', 'off'])
+    expect(pc).not.toHaveProperty('terminal')
+  })
+
+  it('shows the position of a rocker switch apart from its light', () => {
+    const strip = (scenario: Scenario) =>
+      observe(inRack(scenario)).devices.find((device) => device.id === 'strip')
+
+    const unplugged = withCables(poweredOffice, cord('j-strip', 'rack', null, at('strip', 'ac')))
+    const off = withDevice(poweredOffice, 'strip', { on: false })
+    const look = { powerButton: false }
+    expect(strip(poweredOffice)).toMatchObject({ ...look, rocker: 'on', powerLight: 'on' })
+    expect(strip(unplugged)).toMatchObject({ ...look, rocker: 'on', powerLight: 'off' })
+    expect(strip(off)).toMatchObject({ ...look, rocker: 'off', powerLight: 'off' })
   })
 
   it('shows what was typed into a terminal', () => {

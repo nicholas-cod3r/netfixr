@@ -21,8 +21,13 @@ const setup = (overrides: Partial<GameSession>) => {
     ...overrides,
   }
 
-  const onAccepted = vi.fn()
-  return { onAccepted, ...renderHook(() => useGame(session, view('start'), onAccepted)) }
+  const [onAccepted, onSolved] = [vi.fn(), vi.fn()]
+
+  return {
+    onAccepted,
+    onSolved,
+    ...renderHook(() => useGame(session, view('start'), onAccepted, onSolved)),
+  }
 }
 
 describe('useGame', () => {
@@ -34,7 +39,12 @@ describe('useGame', () => {
   it('shows the view after the last command', async () => {
     const { result, onAccepted } = setup({})
     await act(() => result.current.run(move('a'), move('b')))
-    expect(onAccepted.mock.calls).toEqual([[move('a')], [move('b')]])
+
+    expect(onAccepted.mock.calls).toEqual([
+      [move('a'), view('start'), view('a')],
+      [move('b'), view('a'), view('b')],
+    ])
+
     expect([result.current.view.currentRoomId, result.current.notice]).toEqual(['b', null])
   })
 
@@ -106,9 +116,10 @@ describe('useGame', () => {
     [true, 'solved'],
     [false, 'notSolved'],
   ])('reports a ticket closed with solved=%s as %s', async (solved, notice) => {
-    const { result } = setup({ check: async () => ({ solved }) })
+    const { result, onSolved } = setup({ check: async () => ({ solved }) })
     await act(() => result.current.closeTicket())
     expect(result.current.notice).toBe(notice)
+    expect(onSolved).toHaveBeenCalledTimes(solved ? 1 : 0)
     act(() => result.current.dismissNotice())
     expect(result.current.notice).toBeNull()
   })

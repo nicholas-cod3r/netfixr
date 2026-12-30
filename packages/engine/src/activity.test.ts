@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { findLinkLight } from './activity.ts'
 import { createInitialState, type Scenario } from './model.ts'
-import { at, office, patch, withCables, withDevice, workstation } from './test-support/scenario.ts'
+import {
+  at,
+  office,
+  patch,
+  poweredOffice,
+  withCables,
+  withDevice,
+  workstation,
+} from './test-support/scenario.ts'
 
 const light = (scenario: Scenario, deviceId: string, portId: string) =>
   findLinkLight(createInitialState(scenario), at(deviceId, portId))
@@ -13,6 +21,17 @@ describe('findLinkLight', () => {
     expect(
       light(withCables(office, patch('c-router', 'rack', at('switch', '2'), null)), 'switch', '2'),
     ).toBe('off')
+  })
+
+  it('is off at both ends when one device has no power', () => {
+    const dark = withDevice(poweredOffice, 'pc-a', { on: false })
+
+    expect([light(poweredOffice, 'switch', '1'), light(dark, 'switch', '1')]).toEqual([
+      'light',
+      'off',
+    ])
+
+    expect(light(dark, 'pc-a', 'lan')).toBe('off')
   })
 
   it('is off for a device that does not exist', () =>

@@ -1,7 +1,4 @@
 {
-  "id": "no-internet-secretariat",
-  "version": 1,
-  "startRoomId": "secretariat",
   "rooms": [
     {
       "id": "secretariat"
@@ -23,13 +20,19 @@
         {
           "id": "lan",
           "label": "LAN"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
         }
       ],
       "network": {
         "ip": "192.168.1.21",
         "prefix": 24,
         "gateway": "192.168.1.1"
-      }
+      },
+      "on": true
     },
     {
       "id": "socket-01",
@@ -51,6 +54,24 @@
       ]
     },
     {
+      "id": "outlet-01",
+      "kind": "powerOutlet",
+      "roomId": "open-office",
+      "label": "E1",
+      "ports": [
+        {
+          "id": "outlet-1",
+          "label": "1",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-2",
+          "label": "2",
+          "connector": "schuko"
+        }
+      ]
+    },
+    {
       "id": "pc-02",
       "kind": "workstation",
       "roomId": "secretariat",
@@ -59,13 +80,19 @@
         {
           "id": "lan",
           "label": "LAN"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
         }
       ],
       "network": {
         "ip": "192.168.1.22",
         "prefix": 24,
         "gateway": "192.168.1.1"
-      }
+      },
+      "on": true
     },
     {
       "id": "socket-02",
@@ -83,6 +110,24 @@
           "label": "W2",
           "through": "front-1",
           "concealed": true
+        }
+      ]
+    },
+    {
+      "id": "outlet-02",
+      "kind": "powerOutlet",
+      "roomId": "secretariat",
+      "label": "E2",
+      "ports": [
+        {
+          "id": "outlet-1",
+          "label": "1",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-2",
+          "label": "2",
+          "connector": "schuko"
         }
       ]
     },
@@ -219,6 +264,11 @@
         {
           "id": "port-8",
           "label": "8"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
         }
       ]
     },
@@ -231,6 +281,11 @@
         {
           "id": "lan",
           "label": "LAN"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
         }
       ],
       "network": {
@@ -238,6 +293,102 @@
         "prefix": 24
       },
       "internetUplink": true
+    },
+    {
+      "id": "outlet-03",
+      "kind": "powerOutlet",
+      "roomId": "server-room",
+      "label": "E3",
+      "ports": [
+        {
+          "id": "outlet-1",
+          "label": "1",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-2",
+          "label": "2",
+          "connector": "schuko"
+        }
+      ]
+    },
+    {
+      "id": "ups-01",
+      "kind": "ups",
+      "roomId": "server-room",
+      "label": "IT-014",
+      "on": true,
+      "ports": [
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
+        },
+        {
+          "id": "outlet-1",
+          "label": "1",
+          "connector": "c13"
+        },
+        {
+          "id": "outlet-2",
+          "label": "2",
+          "connector": "c13"
+        },
+        {
+          "id": "outlet-3",
+          "label": "3",
+          "connector": "c13"
+        },
+        {
+          "id": "outlet-4",
+          "label": "4",
+          "connector": "c13"
+        }
+      ]
+    },
+    {
+      "id": "strip-01",
+      "kind": "powerStrip",
+      "roomId": "server-room",
+      "label": "IT-015",
+      "ports": [
+        {
+          "id": "cord",
+          "label": "AC",
+          "connector": "captive"
+        },
+        {
+          "id": "outlet-1",
+          "label": "1",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-2",
+          "label": "2",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-3",
+          "label": "3",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-4",
+          "label": "4",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-5",
+          "label": "5",
+          "connector": "schuko"
+        },
+        {
+          "id": "outlet-6",
+          "label": "6",
+          "connector": "schuko"
+        }
+      ],
+      "on": true
     }
   ],
   "cables": [
@@ -338,15 +489,101 @@
           "deviceId": "panel-01",
           "portId": "front-2"
         },
-        null
+        {
+          "deviceId": "switch-01",
+          "portId": "port-3"
+        }
       ]
-    }
-  ],
-  "goals": [
+    },
     {
-      "type": "canReach",
-      "deviceId": "pc-02",
-      "target": "8.8.8.8"
+      "id": "power-1",
+      "kind": "power",
+      "roomId": "open-office",
+      "ends": [
+        {
+          "deviceId": "outlet-01",
+          "portId": "outlet-1"
+        },
+        {
+          "deviceId": "pc-01",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "power-2",
+      "kind": "power",
+      "roomId": "secretariat",
+      "ends": [
+        {
+          "deviceId": "outlet-02",
+          "portId": "outlet-1"
+        },
+        {
+          "deviceId": "pc-02",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "power-3",
+      "kind": "power",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "outlet-03",
+          "portId": "outlet-1"
+        },
+        {
+          "deviceId": "ups-01",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "power-4",
+      "kind": "power",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "strip-01",
+          "portId": "outlet-6"
+        },
+        {
+          "deviceId": "switch-01",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "power-5",
+      "kind": "power",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "strip-01",
+          "portId": "outlet-4"
+        },
+        {
+          "deviceId": "router-01",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "cord-1",
+      "kind": "cord",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "ups-01",
+          "portId": "outlet-4"
+        },
+        {
+          "deviceId": "strip-01",
+          "portId": "cord"
+        }
+      ]
     }
   ]
 }

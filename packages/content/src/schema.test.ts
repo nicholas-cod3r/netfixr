@@ -1,13 +1,16 @@
 import type { Cable, Device, Scenario } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
-import { findReferenceErrors, scenarioSchema } from './schema.ts'
+import { buildTicket, findReferenceErrors } from './schema.ts'
 
 const pc = (id: string, roomId = 'a'): Device => ({
   id,
   kind: 'workstation',
   roomId,
   label: id,
-  ports: [{ id: 'lan', label: 'LAN' }],
+  ports: [
+    { id: 'lan', label: 'LAN' },
+    { id: 'ac', label: 'AC', connector: 'inlet' },
+  ],
 })
 
 const socket = (front?: string, back?: string): Device => ({
@@ -110,6 +113,28 @@ describe('findReferenceErrors', () => {
       'c-1: unknown port pc-1/x',
     ],
     [
+      'network cable in a power inlet',
+      { cables: [cable('c-1', { ends: [{ deviceId: 'pc-1', portId: 'ac' }, null] })] },
+      'c-1: does not fit into pc-1/ac',
+    ],
+    [
+      'power cable the wrong way round',
+      {
+        cables: [cable('c-1', { kind: 'power', ends: [{ deviceId: 'pc-1', portId: 'ac' }, null] })],
+      },
+      'c-1: does not fit into pc-1/ac',
+    ],
+    [
+      'cord without its device',
+      { cables: [cable('c-1', { kind: 'cord', ends: [null, null] })] },
+      'c-1: must be attached to its device',
+    ],
+    [
+      'power cable without a room',
+      { cables: [cable('c-1', { kind: 'power', roomId: undefined, ends: [null, null] })] },
+      'c-1: unknown room undefined',
+    ],
+    [
       'patch cable between rooms',
       { cables: [cable('c-1', { ends: [{ deviceId: 'pc-2', portId: 'lan' }, null] })] },
       'c-1: pc-2/lan is in another room',
@@ -129,17 +154,29 @@ describe('findReferenceErrors', () => {
   )
 })
 
-describe('scenarioSchema', () => {
-  it('accepts a valid scenario', () => expect(scenarioSchema.safeParse(valid).success).toBe(true))
+describe('buildTicket', () => {
+  const { id, version, startRoomId, goals, ...office } = valid
+  const ticket = { id, version, level: 2, startRoomId, goals, cables: [] }
 
-  it('reports reference errors', () => {
-    const result = scenarioSchema.safeParse({ ...valid, startRoomId: 'x' })
+  it('starts from the working office', () =>
+    expect(buildTicket(office, ticket)).toEqual({ level: 2, scenario: valid }))
 
-    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
-      'startRoomId: unknown room x',
-    ])
+  it('changes only the cables of the ticket', () => {
+    const cables = [{ id: 'c-1', ends: [null, null] }]
+    const { scenario } = buildTicket(office, { ...ticket, cables })
+    expect(scenario.cables.map((item) => item.ends)).toEqual([[null, null], valid.cables[1]!.ends])
   })
 
-  it('rejects unknown fields, so typing mistakes surface', () =>
-    expect(scenarioSchema.safeParse({ ...valid, golas: [] }).success).toBe(false))
+  it('reports every mistake in the references', () => {
+    const cables = [{ id: 'x', ends: [null, null] }]
+
+    expect(() => buildTicket(office, { ...ticket, startRoomId: 'x', cables })).toThrow(
+      'test: change of unknown cable x; startRoomId: unknown room x',
+    )
+  })
+
+  it('rejects unknown fields, so typing mistakes surface', () => {
+    expect(() => buildTicket(office, { ...ticket, golas: [] })).toThrow('golas')
+    expect(() => buildTicket({ ...office, cabels: [] }, ticket)).toThrow('cabels')
+  })
 })

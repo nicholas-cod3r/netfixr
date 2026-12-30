@@ -1,14 +1,17 @@
-import type { DeviceKind, PortRef, VisibleDevice, VisiblePort } from '@netfixr/engine'
+import type { Connector, DeviceKind, PortRef, VisibleDevice, VisiblePort } from '@netfixr/engine'
 
 /** The part of the room that is always visible. Above y = 0 there is headroom for the floating buttons. */
 export const SCENE = { top: -56, width: 960, height: 596 }
 export const FLOOR_Y = 440
 
 /** Height of one rack unit, and where its three mounting holes are, as in a real 19-inch rack. */
-export const RACK_UNIT = 80
+export const RACK_UNIT = 76
 export const RACK_HOLES = [6.35 / 44.45, 22.225 / 44.45, 38.1 / 44.45] as const
 /** `left` and `right` are the centre lines of the rails. */
-export const RACK = { left: 192, right: 768, top: 44, units: 5 }
+export const RACK = { left: 192, right: 768, top: 22, units: 6 }
+
+/** Network ports are at the front of the rack, everything about power is at the rear. */
+export type RackSide = 'front' | 'rear'
 
 export interface Point {
   readonly x: number
@@ -53,75 +56,151 @@ export interface RoomLayout {
   readonly ports: readonly PlacedPort[]
 }
 
-const rackKinds = new Set<VisibleDevice['kind']>(['patchPanel', 'switch', 'router'])
+const rackKinds = new Set<DeviceKind>(['patchPanel', 'switch', 'router', 'ups', 'powerStrip'])
 /** How close a dropped plug has to be to snap into a port. */
 const SNAP_DISTANCE = 24
-const ROOM_GAP = 70
+const ROOM_GAP = 50
+
+/** Position of the first port within the device, and the distance to the next one. */
+interface PortRow extends Point {
+  readonly gap: number
+}
 
 interface Shape {
   readonly width: number
   readonly height: number
-  /** Position of the first port within the device, and the distance to the next one. */
-  readonly port: Point
-  readonly portGap: number
+  readonly ports: Readonly<Record<Connector, PortRow>>
 }
 
-const rackShape: Shape = { width: 550, height: RACK_UNIT, port: { x: 146, y: 48 }, portGap: 50 }
-const deskShape: Shape = { width: 300, height: 320, port: { x: 226, y: 252 }, portGap: 0 }
-const socketShape: Shape = { width: 84, height: 100, port: { x: 42, y: 64 }, portGap: 0 }
+const rackPorts: Shape['ports'] = {
+  rj45: { x: 146, y: 46, gap: 50 },
+  inlet: { x: 440, y: 38, gap: 0 },
+  captive: { x: 522, y: 38, gap: 0 },
+  schuko: { x: 50, y: 38, gap: 63 },
+  /** Far enough from the built-in cable of the power strip above, which would hang over them. */
+  c13: { x: 225, y: 38, gap: 56 },
+}
 
-const place = (device: VisibleDevice, shape: Shape, { x, y }: Point): PlacedDevice => ({
-  device,
-  x,
-  y,
-  width: shape.width,
-  height: shape.height,
-  ports: device.ports.map((port, index) => ({
-    ref: { deviceId: device.id, portId: port.id },
-    port,
-    deviceLabel: device.label,
-    deviceKind: device.kind,
-    x: x + shape.port.x + index * shape.portGap,
-    y: y + shape.port.y,
-  })),
-})
+const rackShape: Shape = { width: 550, height: RACK_UNIT, ports: rackPorts }
 
-export const layoutRoom = (visible: readonly VisibleDevice[], mirrored: boolean): RoomLayout => {
-  let rackY = RACK.top
+const shapes: Readonly<Record<DeviceKind, Shape>> = {
+  patchPanel: rackShape,
+  switch: rackShape,
+  router: { ...rackShape, ports: { ...rackPorts, inlet: { x: 300, y: 42, gap: 0 } } },
+  ups: { ...rackShape, ports: { ...rackPorts, inlet: { x: 60, y: 38, gap: 0 } } },
+  powerStrip: rackShape,
+  workstation: {
+    width: 300,
+    height: 320,
+    ports: { ...rackPorts, rj45: { x: 226, y: 252, gap: 0 }, inlet: { x: 196, y: 208, gap: 0 } },
+  },
+  wallSocket: {
+    width: 84,
+    height: 100,
+    ports: { ...rackPorts, rj45: { x: 42, y: 64, gap: 0 } },
+  },
+  powerOutlet: {
+    width: 128,
+    height: 92,
+    ports: { ...rackPorts, schuko: { x: 35, y: 57, gap: 58 } },
+  },
+}
+
+const place = (device: VisibleDevice, { x, y }: Point): PlacedDevice => {
+  const { width, height, ports } = shapes[device.kind]
+  const used: Record<Connector, number> = { rj45: 0, inlet: 0, captive: 0, schuko: 0, c13: 0 }
+  return {
+    device,
+    x,
+    y,
+    width,
+    height,
+    ports: device.ports.map((port) => {
+      const row = ports[port.connector]
+      return {
+        ref: { deviceId: device.id, portId: port.id },
+        port,
+        deviceLabel: device.label,
+        deviceKind: device.kind,
+        x: x + row.x + used[port.connector]++ * row.gap,
+        y: y + row.y,
+      }
+    }),
+  }
+}
+
+const layoutRack = (visible: readonly VisibleDevice[], side: RackSide): RoomLayout => {
+  const hasUps = visible.some((device) => device.kind === 'ups')
+  const bottomUnit = RACK.units - 1
+  let nextUnit = 0
+
+  // What has to do with electricity only is out of sight at the front.
+  const isShown = ({ kind }: VisibleDevice): boolean =>
+    side === 'rear' || (kind !== 'powerOutlet' && kind !== 'powerStrip')
+
+  const unitOf = (kind: DeviceKind): number => {
+    if (kind === 'ups') {
+      return bottomUnit
+    }
+
+    // Not made for a rack: it stands on its own feet, on the UPS or on the bottom.
+    if (kind === 'router') {
+      return hasUps ? bottomUnit - 1 : bottomUnit
+    }
+
+    // At the rear, in the free space above the router.
+    if (kind === 'powerStrip') {
+      return bottomUnit - 2
+    }
+
+    const unit = nextUnit
+    // One unit stays free below, as room for the cables.
+    nextUnit += 2
+    return unit
+  }
+
+  const devices = visible.filter(isShown).map((device) =>
+    device.kind === 'powerOutlet'
+      ? // On the wall beside the rack.
+        place(device, { x: 14, y: 320 })
+      : place(device, { x: RACK.left + 13, y: RACK.top + unitOf(device.kind) * RACK_UNIT }),
+  )
+
+  return {
+    kind: 'rack',
+    devices,
+    ports: devices
+      .flatMap((device) => device.ports)
+      .filter(({ port }) => (port.connector === 'rj45') === (side === 'front')),
+  }
+}
+
+export const layoutRoom = (
+  visible: readonly VisibleDevice[],
+  mirrored: boolean,
+  side: RackSide = 'front',
+): RoomLayout => {
+  if (visible.some((device) => rackKinds.has(device.kind))) {
+    return layoutRack(visible, side)
+  }
+
   let roomX = 70
 
   const devices = visible.map((device) => {
-    // Not made for a rack: it stands on the bottom, on its own feet.
-    if (device.kind === 'router') {
-      return place(device, rackShape, {
-        x: RACK.left + 13,
-        y: RACK.top + (RACK.units - 1) * RACK_UNIT,
-      })
-    }
-
-    if (rackKinds.has(device.kind)) {
-      const placed = place(device, rackShape, { x: RACK.left + 13, y: rackY })
-      // One unit stays free below every device, as room for the cables.
-      rackY += 2 * RACK_UNIT
-      return placed
-    }
-
-    const [shape, y] = device.kind === 'workstation' ? [deskShape, 160] : [socketShape, 290]
-    const x = mirrored ? SCENE.width - roomX - shape.width : roomX
-    roomX += shape.width + ROOM_GAP
-    return place(device, shape, { x, y })
+    const { width } = shapes[device.kind]
+    const x = mirrored ? SCENE.width - roomX - width : roomX
+    roomX += width + ROOM_GAP
+    return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 })
   })
 
-  return {
-    kind: visible.some((device) => rackKinds.has(device.kind)) ? 'rack' : 'office',
-    devices,
-    ports: devices.flatMap((device) => device.ports),
-  }
+  return { kind: 'office', devices, ports: devices.flatMap((device) => device.ports) }
 }
 
 export const isSamePort = (a: PortRef | null, b: PortRef | null): boolean =>
   a?.deviceId === b?.deviceId && a?.portId === b?.portId
 
 export const findPortNear = (layout: RoomLayout, point: Point): PlacedPort | null =>
-  layout.ports.find((port) => Math.hypot(port.x - point.x, port.y - point.y) <= SNAP_DISTANCE) ??
-  null
+  layout.ports.find(
+    ({ port, x, y }) =>
+      port.connector !== 'captive' && Math.hypot(x - point.x, y - point.y) <= SNAP_DISTANCE,
+  ) ?? null

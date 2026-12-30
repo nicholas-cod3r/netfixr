@@ -1,0 +1,7 @@
+{
+  "rooms": {
+    "secretariat": "Secretariat",
+    "open-office": "Open-plan office",
+    "server-room": "Server room"
+  }
+}

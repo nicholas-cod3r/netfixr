@@ -29,9 +29,7 @@ test.beforeEach(async ({ page }, { project }) => {
   await page.goto((project.metadata as { path: string }).path)
 })
 
-test('the player finds the unplugged cable and fixes the connection', async ({ page }, {
-  project,
-}) => {
+test('the player finds two loose cables and solves two tickets', async ({ page }, { project }) => {
   const apiCalls: string[] = []
 
   page.on('request', (request) => {
@@ -40,6 +38,7 @@ test('the player finds the unplugged cable and fixes the connection', async ({ p
     }
   })
 
+  await page.getByRole('button', { name: /^No internet/ }).click()
   await ping(page, '8.8.8.8')
   await expect(page.getByRole('log')).toContainText('transmit failed')
   await page.keyboard.press('Escape')
@@ -48,12 +47,16 @@ test('the player finds the unplugged cable and fixes the connection', async ({ p
   await expect(page.getByRole('status')).toContainText('still there')
 
   await page.getByRole('button', { name: 'Server room' }).click()
+  // The open ticket must not cover the button.
+  await page.getByRole('button', { name: 'Rear of the rack' }).click()
+  await expect(page.getByRole('button', { name: /UPS plug: Outlet 4 of IT-014/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Front of the rack' }).click()
   const loose = page.getByRole('button', { name: /end 2: loose/ })
   // The drag goes on over a button that covers the room, and the plug stays where it is dropped.
   await drag(page, loose, page.getByRole('button', { name: 'Secretariat' }))
-  const foot = page.locator('.rack-frame').last()
-  await drag(page, loose, foot)
-  const [dropped, aim] = [await centre(loose), await centre(foot)]
+  const gauge = page.locator('.gauge')
+  await drag(page, loose, gauge)
+  const [dropped, aim] = [await centre(loose), await centre(gauge)]
   expect(Math.hypot(dropped.x - aim.x, dropped.y - aim.y)).toBeLessThan(10)
   await drag(page, loose, page.getByRole('button', { name: 'Port 3 of IT-012, link light off' }))
 
@@ -72,12 +75,35 @@ test('the player finds the unplugged cable and fixes the connection', async ({ p
   await page.getByRole('button', { name: 'Close ticket' }).click()
   await expect(page.getByRole('status')).toContainText('Fixed!')
 
+  await page.getByRole('button', { name: 'Back to the tickets' }).click()
+  await expect(page.getByRole('button', { name: /^No internet/ })).toContainText('Solved')
+
+  await page.getByRole('button', { name: /does not start/ }).click()
+  // The ticket covers the computer until it is put away.
+  await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await page.getByRole('button', { name: /^Power button/ }).click()
+  await expect(page.getByRole('status')).toContainText('nothing happens')
+
+  await drag(
+    page,
+    page.getByRole('button', { name: /wall plug: loose/ }),
+    page.getByRole('button', { name: 'Outlet 1 of E1', exact: true }),
+  )
+
+  await expect(page.getByRole('button', { name: /wall plug: Outlet 1/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Power button/ }).click()
+  await expect(page.getByRole('button', { name: /^Power button/ })).toHaveAccessibleName(/light on/)
+  await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await page.getByRole('button', { name: 'Close ticket' }).click()
+  await expect(page.getByRole('status')).toContainText('Fixed!')
+
   // Proves that the two projects really exercise two different places.
   expect(apiCalls.length > 0).toBe(project.name === 'engine-on-server')
 })
 
 test('the game can be switched to Hungarian', async ({ page }) => {
   await page.getByRole('combobox').selectOption('hu')
+  await page.getByRole('button', { name: /^Nincs internet a titkárságon/ }).click()
   await expect(page.getByRole('heading', { name: 'Nincs internet a titkárságon' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hibajegy lezárása' })).toBeVisible()
 })

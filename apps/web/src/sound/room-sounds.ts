@@ -1,0 +1,107 @@
+import type { Command, VisibleState } from '@netfixr/engine'
+import { playPlug } from './plug-sounds.ts'
+import { playRelay, playRocker } from './switch-sounds.ts'
+
+/** Longer than in reality, so that the relay is heard apart from the plug coming out. */
+export const TO_BATTERY_TIME = 500
+/** A UPS trusts the mains only after a while: when it is back, and also when the UPS is turned on. */
+export const TO_MAINS_TIME = 3000
+
+export interface RoomSounds {
+  /** To be called with every command that was accepted, and with what was seen before and after. */
+  readonly play: (command: Command, before: VisibleState, after: VisibleState) => void
+  /** Silences everything that is still to come. */
+  readonly stop: () => void
+}
+
+export const createRoomSounds = (): RoomSounds => {
+  /** UPSs which are about to change over to the battery or to the mains, by device. */
+  const toBattery = new Map<string, number>()
+  const toMains = new Map<string, number>()
+
+  const cancel = (timers: Map<string, number>, id: string): void => {
+    window.clearTimeout(timers.get(id))
+    timers.delete(id)
+  }
+
+  const stop = (): void => {
+    for (const timers of [toBattery, toMains]) {
+      for (const id of timers.keys()) {
+        cancel(timers, id)
+      }
+    }
+  }
+
+  const playRelays = (before: VisibleState, after: VisibleState): void => {
+    for (const { id, kind, powerLight } of after.devices) {
+      const earlier = before.devices.find((device) => device.id === id)?.powerLight
+
+      if (kind !== 'ups' || earlier === powerLight) {
+        continue
+      }
+
+      // While it still waits for the mains to settle, its relay has not left the battery.
+      const waited = toMains.has(id)
+      cancel(toMains, id)
+
+      const later = (timers: Map<string, number>, source: 'battery' | 'on', delay: number): void =>
+        void timers.set(
+          id,
+          window.setTimeout(() => {
+            timers.delete(id)
+            playRelay(source)
+          }, delay),
+        )
+
+      if (earlier === 'off' || powerLight === 'off') {
+        // Its own button is answered at once.
+        cancel(toBattery, id)
+        playRelay('battery')
+
+        // It starts from the battery, as a test of that, and goes over to the mains only then.
+        if (powerLight === 'on') {
+          later(toMains, 'on', TO_MAINS_TIME)
+        }
+      } else if (earlier === 'on' && powerLight === 'battery' && !waited) {
+        later(toBattery, 'battery', TO_BATTERY_TIME)
+      } else if (earlier === 'battery' && powerLight === 'on') {
+        later(toMains, 'on', TO_MAINS_TIME)
+      }
+    }
+  }
+
+  return {
+    play: (command, before, after) => {
+      switch (command.type) {
+        case 'move':
+          // What happens in the other room is not heard here.
+          stop()
+          return
+        case 'plugCable':
+
+        case 'unplugCable': {
+          // The command was accepted, so the cable is in the room.
+          const { kind } = after.cables.find((cable) => cable.id === command.cableId)!
+          void playPlug(kind, command.type === 'plugCable' ? 'in' : 'out')
+          break
+        }
+
+        case 'pressPower': {
+          const rocker = after.devices.find((device) => device.id === command.deviceId)?.rocker
+
+          if (rocker) {
+            playRocker(rocker)
+          }
+
+          break
+        }
+
+        case 'runTerminal':
+          return
+      }
+
+      playRelays(before, after)
+    },
+    stop,
+  }
+}

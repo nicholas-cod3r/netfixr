@@ -1,6 +1,7 @@
 import { parseIp } from './address.ts'
 import type { Device, GameState, PortRef } from './model.ts'
-import { findDevice, findPeer, findSegment } from './topology.ts'
+import { findLink, findSegment } from './segment.ts'
+import { findDevice } from './topology.ts'
 
 /** Link light of a port: dark, or blinking according to the traffic on the line. */
 export type LinkLight = 'off' | 'idle' | 'light' | 'busy'
@@ -24,7 +25,7 @@ const findGateway = (state: GameState, device: Device): Device | undefined => {
 export const findLinkLight = (state: GameState, port: PortRef): LinkLight => {
   const owner = findDevice(state, port.deviceId)
 
-  if (!owner || findPeer(state, port) === null) {
+  if (!owner || findLink(state, port) === null) {
     return 'off'
   }
 

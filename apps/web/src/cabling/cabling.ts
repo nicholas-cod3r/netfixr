@@ -1,5 +1,5 @@
 import type { Command, EndIndex, PortRef, VisibleCable } from '@netfixr/engine'
-import { FLOOR_Y, isSamePort, type Point, type RoomLayout } from '../office/layout.ts'
+import { FLOOR_Y, isSamePort, SCENE, type Point, type RoomLayout } from '../office/layout.ts'
 
 export interface PlugRef {
   readonly cableId: string
@@ -36,6 +36,16 @@ export type PlugSpots = readonly [Point, Point]
 /** Where a plug comes to rest that is next to a port, but not in it. */
 export const hangBelow = (port: Point): Point => ({ x: port.x + 18, y: port.y + 74 })
 
+/** Patch cables are stiff and short, a power cable reaches the floor. */
+const restBeside = (cable: VisibleCable, other: Point): Point =>
+  cable.kind === 'patch'
+    ? hangBelow(other)
+    : { x: Math.min(other.x + 110, SCENE.width - 60), y: FLOOR_Y + 50 }
+
+/** Which one of its kind a cable is, so that it can be told from the others by colour or number. */
+export const numberOf = (cable: VisibleCable, cables: readonly VisibleCable[]): number =>
+  cables.filter((item) => item.kind === cable.kind).indexOf(cable)
+
 /**
  * Where both plugs of a cable are drawn. A loose end stays where the player left it. One that was never
  * touched hangs below the other end or lies on the floor.
@@ -54,8 +64,8 @@ export const placePlugs = (
   const [a, b] = [at(0) ?? spots?.[0], at(1) ?? spots?.[1]]
   const onFloor: Point = { x: 80 + index * 60, y: FLOOR_Y + 50 }
   return [
-    a ?? (b ? hangBelow(b) : onFloor),
-    b ?? (a ? hangBelow(a) : { x: onFloor.x + 40, y: onFloor.y }),
+    a ?? (b ? restBeside(cable, b) : onFloor),
+    b ?? (a ? restBeside(cable, a) : { x: onFloor.x + 40, y: onFloor.y }),
   ]
 }
 

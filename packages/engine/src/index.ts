@@ -6,6 +6,7 @@ export {
   createInitialState,
   type Cable,
   type CableEnd,
+  type Connector,
   type Device,
   type DeviceKind,
   type GameState,
@@ -25,6 +26,7 @@ export {
   type VisibleState,
 } from './observe.ts'
 
+export { connectorFor, connectorOf, type PowerLight } from './power.ts'
 export { fail, ok, type Result } from './result.ts'
 
 export {

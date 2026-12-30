@@ -1,10 +1,5 @@
 {
   "title": "Nincs internet a titkárságon",
   "description": "„Jó reggelt! Reggel óta nincs internet a gépemen (PC-02). A nagy irodában a kolléga rendesen tud dolgozni. Rá tudna nézni valaki?”",
-  "briefing": "A router címe 192.168.1.1. Az internetkapcsolatot a 8.8.8.8 cím pingelésével ellenőrizheted. Akkor zárd le a jegyet, ha meggyőződtél róla, hogy minden működik.",
-  "rooms": {
-    "secretariat": "Titkárság",
-    "open-office": "Nagy iroda",
-    "server-room": "Szerverszoba"
-  }
+  "briefing": "A router címe 192.168.1.1. Az internetkapcsolatot a 8.8.8.8 cím pingelésével ellenőrizheted. Akkor zárd le a jegyet, ha meggyőződtél róla, hogy minden működik."
 }

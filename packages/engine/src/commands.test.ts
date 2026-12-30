@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { apply, type Command } from './commands.ts'
 import { createInitialState, type GameState } from './model.ts'
-import { at, office } from './test-support/scenario.ts'
+import { at, office, poweredOffice, withDevice } from './test-support/scenario.ts'
 
 const start = createInitialState(office)
 
@@ -51,6 +51,14 @@ describe('plugCable', () => {
     expect(cableEnds(inRack, 'c-spare')).toEqual([null, null])
   })
 
+  it('refuses a plug that does not fit', () => {
+    const [state, rack] = [createInitialState(poweredOffice), 'rack']
+    const loose = run(state, { type: 'unplugCable', cableId: 'p-pc', end: 1 })
+    expect(apply(loose, plug('p-pc', 1, 'outlet-a', '2'))).toEqual(refused('wrongConnector'))
+    const powered = run(state, { type: 'move', roomId: rack })
+    expect(apply(powered, plug('c-spare', 0, 'ups', '1'))).toEqual(refused('wrongConnector'))
+  })
+
   it('refuses an occupied port', () =>
     expect(apply(inRack, plug('c-spare', 0, 'switch', '1'))).toEqual(refused('portOccupied')))
 
@@ -81,10 +89,46 @@ describe('unplugCable', () => {
       refused('endNotPlugged'),
     ))
 
+  it('refuses the end that is part of a device', () => {
+    const rack = run(createInitialState(poweredOffice), { type: 'move', roomId: 'rack' })
+    const pull: Command = { type: 'unplugCable', cableId: 'j-strip', end: 1 }
+    expect(apply(rack, pull)).toEqual(refused('captiveEnd'))
+  })
+
   it('refuses a cable in another room', () =>
     expect(apply(start, { type: 'unplugCable', cableId: 'c-panel', end: 0 })).toEqual(
       refused('notHere'),
     ))
+})
+
+describe('pressPower', () => {
+  const press = (deviceId: string): Command => ({ type: 'pressPower', deviceId })
+  const powered = createInitialState(poweredOffice)
+  const isOn = (state: GameState) => state.devices.find((device) => device.id === 'pc-a')?.on
+
+  it('turns a computer off and on again', () => {
+    const off = run(powered, press('pc-a'))
+    expect([isOn(powered), isOn(off), isOn(run(off, press('pc-a')))]).toEqual([true, false, true])
+  })
+
+  it('does nothing without electricity', () => {
+    const unplugged = run(powered, { type: 'unplugCable', cableId: 'p-pc', end: 0 })
+    expect(apply(unplugged, press('pc-a'))).toEqual(refused('nothingHappens'))
+  })
+
+  it('turns a power strip off and on, even without electricity', () => {
+    const rack = run(powered, { type: 'move', roomId: 'rack' })
+    const isStripOn = (state: GameState) => state.devices.find(({ id }) => id === 'strip')?.on
+    const off = run(rack, press('strip'))
+    const unplugged = run(off, { type: 'unplugCable', cableId: 'j-strip', end: 0 })
+    expect([isStripOn(off), isStripOn(run(unplugged, press('strip')))]).toEqual([false, true])
+  })
+
+  it('refuses a device without a power button', () =>
+    expect(apply(powered, press('socket'))).toEqual(refused('noPowerButton')))
+
+  it('refuses a device in another room', () =>
+    expect(apply(powered, press('ups'))).toEqual(refused('notHere')))
 })
 
 describe('runTerminal', () => {
@@ -110,6 +154,11 @@ describe('runTerminal', () => {
 
   it('refuses a device without a terminal', () =>
     expect(apply(start, type('socket', 'help'))).toEqual(refused('noTerminal')))
+
+  it('refuses a computer that is off', () => {
+    const off = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
+    expect(apply(off, type('pc-a', 'help'))).toEqual(refused('poweredOff'))
+  })
 
   it('refuses blank input', () =>
     expect(apply(start, type('pc-a', '  '))).toEqual(refused('emptyInput')))

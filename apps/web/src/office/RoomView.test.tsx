@@ -1,4 +1,4 @@
-import type { LinkLight, VisibleDevice, VisibleState } from '@netfixr/engine'
+import type { Connector, LinkLight, VisibleDevice, VisibleState } from '@netfixr/engine'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -19,7 +19,27 @@ const device = (
   id,
   kind,
   label: id.toUpperCase(),
-  ports: ports.map((label) => ({ id: label, label, led, occupied: false })),
+  powerLight: 'on',
+  powerButton: false,
+  rocker: null,
+  ports: ports.map((label) => ({ id: label, label, connector: 'rj45', led, occupied: false })),
+})
+
+const powered = (
+  id: string,
+  kind: VisibleDevice['kind'],
+  change: Partial<VisibleDevice>,
+  ...connectors: Connector[]
+): VisibleDevice => ({
+  ...device(id, kind, [], null),
+  ports: connectors.map((connector, index) => ({
+    id: String(index + 1),
+    label: String(index + 1),
+    connector,
+    led: null,
+    occupied: false,
+  })),
+  ...change,
 })
 
 const rack: VisibleState = {
@@ -31,8 +51,8 @@ const rack: VisibleState = {
     device('rt', 'router', [], null),
   ],
   cables: [
-    { id: 'c1', ends: [port('panel', '1'), null] },
-    { id: 'c2', ends: [port('sw', '1'), port('sw', '2')] },
+    { id: 'c1', kind: 'patch', ends: [port('panel', '1'), null] },
+    { id: 'c2', kind: 'patch', ends: [port('sw', '1'), port('sw', '2')] },
   ],
 }
 
@@ -62,8 +82,11 @@ const setup = (view: VisibleState) => {
   }
 }
 
-const plug = (cable: string, end: number) =>
-  screen.getByRole('button', { name: new RegExp(`^Cable ${cable}, end ${end}`) })
+/** The first two network cables of a room are blue and yellow. */
+const plug = (cable: 'c1' | 'c2', end: number) =>
+  screen.getByRole('button', {
+    name: new RegExp(`^${cable === 'c1' ? 'Blue' : 'Yellow'} cable, end ${end}`),
+  })
 
 const portButton = (name: string) =>
   screen.getByRole('button', { name: new RegExp(`^Port ${name}`) })
@@ -76,12 +99,14 @@ const portAt = (deviceId: string, portId: string): Point =>
 const looseEnd = placePlugs(rack.cables[0]!, 0, layout)[1]
 const nowhere = { x: 40, y: 40 }
 const at = ({ x, y }: Point) => `translate(${x} ${y})`
-const placeOf = (cable: string, end: number) => plug(cable, end).getAttribute('transform')
+const placeOf = (cable: 'c1' | 'c2', end: number) => plug(cable, end).getAttribute('transform')
 
 const withFirstCable = (...ends: VisibleState['cables'][number]['ends']): VisibleState => ({
   ...rack,
-  cables: [{ id: 'c1', ends }, rack.cables[1]!],
+  cables: [{ id: 'c1', kind: 'patch', ends }, rack.cables[1]!],
 })
+
+const pullOut = { type: 'unplugCable', cableId: 'c1', end: 0 }
 
 const plugIn = (portId: string) => ({
   type: 'plugCable',
@@ -133,7 +158,12 @@ describe('a loose plug', () => {
     pointer('pointerDown', plug('c2', 2), portAt('sw', '2'))
     pointer('pointerUp', svg, portAt('sw', '2'))
     fireEvent.click(screen.getByRole('button', { name: 'Pull out' }))
-    rerender({ ...rack, cables: [rack.cables[0]!, { id: 'c2', ends: [port('sw', '1'), null] }] })
+
+    rerender({
+      ...rack,
+      cables: [rack.cables[0]!, { id: 'c2', kind: 'patch', ends: [port('sw', '1'), null] }],
+    })
+
     expect(placeOf('c2', 2)).toBe(at(hangBelow(portAt('sw', '2'))))
   })
 })
@@ -145,10 +175,31 @@ describe('dragging a plug', () => {
     expect(onCommands.mock.calls).toEqual([[[plugIn('3')]]])
   })
 
-  it('pulls out a plug that is dropped away from ports', () => {
+  it('pulls out a plug as soon as it leaves its port, and only once', () => {
     const { svg, onCommands } = setup(rack)
+    pointer('pointerDown', plug('c1', 1), portAt('panel', '1'))
+    expect(onCommands).not.toHaveBeenCalled()
+    pointer('pointerMove', svg, { x: 300, y: 300 })
+    expect(onCommands.mock.calls).toEqual([[[pullOut]]])
+    pointer('pointerMove', svg, nowhere)
+    pointer('pointerUp', svg, nowhere)
+    expect(onCommands).toHaveBeenCalledTimes(1)
+  })
+
+  it('plugs it in again when it returns to its port', () => {
+    const { svg, onCommands } = setup(rack)
+    pointer('pointerDown', plug('c1', 1), portAt('panel', '1'))
+    pointer('pointerMove', svg, nowhere)
+    pointer('pointerUp', svg, portAt('panel', '1'))
+    const back = { type: 'plugCable', cableId: 'c1', end: 0, port: port('panel', '1') }
+    expect(onCommands.mock.calls).toEqual([[[pullOut]], [[back]]])
+  })
+
+  it('returns to its port if it could not be pulled out', async () => {
+    const { svg } = setup(rack)
     drag(svg, plug('c1', 1), portAt('panel', '1'), nowhere)
-    expect(onCommands.mock.calls).toEqual([[[{ type: 'unplugCable', cableId: 'c1', end: 0 }]]])
+    await act(async () => undefined)
+    expect(placeOf('c1', 1)).toBe(at(portAt('panel', '1')))
   })
 
   it('does nothing when a loose end stays loose', () => {
@@ -177,12 +228,22 @@ describe('dragging a plug', () => {
     expect(contacts()).toBe(8)
   })
 
-  it('is abandoned when the system takes the pointer away', () => {
-    const { svg, onCommands } = setup(rack)
+  it('leaves the plug where it is when the system takes the pointer away', async () => {
+    const { svg, rerender, onCommands } = setup(rack)
     pointer('pointerDown', plug('c1', 1), portAt('panel', '1'))
     pointer('pointerMove', svg, nowhere)
     fireEvent.pointerCancel(svg)
     pointer('pointerUp', svg, nowhere)
+    expect(onCommands).toHaveBeenCalledTimes(1)
+    await act(async () => rerender(withFirstCable(null, null)))
+    expect(placeOf('c1', 1)).toBe(at(nowhere))
+  })
+
+  it('does not begin when the pointer is taken away at once', () => {
+    const { svg, onCommands } = setup(rack)
+    pointer('pointerDown', plug('c1', 1), portAt('panel', '1'))
+    fireEvent.pointerCancel(svg)
+    pointer('pointerMove', svg, nowhere)
     expect(onCommands).not.toHaveBeenCalled()
   })
 
@@ -195,8 +256,8 @@ describe('dragging a plug', () => {
   it('does nothing if the cable has disappeared meanwhile', () => {
     const { svg, onCommands, rerender } = setup(rack)
     pointer('pointerDown', plug('c1', 1), portAt('panel', '1'))
-    pointer('pointerMove', svg, nowhere)
     rerender({ ...rack, cables: [] })
+    pointer('pointerMove', svg, nowhere)
     pointer('pointerUp', svg, nowhere)
     expect(onCommands).not.toHaveBeenCalled()
   })
@@ -237,7 +298,7 @@ describe('selecting a plug', () => {
     const { svg } = setup(rack)
     click(svg, plug('c1', 2), looseEnd)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByText('Selected: c1')).toBeNull()
+    expect(screen.queryByText('Selected: blue cable')).toBeNull()
   })
 
   it('offers to pull out only a plugged end', () => {
@@ -325,5 +386,168 @@ describe('devices', () => {
     // Three switch ports; the port of the patch panel has none.
     expect(svg.querySelectorAll('.led.light')).toHaveLength(3)
     expect(svg.querySelectorAll('.led')).toHaveLength(3)
+  })
+})
+
+const wired: VisibleState = {
+  rooms: [],
+  currentRoomId: 'office',
+  devices: [
+    powered('pc', 'workstation', { powerButton: true, powerLight: 'off' }, 'rj45', 'inlet'),
+    powered('e1', 'powerOutlet', { powerLight: null }, 'schuko', 'schuko'),
+  ],
+  cables: [{ id: 'p', kind: 'power', ends: [null, port('pc', '2')] }],
+}
+
+const wiredRack: VisibleState = {
+  rooms: [],
+  currentRoomId: 'rack',
+  devices: [
+    ...rack.devices,
+    powered('ups', 'ups', { powerButton: true }, 'inlet', 'c13'),
+    powered('e3', 'powerOutlet', { powerLight: null }, 'schuko'),
+    powered('ps', 'powerStrip', { rocker: 'on' }, 'captive', 'schuko'),
+  ],
+  cables: [
+    ...rack.cables,
+    { id: 'p', kind: 'power', ends: [port('e3', '1'), port('ups', '1')] },
+    { id: 'j', kind: 'cord', ends: [port('ups', '2'), port('ps', '1')] },
+  ],
+}
+
+const names = (pattern: RegExp) =>
+  screen.queryAllByRole('button', { name: pattern }).map((item) => item.getAttribute('aria-label'))
+
+describe('power', () => {
+  it('presses a power button by click or keyboard', () => {
+    const { onCommands } = setup(wired)
+    const button = screen.getByRole('button', { name: 'Power button of PC, light off' })
+    fireEvent.click(button)
+    fireEvent.keyDown(button, { key: ' ' })
+    const press = [{ type: 'pressPower', deviceId: 'pc' }]
+    expect(onCommands.mock.calls).toEqual([[press], [press]])
+  })
+
+  it('shows a dark screen on a computer that is off', () => {
+    const { svg, rerender } = setup(wired)
+    const dark = () => svg.querySelectorAll('.glass.dark').length
+    expect(dark()).toBe(1)
+    const [pc, ...others] = wired.devices
+    rerender({ ...wired, devices: [{ ...pc!, powerLight: 'on' }, ...others] })
+    expect(dark()).toBe(0)
+  })
+
+  it('shows both plugs whole while they are loose', () => {
+    const { svg, rerender } = setup(wired)
+
+    const pins = () => svg.querySelectorAll('.power-plug-pins').length
+    const devicePlug = () => screen.getByRole('button', { name: /device plug/ })
+    const isSeenFromBehind = () => devicePlug().querySelector('.power-plug-grip') !== null
+    expect([pins(), isSeenFromBehind()]).toEqual([1, true])
+    rerender({ ...wired, cables: [{ id: 'p', kind: 'power', ends: [port('e1', '1'), null] }] })
+    expect([pins(), isSeenFromBehind()]).toEqual([0, false])
+  })
+
+  it('offers only the ports that the selected plug fits into', () => {
+    const { svg, onCommands } = setup(wired)
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Power cable 1, wall plug: loose' }), {
+      key: 'Enter',
+    })
+
+    expect(svg.querySelectorAll('.port.target')).toHaveLength(2)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Outlet 2 of E1' }), { key: 'Enter' })
+
+    expect(onCommands.mock.calls).toEqual([
+      [[{ type: 'plugCable', cableId: 'p', end: 0, port: port('e1', '2') }]],
+    ])
+  })
+})
+
+describe('the rear of the rack', () => {
+  const turn = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('is reached by turning the rack, and has the power cables', () => {
+    setup(wiredRack)
+    expect(names(/cable/)).toHaveLength(4)
+    expect(names(/Power cable|Power strip cable|inlet|Outlet/)).toEqual([])
+    turn('Rear of the rack')
+
+    expect(names(/cable|inlet|Outlet/)).toEqual([
+      'Power inlet of UPS',
+      'Outlet 2 of UPS',
+      'Outlet 1 of E3',
+      'Outlet 2 of PS',
+      'Power cable 1, wall plug: Outlet 1 of E3',
+      'Power cable 1, device plug: Power inlet of UPS',
+      'Power strip cable 1, UPS plug: Outlet 2 of UPS',
+    ])
+
+    turn('Front of the rack')
+    expect(names(/cable/)).toHaveLength(4)
+  })
+
+  it('has no power buttons', () => {
+    setup(wiredRack)
+    expect(names(/^Power button/)).toEqual(['Power button of UPS, light on'])
+    turn('Rear of the rack')
+    expect(names(/^Power button/)).toEqual([])
+  })
+
+  it('shows the UPS plug whole while it is loose', () => {
+    const { svg, rerender } = setup(wiredRack)
+    turn('Rear of the rack')
+    expect(svg.querySelectorAll('.power-plug-pins')).toHaveLength(0)
+    const loose = { id: 'j', kind: 'cord' as const, ends: [null, port('ps', '1')] as const }
+    rerender({ ...wiredRack, cables: [...wiredRack.cables.slice(0, -1), loose] })
+    expect(svg.querySelectorAll('.power-plug-pins')).toHaveLength(1)
+  })
+
+  it('has a power strip with a built-in cable and a red switch', () => {
+    const { svg, rerender, onCommands } = setup(wiredRack)
+    turn('Rear of the rack')
+    expect(screen.getByRole('img', { name: 'Built-in cable of PS' })).toBeTruthy()
+    const rocker = () => screen.getByRole('switch', { name: /^Switch of PS/ })
+    const look = () => [rocker().getAttribute('aria-checked'), svg.querySelectorAll('.lit').length]
+
+    const isPressed = () =>
+      [...svg.querySelectorAll('.rocker-half')].map((half) => half.classList.contains('pressed'))
+
+    expect(look()).toEqual(['true', 1])
+    expect(isPressed()).toEqual([true, false])
+    fireEvent.click(rocker())
+    expect(onCommands.mock.calls).toEqual([[[{ type: 'pressPower', deviceId: 'ps' }]]])
+
+    const withStrip = (change: Partial<VisibleDevice>): VisibleState => ({
+      ...wiredRack,
+      devices: wiredRack.devices.map((item) => (item.id === 'ps' ? { ...item, ...change } : item)),
+    })
+
+    // Turned on, but without electricity.
+    rerender(withStrip({ powerLight: 'off' }))
+    expect(look()).toEqual(['true', 0])
+    rerender(withStrip({ powerLight: 'off', rocker: 'off' }))
+    expect(look()).toEqual(['false', 0])
+    expect(isPressed()).toEqual([false, true])
+  })
+
+  it('drops the selection when the rack is turned', () => {
+    setup(wiredRack)
+    fireEvent.keyDown(plug('c1', 2), { key: 'Enter' })
+    turn('Rear of the rack')
+    expect(screen.queryByText(/^Selected/)).toBeNull()
+  })
+
+  it('does not exist without a rack', () => {
+    setup(office)
+    expect(screen.queryByRole('button', { name: /of the rack/ })).toBeNull()
+  })
+
+  it('shows an empty charge gauge on a UPS that is off', () => {
+    const bars = (view: VisibleState) => setup(view).svg.querySelectorAll('.gauge-bar').length
+    expect(bars(wiredRack)).toBe(4)
+    cleanup()
+    const devices = wiredRack.devices.map((item) => ({ ...item, powerLight: 'off' as const }))
+    expect(bars({ ...wiredRack, devices })).toBe(0)
   })
 })

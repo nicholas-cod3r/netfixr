@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createInitialState, type Device, type Scenario } from './model.ts'
+import { createInitialState, type Scenario } from './model.ts'
 import { at, office, patch, withCables } from './test-support/scenario.ts'
-import { findCableAt, findDevice, findPeer, findSegment, samePort } from './topology.ts'
-
-const segmentOf = (scenario: Scenario, deviceId: string): string[] => {
-  const state = createInitialState(scenario)
-  return findSegment(state, findDevice(state, deviceId) as Device)
-    .map((device) => device.id)
-    .sort()
-}
+import { findCableAt, findPeer, samePort } from './topology.ts'
 
 describe('samePort', () => {
   it('needs the same device and the same port', () => {
@@ -53,33 +46,5 @@ describe('findPeer', () => {
     expect(
       peer(withCables(office, patch('c-panel', 'rack', null, at('switch', '1'))), 'pc-a', 'lan'),
     ).toBeNull()
-  })
-})
-
-describe('findSegment', () => {
-  it('contains everything behind the switch, but not the device itself', () => {
-    expect(segmentOf(office, 'pc-a')).toEqual(['pc-b', 'router', 'switch'])
-  })
-
-  it('is empty for a disconnected device', () => {
-    expect(segmentOf(withCables(office, patch('c-pc', 'office', null, null)), 'pc-a')).toEqual([])
-  })
-
-  it('does not pass through devices other than switches', () => {
-    const lan2 = { id: 'lan2', label: 'LAN2' }
-
-    const chained: Scenario = {
-      ...withCables(office, patch('c-pc-b', 'rack', at('pc-b', 'lan'), at('router', 'lan2'))),
-      devices: office.devices.map((device) =>
-        device.id === 'router' ? { ...device, ports: [...device.ports, lan2] } : device,
-      ),
-    }
-
-    expect(segmentOf(chained, 'pc-a')).toEqual(['router', 'switch'])
-  })
-
-  it('survives a cable that loops back into the same switch', () => {
-    const looped = withCables(office, patch('c-pc-b', 'rack', at('switch', '3'), at('switch', '4')))
-    expect(segmentOf(looped, 'pc-a')).toEqual(['router', 'switch'])
   })
 })

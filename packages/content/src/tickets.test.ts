@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs'
 import { apply, createInitialState, isSolved, type Command } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import { findTicket, locales, tickets } from './index.ts'
+import { officeSchema } from './schema.ts'
+
+const workingCables = officeSchema.parse(
+  JSON.parse(readFileSync(new URL('../offices/small-office/office.json', import.meta.url), 'utf8')),
+).cables
 
 /** Every ticket is checked here automatically; a new one needs no test of its own. */
 describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
@@ -10,6 +15,11 @@ describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
     const solution = JSON.parse(
       readFileSync(new URL(`../tickets/${id}/solution.json`, import.meta.url), 'utf8'),
     ) as Command[]
+
+    it('has nothing wrong with it but what its data file changes', () => {
+      const healthy = createInitialState({ ...scenario, cables: workingCables })
+      expect(isSolved(healthy, scenario.goals)).toBe(true)
+    })
 
     it('is broken at the start', () =>
       expect(isSolved(createInitialState(scenario), scenario.goals)).toBe(false))

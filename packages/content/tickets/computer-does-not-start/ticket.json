@@ -1,0 +1,25 @@
+{
+  "id": "computer-does-not-start",
+  "version": 1,
+  "level": 1,
+  "startRoomId": "open-office",
+  "cables": [
+    {
+      "id": "power-1",
+      "ends": [
+        null,
+        {
+          "deviceId": "pc-01",
+          "portId": "ac"
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-01",
+      "target": "8.8.8.8"
+    }
+  ]
+}

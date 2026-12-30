@@ -1,0 +1,25 @@
+{
+  "id": "no-internet-secretariat",
+  "version": 2,
+  "level": 1,
+  "startRoomId": "secretariat",
+  "cables": [
+    {
+      "id": "patch-5",
+      "ends": [
+        {
+          "deviceId": "panel-01",
+          "portId": "front-2"
+        },
+        null
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-02",
+      "target": "8.8.8.8"
+    }
+  ]
+}

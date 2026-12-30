@@ -12,7 +12,7 @@ const remote = new URLSearchParams(location.search).get('session') === 'remote'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App
-      ticket={tickets[0]!}
+      tickets={tickets}
       openSession={remote ? openRemoteSession : openLocalSession}
       initialLocale={pickLocale(navigator.languages)}
     />

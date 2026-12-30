@@ -1,11 +1,16 @@
 import type { CableEnd, VisibleCable } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
-import type { RoomLayout } from '../office/layout.ts'
-import { cablePath, isSamePlug, placePlugs, planMove } from './cabling.ts'
+import { FLOOR_Y, SCENE, type RoomLayout } from '../office/layout.ts'
+import { cablePath, isSamePlug, numberOf, placePlugs, planMove } from './cabling.ts'
 
 const p1 = { deviceId: 'switch', portId: '1' }
 const p2 = { deviceId: 'switch', portId: '2' }
-const cable = (a: CableEnd, b: CableEnd): VisibleCable => ({ id: 'c', ends: [a, b] })
+
+const cable = (a: CableEnd, b: CableEnd, kind: VisibleCable['kind'] = 'patch'): VisibleCable => ({
+  id: 'c',
+  kind,
+  ends: [a, b],
+})
 
 const placed = (ref: typeof p1, x: number) => ({
   ref,
@@ -13,7 +18,13 @@ const placed = (ref: typeof p1, x: number) => ({
   y: 100,
   deviceLabel: 'SW',
   deviceKind: 'switch' as const,
-  port: { id: ref.portId, label: ref.portId, led: null, occupied: false },
+  port: {
+    id: ref.portId,
+    label: ref.portId,
+    connector: 'rj45' as const,
+    led: null,
+    occupied: false,
+  },
 })
 
 const layout: RoomLayout = { kind: 'rack', devices: [], ports: [placed(p1, 100), placed(p2, 200)] }
@@ -44,6 +55,13 @@ describe('planMove', () => {
     expect(planMove(cable(null, p1), 0, null)).toEqual([]))
 })
 
+describe('numberOf', () => {
+  it('counts cables of the same kind only', () => {
+    const cables = (['patch', 'power', 'patch'] as const).map((kind) => cable(null, null, kind))
+    expect(cables.map((item) => numberOf(item, cables))).toEqual([0, 0, 1])
+  })
+})
+
 describe('placePlugs', () => {
   it('puts plugs on their ports', () =>
     expect(placePlugs(cable(p1, p2), 0, layout)).toEqual([
@@ -55,6 +73,14 @@ describe('placePlugs', () => {
     const [, loose] = placePlugs(cable(p1, null), 0, layout)
     expect(loose.y).toBeGreaterThan(100)
     expect(placePlugs(cable(null, p1), 0, layout)[0]).toEqual(loose)
+  })
+
+  it('lays the loose end of a power cable on the floor, within reach', () => {
+    const [, loose] = placePlugs(cable(p1, null, 'power'), 0, layout)
+    expect(loose.y).toBeGreaterThan(FLOOR_Y)
+    const farRight = { ...layout, ports: [placed(p1, SCENE.width - 10)] }
+    const [other] = placePlugs(cable(null, p1, 'power'), 0, farRight)
+    expect(other.x).toBeLessThan(SCENE.width)
   })
 
   it('leaves loose ends where the player put them, but not plugged ones', () => {

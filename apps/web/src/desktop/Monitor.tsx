@@ -6,6 +6,8 @@ interface Props {
   readonly label: string
   /** The point on the page from which the window grows as it opens. */
   readonly origin: Point
+  /** The computer gives no picture. */
+  readonly standby: boolean
   readonly notice: Notice | null
   readonly t: Messages
   readonly onLeave: () => void
@@ -13,7 +15,7 @@ interface Props {
 }
 
 /** The screen of the computer the player is sitting at. The children are the windows on its desktop. */
-export const Monitor = ({ label, origin, notice, t, onLeave, children }: Props) => {
+export const Monitor = ({ label, origin, standby, notice, t, onLeave, children }: Props) => {
   const dialog = useRef<HTMLDialogElement>(null)
   /** Selecting text and letting go outside must not count as a click outside. */
   const pressedOutside = useRef(false)
@@ -45,10 +47,13 @@ export const Monitor = ({ label, origin, notice, t, onLeave, children }: Props) 
       }}
     >
       <div className="monitor-frame">
-        <div className="monitor-screen">{children}</div>
+        <div className={standby ? 'monitor-screen standby' : 'monitor-screen'}>{children}</div>
         <div className="monitor-chin">
           <span>{label}</span>
-          <span className="monitor-power" aria-hidden="true" />
+          <span
+            className={standby ? 'monitor-power standby' : 'monitor-power'}
+            aria-hidden="true"
+          />
         </div>
       </div>
       <div className="monitor-stand" aria-hidden="true" />

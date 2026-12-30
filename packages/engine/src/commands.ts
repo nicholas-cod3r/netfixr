@@ -1,4 +1,5 @@
 import type { Cable, CableEnd, Device, GameState, PortRef } from './model.ts'
+import { connectorFor, connectorOf, hasRocker, isRunning, switchOffUnpowered } from './power.ts'
 import { fail, ok, type Result } from './result.ts'
 import { execute } from './terminal.ts'
 import { findCableAt, findDevice } from './topology.ts'
@@ -15,6 +16,7 @@ export type Command =
       readonly port: PortRef
     }
   | { readonly type: 'unplugCable'; readonly cableId: string; readonly end: EndIndex }
+  | { readonly type: 'pressPower'; readonly deviceId: string }
   | { readonly type: 'runTerminal'; readonly deviceId: string; readonly input: string }
 
 export type CommandError =
@@ -22,7 +24,12 @@ export type CommandError =
   | 'notHere'
   | 'endAlreadyPlugged'
   | 'endNotPlugged'
+  | 'captiveEnd'
+  | 'wrongConnector'
   | 'portOccupied'
+  | 'noPowerButton'
+  | 'nothingHappens'
+  | 'poweredOff'
   | 'noTerminal'
   | 'emptyInput'
 
@@ -38,7 +45,7 @@ const findDeviceHere = (state: GameState, deviceId: string): Device | undefined 
 const findCableHere = (state: GameState, cableId: string): Cable | undefined =>
   state.cables.find(
     (cable) =>
-      cable.id === cableId && cable.kind === 'patch' && cable.roomId === state.currentRoomId,
+      cable.id === cableId && cable.kind !== 'fixed' && cable.roomId === state.currentRoomId,
   )
 
 const withCableEnd = (
@@ -48,10 +55,10 @@ const withCableEnd = (
   value: CableEnd,
 ): GameState => {
   const ends: Cable['ends'] = end === 0 ? [value, cable.ends[1]] : [cable.ends[0], value]
-  return {
+  return switchOffUnpowered({
     ...state,
     cables: state.cables.map((item) => (item === cable ? { ...cable, ends } : item)),
-  }
+  })
 }
 
 export const apply = (state: GameState, command: Command): Result<GameState, CommandError> => {
@@ -79,6 +86,10 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
         return fail('endAlreadyPlugged')
       }
 
+      if (connectorOf(port) !== connectorFor(cable.kind, command.end)) {
+        return fail('wrongConnector')
+      }
+
       if (findCableAt(state, command.port)) {
         return fail('portOccupied')
       }
@@ -98,7 +109,36 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
         return fail('endNotPlugged')
       }
 
+      if (connectorFor(cable.kind, command.end) === 'captive') {
+        return fail('captiveEnd')
+      }
+
       return ok(withCableEnd(state, cable, command.end, null))
+    }
+
+    case 'pressPower': {
+      const device = findDeviceHere(state, command.deviceId)
+
+      if (!device) {
+        return fail('notHere')
+      }
+
+      if (device.on === undefined) {
+        return fail('noPowerButton')
+      }
+
+      const pressed = { ...device, on: !device.on }
+
+      if (pressed.on && !hasRocker(device) && !isRunning(state, pressed)) {
+        return fail('nothingHappens')
+      }
+
+      return ok(
+        switchOffUnpowered({
+          ...state,
+          devices: state.devices.map((item) => (item === device ? pressed : item)),
+        }),
+      )
     }
 
     case 'runTerminal': {
@@ -110,6 +150,10 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
 
       if (device.kind !== 'workstation') {
         return fail('noTerminal')
+      }
+
+      if (!isRunning(state, device)) {
+        return fail('poweredOff')
       }
 
       if (command.input.trim() === '') {

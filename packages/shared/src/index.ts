@@ -22,6 +22,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move'), roomId: id }),
   z.strictObject({ type: z.literal('plugCable'), cableId: id, end: endIndex, port: portRef }),
   z.strictObject({ type: z.literal('unplugCable'), cableId: id, end: endIndex }),
+  z.strictObject({ type: z.literal('pressPower'), deviceId: id }),
   z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
 ]) satisfies z.ZodType<Command>
 
@@ -30,7 +31,12 @@ const commandErrorSchema = z.enum([
   'notHere',
   'endAlreadyPlugged',
   'endNotPlugged',
+  'captiveEnd',
+  'wrongConnector',
   'portOccupied',
+  'noPowerButton',
+  'nothingHappens',
+  'poweredOff',
   'noTerminal',
   'emptyInput',
 ]) satisfies z.ZodType<CommandError>
@@ -56,22 +62,41 @@ export const visibleStateSchema = z.strictObject({
   devices: z.array(
     z.strictObject({
       id,
-      kind: z.enum(['workstation', 'wallSocket', 'patchPanel', 'switch', 'router']),
+      kind: z.enum([
+        'workstation',
+        'wallSocket',
+        'patchPanel',
+        'switch',
+        'router',
+        'powerOutlet',
+        'powerStrip',
+        'ups',
+      ]),
       label: z.string(),
       ports: z.array(
         z.strictObject({
           id,
           label: z.string(),
+          connector: z.enum(['rj45', 'inlet', 'captive', 'schuko', 'c13']),
           led: z.enum(['off', 'idle', 'light', 'busy']).nullable(),
           occupied: z.boolean(),
         }),
       ),
+      powerLight: z.enum(['off', 'on', 'battery']).nullable(),
+      powerButton: z.boolean(),
+      rocker: z.enum(['on', 'off']).nullable(),
       terminal: z
         .array(z.strictObject({ input: z.string(), result: terminalResultSchema }))
         .optional(),
     }),
   ),
-  cables: z.array(z.strictObject({ id, ends: z.tuple([cableEndSchema, cableEndSchema]) })),
+  cables: z.array(
+    z.strictObject({
+      id,
+      kind: z.enum(['patch', 'power', 'cord']),
+      ends: z.tuple([cableEndSchema, cableEndSchema]),
+    }),
+  ),
 }) satisfies z.ZodType<VisibleState>
 
 export const dispatchResultSchema = z.strictObject({

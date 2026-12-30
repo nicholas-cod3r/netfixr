@@ -1,10 +1,28 @@
+import { switchOffUnpowered } from './power.ts'
+
 /** The complete truth about the simulated office. Never hand this to the UI: see `observe`. */
 
-export type DeviceKind = 'workstation' | 'wallSocket' | 'patchPanel' | 'switch' | 'router'
+export type DeviceKind =
+  | 'workstation'
+  | 'wallSocket'
+  | 'patchPanel'
+  | 'switch'
+  | 'router'
+  | 'powerOutlet'
+  | 'powerStrip'
+  | 'ups'
+
+/**
+ * `schuko` and `c13` are outlets that give electricity, an `inlet` takes it. So does a `captive` one,
+ * but its cable is part of the device and cannot be pulled out.
+ */
+export type Connector = 'rj45' | 'inlet' | 'captive' | 'schuko' | 'c13'
 
 export interface Port {
   readonly id: string
   readonly label: string
+  /** RJ45 when left out. */
+  readonly connector?: Connector
   /** Passive devices only: the port on the other side that this one is wired through to. */
   readonly through?: string
   /** Terminated in the wall or behind the panel: the player can neither see nor touch it. */
@@ -26,6 +44,8 @@ export interface Device {
   readonly network?: NetworkConfig
   /** Routers only: the device forwards to a working internet connection. */
   readonly internetUplink?: boolean
+  /** Devices with a power button or switch only: whether it is on. The others run on their own. */
+  readonly on?: boolean
 }
 
 export interface PortRef {
@@ -37,9 +57,13 @@ export type CableEnd = PortRef | null
 
 export interface Cable {
   readonly id: string
-  /** `patch` cables can be moved by the player, `fixed` ones run inside the walls. */
-  readonly kind: 'patch' | 'fixed'
-  /** Patch cables only: where the cable, including a loose end, can be found. */
+  /**
+   * All but the `fixed` ones, which run inside the walls, can be moved by the player. A `power` cable
+   * goes from a Schuko outlet to a device. A `cord` belongs to a power strip and goes into a C13 outlet,
+   * which is what a UPS has.
+   */
+  readonly kind: 'patch' | 'power' | 'cord' | 'fixed'
+  /** Movable cables only: where the cable, including a loose end, can be found. */
   readonly roomId?: string
   readonly ends: readonly [CableEnd, CableEnd]
 }
@@ -91,10 +115,11 @@ export interface Scenario {
   readonly goals: readonly Goal[]
 }
 
-export const createInitialState = (scenario: Scenario): GameState => ({
-  rooms: scenario.rooms,
-  currentRoomId: scenario.startRoomId,
-  devices: scenario.devices,
-  cables: scenario.cables,
-  terminals: {},
-})
+export const createInitialState = (scenario: Scenario): GameState =>
+  switchOffUnpowered({
+    rooms: scenario.rooms,
+    currentRoomId: scenario.startRoomId,
+    devices: scenario.devices,
+    cables: scenario.cables,
+    terminals: {},
+  })

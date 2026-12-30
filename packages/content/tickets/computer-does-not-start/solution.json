@@ -1,0 +1,15 @@
+[
+  {
+    "type": "plugCable",
+    "cableId": "power-1",
+    "end": 0,
+    "port": {
+      "deviceId": "outlet-01",
+      "portId": "outlet-1"
+    }
+  },
+  {
+    "type": "pressPower",
+    "deviceId": "pc-01"
+  }
+]

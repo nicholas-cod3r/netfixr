@@ -1,9 +1,9 @@
 import { classifyAddress, parseIp, sameSubnet } from './address.ts'
 import type { Device, GameState, PingOutcome } from './model.ts'
-import { findPeer, findSegment } from './topology.ts'
+import { findLink, findSegment } from './segment.ts'
 
 const hasLink = (state: GameState, device: Device): boolean =>
-  device.ports.some((port) => findPeer(state, { deviceId: device.id, portId: port.id }) !== null)
+  device.ports.some((port) => findLink(state, { deviceId: device.id, portId: port.id }) !== null)
 
 /**
  * What the sending machine experiences. It deliberately does not say why something failed: finding

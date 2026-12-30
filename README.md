@@ -2,7 +2,7 @@
 
 A browser game that teaches IT troubleshooting. You look after the network of a small office: trace cables, read link lights, use the computers and close tickets.
 
-**Status:** technical prototype with one playable ticket, in English and Hungarian.
+**Status:** early version with two playable tickets, in English and Hungarian.
 
 ## Run it
 
@@ -36,14 +36,14 @@ The last one needs a browser once: `npx playwright install chromium`.
 | Folder | Contents |
 |---|---|
 | `packages/engine` | The simulation. Pure and deterministic, no dependencies |
-| `packages/content` | Tickets as data files, with texts and a model solution |
+| `packages/content` | Offices and tickets as data files, with texts and model solutions |
 | `packages/shared` | Schemas of the data exchanged with the server |
 | `apps/web` | React client |
 | `apps/server` | Fastify server |
 | `docs` | Vision, feasibility study and architecture decisions (in Hungarian) |
 
-To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. The tests check it automatically: it must be broken at the start, solvable by its model solution, and complete in both languages.
+To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. A ticket starts from a working office in `packages/content/offices` and lists only what is different. The tests check it automatically: the fault must come from the ticket and not from the office, its model solution must fix it, and the texts must be complete in both languages.
 
 ## License
 
-Code: [AGPLv3](LICENSE), version 3 only. The plug sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics: a Creative Commons ShareAlike license, exact version to be decided.
+Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics: a Creative Commons ShareAlike license, exact version to be decided.

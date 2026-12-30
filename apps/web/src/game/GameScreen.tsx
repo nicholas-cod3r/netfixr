@@ -1,12 +1,12 @@
 import type { TicketText } from '@netfixr/content'
 import type { GameSession, VisibleState } from '@netfixr/engine'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
 import { Monitor } from '../desktop/Monitor.tsx'
 import type { Messages } from '../i18n/messages.ts'
 import type { Point } from '../office/layout.ts'
 import { RoomView } from '../office/RoomView.tsx'
-import { playClick } from '../sound/click.ts'
+import { createRoomSounds } from '../sound/room-sounds.ts'
 import { Terminal } from '../terminal/Terminal.tsx'
 import { TicketDrawer } from '../tickets/TicketDrawer.tsx'
 import { Hint } from './Hint.tsx'
@@ -17,13 +17,20 @@ interface Props {
   readonly initialView: VisibleState
   readonly text: TicketText
   readonly t: Messages
+  readonly onSolved: () => void
+  /** Back to the list of tickets. */
+  readonly onLeave: () => void
 }
 
-export const GameScreen = ({ session, initialView, text, t }: Props) => {
-  const game = useGame(session, initialView, (command) => {
-    if (command.type === 'plugCable') {
-      void playClick()
-    }
+export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }: Props) => {
+  const [closed, setClosed] = useState(false)
+
+  const [sounds] = useState(createRoomSounds)
+  useEffect(() => sounds.stop, [sounds])
+
+  const game = useGame(session, initialView, sounds.play, () => {
+    setClosed(true)
+    onSolved()
   })
 
   const [usedDeviceId, setUsedDeviceId] = useState<string | null>(null)
@@ -42,9 +49,11 @@ export const GameScreen = ({ session, initialView, text, t }: Props) => {
       <TicketDrawer
         text={text}
         open={ticketOpen}
+        closed={closed}
         t={t}
         onToggle={() => setTicketOpen(!ticketOpen)}
         onCloseTicket={() => void game.closeTicket()}
+        onLeave={onLeave}
       />
       <div className="office">
         <nav aria-label={t.rooms}>
@@ -77,21 +86,26 @@ export const GameScreen = ({ session, initialView, text, t }: Props) => {
           }}
         />
         <Hint open={hintOpen} t={t} onToggle={() => setHintOpen(!hintOpen)} />
-        {used?.terminal && (
+        {used && (
           <Monitor
             label={used.label}
             origin={origin}
+            standby={!used.terminal}
             notice={game.notice}
             t={t}
             onLeave={() => setUsedDeviceId(null)}
           >
-            <Terminal
-              entries={used.terminal}
-              input={drafts[used.id] ?? ''}
-              t={t}
-              onInput={(input) => setDrafts((current) => ({ ...current, [used.id]: input }))}
-              onRun={(input) => void game.run({ type: 'runTerminal', deviceId: used.id, input })}
-            />
+            {used.terminal ? (
+              <Terminal
+                entries={used.terminal}
+                input={drafts[used.id] ?? ''}
+                t={t}
+                onInput={(input) => setDrafts((current) => ({ ...current, [used.id]: input }))}
+                onRun={(input) => void game.run({ type: 'runTerminal', deviceId: used.id, input })}
+              />
+            ) : (
+              <p className="no-signal">{t.noSignal}</p>
+            )}
           </Monitor>
         )}
       </div>

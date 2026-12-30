@@ -46,4 +46,4 @@ To add a ticket, create a folder in `packages/content/tickets` and register it i
 
 ## License
 
-Code: AGPLv3. Graphics: a Creative Commons ShareAlike license, exact version to be decided.
+Code: [AGPLv3](LICENSE), version 3 only. The plug sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics: a Creative Commons ShareAlike license, exact version to be decided.

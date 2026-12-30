@@ -40,7 +40,7 @@ The last one needs a browser once: `npx playwright install chromium`.
 | `packages/shared` | Schemas of the data exchanged with the server |
 | `apps/web` | React client |
 | `apps/server` | Fastify server |
-| `docs` | Feasibility study and architecture decisions (in Hungarian) |
+| `docs` | Vision, feasibility study and architecture decisions (in Hungarian) |
 
 To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. The tests check it automatically: it must be broken at the start, solvable by its model solution, and complete in both languages.
 

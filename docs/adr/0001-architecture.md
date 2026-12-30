@@ -113,7 +113,7 @@ apps/web           React felület, funkciónkénti szeletekben
 apps/server        Node.js szerver: belépés, haladás, ellenőrzés; PostgreSQL
 ```
 
-A requirements.md rétegei így felelnek meg ennek:
+A vision.md rétegei így felelnek meg ennek:
 
 | Kért réteg | Hol van? |
 |---|---|

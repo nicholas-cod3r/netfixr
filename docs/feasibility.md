@@ -1,6 +1,6 @@
 # NetFixr: megvalósíthatósági elemzés
 
-Állapot: 2026-12-29. Alapja a [requirements.md](../requirements.md).
+Állapot: 2026-12-29. Alapja a [vision.md](vision.md).
 
 ## Összefoglaló
 

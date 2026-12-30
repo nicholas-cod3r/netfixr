@@ -10,6 +10,9 @@ import noInternetTicket from '../tickets/no-internet-secretariat/ticket.json' wi
 import noPowerEn from '../tickets/computer-does-not-start/en.json' with { type: 'json' }
 import noPowerHu from '../tickets/computer-does-not-start/hu.json' with { type: 'json' }
 import noPowerTicket from '../tickets/computer-does-not-start/ticket.json' with { type: 'json' }
+import wrongIpEn from '../tickets/wrong-ip-address/en.json' with { type: 'json' }
+import wrongIpHu from '../tickets/wrong-ip-address/hu.json' with { type: 'json' }
+import wrongIpTicket from '../tickets/wrong-ip-address/ticket.json' with { type: 'json' }
 import {
   buildTicket,
   officeTextSchema,
@@ -48,6 +51,7 @@ export const tickets: readonly Ticket[] = [
   load(noInternetTicket, { en: noInternetEn, hu: noInternetHu }),
   load(noPowerTicket, { en: noPowerEn, hu: noPowerHu }),
   load(brokenCableTicket, { en: brokenCableEn, hu: brokenCableHu }),
+  load(wrongIpTicket, { en: wrongIpEn, hu: wrongIpHu }),
 ]
 
 export const findTicket = (scenarioId: string): Ticket | undefined =>

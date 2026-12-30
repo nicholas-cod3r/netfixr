@@ -16,6 +16,20 @@ describe('execute', () => {
       outcome: 'reply',
     }))
 
+  it('shows the network settings', () =>
+    expect(execute(state, pc, 'ipconfig')).toEqual({
+      type: 'ipconfig',
+      network: {
+        ip: '192.168.1.10',
+        mask: '255.255.255.0',
+        gateway: '192.168.1.1',
+        status: 'connected',
+      },
+    }))
+
+  it('explains the usage of ipconfig', () =>
+    expect(execute(state, pc, 'ipconfig /all')).toEqual({ type: 'usage', command: 'ipconfig' }))
+
   it('ignores case and extra spaces', () =>
     expect(execute(state, pc, '  PING   192.168.1.1 ')).toMatchObject({
       type: 'ping',

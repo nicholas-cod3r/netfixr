@@ -1,0 +1,20 @@
+{
+  "original-address": [
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-02",
+      "ip": "192.168.1.22",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1"
+    }
+  ],
+  "another-free-address": [
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-02",
+      "ip": "192.168.1.150",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1"
+    }
+  ]
+}

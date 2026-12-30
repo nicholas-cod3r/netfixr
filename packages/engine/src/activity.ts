@@ -1,22 +1,10 @@
-import { parseIp } from './address.ts'
-import type { Device, GameState, PortRef } from './model.ts'
+import type { GameState, PortRef } from './model.ts'
+import { findGateway } from './network.ts'
 import { findLink, findSegment } from './segment.ts'
 import { findDevice } from './topology.ts'
 
 /** Link light of a port: dark, or blinking according to the traffic on the line. */
 export type LinkLight = 'off' | 'idle' | 'light' | 'busy'
-
-const findGateway = (state: GameState, device: Device): Device | undefined => {
-  const address = device.network?.gateway === undefined ? null : parseIp(device.network.gateway)
-
-  if (address === null) {
-    return undefined
-  }
-
-  return findSegment(state, device).find(
-    ({ network }) => network !== undefined && parseIp(network.ip) === address,
-  )
-}
 
 /**
  * Simplification: every computer that reaches its gateway talks to it all the time, and nobody else

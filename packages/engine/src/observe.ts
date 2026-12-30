@@ -5,9 +5,11 @@ import type {
   Connector,
   DeviceKind,
   GameState,
+  NetworkInfo,
   TerminalEntry,
   ToolKind,
 } from './model.ts'
+import { describeNetwork } from './network.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
 import { findLamps, isTester } from './tester.ts'
 import { findCableAt } from './topology.ts'
@@ -21,6 +23,13 @@ export interface VisiblePort {
   readonly occupied: boolean
 }
 
+export interface VisibleDesktop {
+  readonly terminal: readonly TerminalEntry[]
+  readonly network: NetworkInfo
+  /** Differs after every start: whatever was open before is gone. */
+  readonly starts: number
+}
+
 export interface VisibleDevice {
   readonly id: string
   readonly kind: DeviceKind
@@ -31,8 +40,8 @@ export interface VisibleDevice {
   readonly powerButton: boolean
   /** The position of the rocker switch, or null on devices without one. */
   readonly rocker: 'on' | 'off' | null
-  /** Present only on running devices that have a terminal. */
-  readonly terminal?: readonly TerminalEntry[]
+  /** Present only on running computers: what can be seen by using them. */
+  readonly desktop?: VisibleDesktop
   /** Cable testers only: the lamps of the wires 1 to 8. */
   readonly lamps?: readonly boolean[]
 }
@@ -92,7 +101,13 @@ export const observe = (state: GameState): VisibleState => ({
       powerButton: device.on !== undefined && !hasRocker(device),
       rocker: hasRocker(device) ? (device.on ? 'on' : 'off') : null,
       ...(device.kind === 'workstation' && isRunning(state, device)
-        ? { terminal: state.terminals[device.id] ?? [] }
+        ? {
+            desktop: {
+              terminal: state.terminals[device.id] ?? [],
+              network: describeNetwork(state, device),
+              starts: state.starts[device.id] ?? 0,
+            },
+          }
         : {}),
       ...(isTester(device) ? { lamps: findLamps(state, device) } : {}),
     })),

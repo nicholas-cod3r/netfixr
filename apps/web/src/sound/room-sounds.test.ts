@@ -79,6 +79,9 @@ describe('room sounds', () => {
 
   it.each<Command>([
     { type: 'runTerminal', deviceId: 'pc', input: '' },
+    { type: 'shutDown', deviceId: 'pc' },
+    { type: 'restart', deviceId: 'pc' },
+    { type: 'configureNetwork', deviceId: 'pc', ip: '', mask: '', gateway: '' },
     { type: 'placeTool', toolId: 'tester' },
     { type: 'packTool', toolId: 'tester' },
     { type: 'callTechnician', port: { deviceId: 'wall', portId: '1' }, fault: 'brokenWire' },

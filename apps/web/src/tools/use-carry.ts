@@ -60,8 +60,8 @@ interface Options {
   /** A spare cable was dropped in the room; `spots` are where its plugs lie. */
   readonly onLayDown: (toolId: string, spots: PlugSpots) => void
   /** Both settle when the view shows the result. */
-  readonly onPlace: (toolId: string) => Promise<void>
-  readonly onPack: (toolId: string) => Promise<void>
+  readonly onPlace: (toolId: string) => Promise<unknown>
+  readonly onPack: (toolId: string) => Promise<unknown>
 }
 
 const middleOf = ({ kind }: VisibleTool): Point => {

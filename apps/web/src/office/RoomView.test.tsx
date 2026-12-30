@@ -69,6 +69,7 @@ const office: VisibleState = {
 const setup = (view: VisibleState) => {
   const onCommands = vi.fn(() => Promise.resolve())
   const onUseDevice = vi.fn()
+  const onPressPower = vi.fn<(device: VisibleDevice) => void>()
   const down = vi.fn<(toolId: string, spot: Point | null) => void>()
 
   /** `drop` tells whether the cable was dropped into the bag. */
@@ -96,7 +97,8 @@ const setup = (view: VisibleState) => {
       <RoomView
         view={view}
         t={messages.en}
-        {...{ spots, carry, onPlace, onCommands, onUseDevice }}
+        renderScreen={({ label, powerLight }) => (powerLight === 'on' ? <b>{label}</b> : null)}
+        {...{ spots, carry, onPlace, onCommands, onPressPower, onUseDevice }}
       />
     )
   }
@@ -105,6 +107,7 @@ const setup = (view: VisibleState) => {
   return {
     onCommands,
     onUseDevice,
+    pressed: () => onPressPower.mock.calls.map(([device]) => device.id),
     down,
     cable,
     svg: sizeScene(result.container),
@@ -452,21 +455,21 @@ const names = (pattern: RegExp) =>
 
 describe('power', () => {
   it('presses a power button by click or keyboard', () => {
-    const { onCommands } = setup(wired)
+    const { pressed } = setup(wired)
     const button = screen.getByRole('button', { name: 'Power button of PC, light off' })
     fireEvent.click(button)
     fireEvent.keyDown(button, { key: ' ' })
-    const press = [{ type: 'pressPower', deviceId: 'pc' }]
-    expect(onCommands.mock.calls).toEqual([[press], [press]])
+    expect(pressed()).toEqual(['pc', 'pc'])
   })
 
   it('shows a dark screen on a computer that is off', () => {
     const { svg, rerender } = setup(wired)
     const dark = () => svg.querySelectorAll('.glass.dark').length
-    expect(dark()).toBe(1)
+    const picture = () => document.querySelector('.monitor-pictures')?.textContent
+    expect([dark(), picture()]).toEqual([1, ''])
     const [pc, ...others] = wired.devices
     rerender({ ...wired, devices: [{ ...pc!, powerLight: 'on' }, ...others] })
-    expect(dark()).toBe(0)
+    expect([dark(), picture()]).toEqual([0, 'PC'])
   })
 
   it('shows both plugs whole while they are loose', () => {
@@ -536,7 +539,7 @@ describe('the rear of the rack', () => {
   })
 
   it('has a power strip with a built-in cable and a red switch', () => {
-    const { svg, rerender, onCommands } = setup(wiredRack)
+    const { svg, rerender, pressed } = setup(wiredRack)
     turn('Rear of the rack')
     expect(screen.getByRole('img', { name: 'Built-in cable of PS' })).toBeTruthy()
     const rocker = () => screen.getByRole('switch', { name: /^Switch of PS/ })
@@ -548,7 +551,7 @@ describe('the rear of the rack', () => {
     expect(look()).toEqual(['true', 1])
     expect(isPressed()).toEqual([true, false])
     fireEvent.click(rocker())
-    expect(onCommands.mock.calls).toEqual([[[{ type: 'pressPower', deviceId: 'ps' }]]])
+    expect(pressed()).toEqual(['ps'])
 
     const withStrip = (change: Partial<VisibleDevice>): VisibleState => ({
       ...wiredRack,

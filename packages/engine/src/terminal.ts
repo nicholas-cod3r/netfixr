@@ -1,6 +1,6 @@
 import { parseIp } from './address.ts'
 import type { Device, GameState, TerminalResult } from './model.ts'
-import { ping } from './network.ts'
+import { describeNetwork, ping } from './network.ts'
 
 export const execute = (state: GameState, device: Device, input: string): TerminalResult => {
   const [name = '', ...args] = input.trim().split(/\s+/)
@@ -8,6 +8,11 @@ export const execute = (state: GameState, device: Device, input: string): Termin
   switch (name.toLowerCase()) {
     case 'help':
       return { type: 'help' }
+
+    case 'ipconfig':
+      return args.length > 0
+        ? { type: 'usage', command: 'ipconfig' }
+        : { type: 'ipconfig', network: describeNetwork(state, device) }
 
     case 'ping': {
       const [target] = args

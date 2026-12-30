@@ -1,12 +1,25 @@
-import { parseIp } from './address.ts'
+import { classifyAddress, parseIp } from './address.ts'
 import type { GameState, Goal } from './model.ts'
 import { ping } from './network.ts'
 import { findDevice } from './topology.ts'
 
+/**
+ * A device that has been given an address of the internet answers in place of the real owner, which
+ * is not what the goal means.
+ */
+const isImpersonated = (state: GameState, target: number): boolean =>
+  classifyAddress(target) === 'public' &&
+  state.devices.some(({ network }) => network !== undefined && parseIp(network.ip) === target)
+
 const isMet = (state: GameState, goal: Goal): boolean => {
   const device = findDevice(state, goal.deviceId)
   const target = parseIp(goal.target)
-  return device !== undefined && target !== null && ping(state, device, target) === 'reply'
+  return (
+    device !== undefined &&
+    target !== null &&
+    !isImpersonated(state, target) &&
+    ping(state, device, target) === 'reply'
+  )
 }
 
 /** Judges the resulting state, never the steps, so every working solution is accepted. */

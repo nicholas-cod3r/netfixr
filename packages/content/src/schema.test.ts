@@ -187,7 +187,7 @@ describe('findReferenceErrors', () => {
 
 describe('buildTicket', () => {
   const { id, version, startRoomId, goals, ...office } = valid
-  const ticket = { id, version, level: 2, startRoomId, goals, cables: [] }
+  const ticket = { id, version, level: 2, startRoomId, goals }
 
   it('starts from the working office', () =>
     expect(buildTicket(office, ticket)).toEqual({ level: 2, scenario: valid }))
@@ -204,6 +204,15 @@ describe('buildTicket', () => {
     expect(scenario.cables).toEqual([valid.cables[0], { ...valid.cables[1], brokenWires: [3] }])
   })
 
+  it('changes only the network settings of the devices of the ticket', () => {
+    const network = { ip: '192.168.1.5', prefix: 24 }
+    const { scenario } = buildTicket(office, { ...ticket, devices: [{ id: 'pc-2', network }] })
+
+    expect(scenario.devices).toEqual(
+      valid.devices.map((device) => (device.id === 'pc-2' ? { ...device, network } : device)),
+    )
+  })
+
   it.each([[[]], [[0]], [[9]]])('rejects %j as broken wires', (brokenWires) =>
     expect(() => buildTicket(office, { ...ticket, cables: [{ id: 'c-2', brokenWires }] })).toThrow(
       'brokenWires',
@@ -211,10 +220,13 @@ describe('buildTicket', () => {
   )
 
   it('reports every mistake in the references', () => {
-    const cables = [{ id: 'x', ends: [null, null] }]
+    const changes = {
+      cables: [{ id: 'x', ends: [null, null] }],
+      devices: [{ id: 'y', network: { ip: '192.168.1.5', prefix: 24 } }],
+    }
 
-    expect(() => buildTicket(office, { ...ticket, startRoomId: 'x', cables })).toThrow(
-      'test: change of unknown cable x; startRoomId: unknown room x',
+    expect(() => buildTicket(office, { ...ticket, startRoomId: 'x', ...changes })).toThrow(
+      'test: change of unknown cable x; change of unknown device y; startRoomId: unknown room x',
     )
   })
 

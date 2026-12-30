@@ -40,7 +40,16 @@ describe('observe', () => {
           powerLight: 'on',
           powerButton: false,
           rocker: null,
-          terminal: [],
+          desktop: {
+            terminal: [],
+            network: {
+              ip: '192.168.1.10',
+              mask: '255.255.255.0',
+              gateway: '192.168.1.1',
+              status: 'connected',
+            },
+            starts: 0,
+          },
         },
         {
           id: 'socket',
@@ -62,13 +71,12 @@ describe('observe', () => {
     expect(observe(createInitialState(otherUnplugged))).toEqual(observe(start))
   })
 
-  it('never reveals addresses, uplinks, concealed ports or broken wires', () => {
+  it('never reveals uplinks, concealed ports or broken wires', () => {
     const wall = office.cables.find((cable) => cable.id === 'wall')!
     const damaged = withCables(office, { ...wall, brokenWires: [3] })
     const text = JSON.stringify([observe(createInitialState(damaged)), observe(inRack(damaged))])
 
     for (const secret of [
-      '192.168',
       'internetUplink',
       'concealed',
       'through',
@@ -104,11 +112,11 @@ describe('observe', () => {
     expect(view.cables.map((cable) => cable.kind)).toEqual(['patch', 'power'])
   })
 
-  it('shows neither a terminal nor link lights on a computer that is off', () => {
+  it('shows neither a desktop nor link lights on a computer that is off', () => {
     const state = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
     const pc = observe(state).devices[0]
     expect([pc?.powerLight, pc?.ports[0]?.led]).toEqual(['off', 'off'])
-    expect(pc).not.toHaveProperty('terminal')
+    expect(pc).not.toHaveProperty('desktop')
   })
 
   it('shows the position of a rocker switch apart from its light', () => {
@@ -160,6 +168,16 @@ describe('observe', () => {
     expect(tools).toEqual([{ id: 'spare', kind: 'patchCable', label: null, roomId: 'office' }])
   })
 
+  it('reveals addresses only on the running computers of the room', () => {
+    const inOffice = JSON.stringify(observe(start))
+    expect(inOffice).toContain('192.168.1.10')
+    expect(inOffice).not.toContain('192.168.1.20')
+    const off = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
+    expect(JSON.stringify(observe(off))).not.toContain('192.168')
+    const router = observe(inRack(office)).devices.find((device) => device.id === 'router')
+    expect(JSON.stringify(router)).not.toContain('192.168')
+  })
+
   it('shows what was typed into a terminal', () => {
     const result = apply(start, { type: 'runTerminal', deviceId: 'pc-a', input: 'help' })
 
@@ -167,7 +185,7 @@ describe('observe', () => {
       throw new Error(result.error)
     }
 
-    expect(observe(result.value).devices[0]?.terminal).toEqual([
+    expect(observe(result.value).devices[0]?.desktop?.terminal).toEqual([
       { input: 'help', result: { type: 'help' } },
     ])
   })

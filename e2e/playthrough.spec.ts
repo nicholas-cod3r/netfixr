@@ -20,6 +20,9 @@ const drag = async (page: Page, from: Locator, to: Locator): Promise<void> => {
 
 const ping = async (page: Page, address: string): Promise<void> => {
   await page.getByRole('button', { name: 'Use PC-02' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.keyboard.type('cmd')
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('textbox', { name: 'Command' })).toBeFocused()
   await page.keyboard.type(`ping ${address}`)
   await page.keyboard.press('Enter')
@@ -174,6 +177,75 @@ test('the player tries the tester on the spare cable, then has the wall repaired
   await button('Request the repair').click()
   await expect(page.getByRole('status')).toContainText('has replaced the damaged cable')
   await page.getByRole('button', { name: 'Ticket', exact: true }).click()
+  await button('Close ticket').click()
+  await expect(page.getByRole('status')).toContainText('Fixed!')
+})
+
+test('the player corrects the network settings of a computer', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const field = (name: string) => page.getByRole('textbox', { name })
+  const editor = page.getByRole('dialog', { name: 'Edit IP settings' })
+  await page.getByRole('button', { name: /computer was brought back/ }).click()
+  await ping(page, '8.8.8.8')
+  await expect(page.getByRole('log')).toContainText('Reply from 192.168.10.22: Destination host')
+  await button('Network: No internet access').click()
+  await button('Network and internet settings').click()
+  await page.getByRole('button', { name: /^Ethernet/ }).click()
+
+  // The title of the window moves it, also over other windows, but not out of the screen.
+  const title = page.getByRole('heading', { name: 'Settings', exact: true })
+  const [before, corner] = [await centre(title), await centre(button('Start'))]
+  await drag(page, title, page.getByRole('log'))
+  expect((await centre(title)).x).toBeLessThan(before.x)
+  const tray = button('Network: No internet access')
+  await drag(page, title, tray)
+  expect((await centre(title)).y).toBeLessThan(corner.y)
+  // The taskbar stays in front.
+  await tray.click({ trial: true })
+  await title.dblclick()
+
+  // Esc closes only what is on top. The computer stays.
+  await button('Edit IP assignment').click()
+  await expect(field('IP address')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(editor).toBeHidden()
+  await button('Start').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Start menu' })).toBeHidden()
+  await button('Edit IP assignment').click()
+  await field('IP address').fill('192.168.1.21')
+  await field('Gateway').fill('192.168.1.1')
+  await button('Save').click()
+  await expect(button('Network: IP address conflict')).toBeVisible()
+  await button('Edit IP assignment').click()
+  await field('IP address').fill('192.168.1.22')
+  await page.keyboard.press('Enter')
+  await expect(button('Network: Connected')).toBeVisible()
+  await button('Command Prompt').click()
+  await expect(field('Command')).toBeFocused()
+  await page.keyboard.type('ping 8.8.8.8')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('log')).toContainText('Reply from 8.8.8.8')
+
+  await button('Start').click()
+  await button('Power').click()
+  await button('Restart').click()
+  const monitor = page.getByRole('dialog', { name: 'PC-02' })
+  await expect(monitor).toContainText('Restarting')
+  await expect(monitor).toContainText('Starting…')
+  await expect(button('Network: Connected')).toBeVisible()
+  await expect(page.getByRole('log')).toBeHidden()
+  await button('Back to the room').click()
+
+  // The picture behind the drawing is exactly where the glass of the monitor is.
+  const [picture, glass] = await Promise.all(
+    ['.monitor-pictures > div', '.glass'].map((name) => page.locator(name).boundingBox()),
+  )
+
+  for (const side of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(picture![side] - glass![side])).toBeLessThan(1)
+  }
+
   await button('Close ticket').click()
   await expect(page.getByRole('status')).toContainText('Fixed!')
 })

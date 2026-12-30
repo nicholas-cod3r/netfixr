@@ -10,6 +10,9 @@ describe('commandSchema', () => {
     { type: 'unplugCable', cableId: 'c', end: 1 },
     { type: 'pressPower', deviceId: 'pc' },
     { type: 'runTerminal', deviceId: 'pc', input: '' },
+    { type: 'shutDown', deviceId: 'pc' },
+    { type: 'restart', deviceId: 'pc' },
+    { type: 'configureNetwork', deviceId: 'pc', ip: '1.2.3.4', mask: '', gateway: '' },
     { type: 'placeTool', toolId: 'tester' },
     { type: 'packTool', toolId: 'tester' },
     { type: 'callTechnician', port, fault: 'brokenWire' },
@@ -21,6 +24,10 @@ describe('commandSchema', () => {
     ['an extra field', { type: 'move', roomId: 'office', admin: true }],
     ['a third cable end', { type: 'unplugCable', cableId: 'c', end: 2 }],
     ['oversized input', { type: 'runTerminal', deviceId: 'pc', input: 'x'.repeat(501) }],
+    [
+      'an oversized address',
+      { type: 'configureNetwork', deviceId: 'pc', ip: '1'.repeat(51), mask: '', gateway: '' },
+    ],
     ['an unknown fault', { type: 'callTechnician', port, fault: 'any' }],
     ['nothing', null],
   ])('rejects %s', (_name, value) => expect(commandSchema.safeParse(value).success).toBe(false))

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { classifyAddress, parseIp, sameSubnet } from './address.ts'
+import {
+  classifyAddress,
+  formatIp,
+  formatMask,
+  isHostAddress,
+  parseIp,
+  parseMask,
+  sameSubnet,
+} from './address.ts'
 
 const ip = (text: string): number => parseIp(text) as number
 
@@ -45,4 +53,42 @@ describe('classifyAddress', () => {
     ['8.8.8.8', 'public'],
     ['223.255.255.255', 'public'],
   ])('%s is %s', (text, expected) => expect(classifyAddress(ip(text))).toBe(expected))
+})
+
+describe('formatIp', () => {
+  it.each(['0.0.0.0', '192.168.1.20', '255.255.255.255'])('writes %s', (text) =>
+    expect(formatIp(ip(text))).toBe(text),
+  )
+})
+
+describe('subnet masks', () => {
+  it.each([
+    [1, '128.0.0.0'],
+    [8, '255.0.0.0'],
+    [24, '255.255.255.0'],
+    [26, '255.255.255.192'],
+    [32, '255.255.255.255'],
+  ])('/%i is %s', (prefix, mask) => {
+    expect(formatMask(prefix)).toBe(mask)
+    expect(parseMask(mask)).toBe(prefix)
+  })
+
+  it.each(['', '24', '0.0.0.0', '255.0.255.0', '0.0.0.255', '192.168.1.1'])(
+    'rejects "%s"',
+    (text) => expect(parseMask(text)).toBeNull(),
+  )
+})
+
+describe('isHostAddress', () => {
+  it.each([
+    ['192.168.1.1', 24, true],
+    ['192.168.1.254', 24, true],
+    ['192.168.1.0', 24, false],
+    ['192.168.1.255', 24, false],
+    ['192.168.1.255', 16, true],
+    ['192.168.1.64', 26, false],
+    ['192.168.1.1', 32, false],
+  ])('%s with /%i: %s', (text, prefix, expected) =>
+    expect(isHostAddress(ip(text), prefix)).toBe(expected),
+  )
 })

@@ -19,6 +19,7 @@ export {
   type DeviceKind,
   type GameState,
   type Goal,
+  type NetworkInfo,
   type PingOutcome,
   type PortRef,
   type Scenario,
@@ -31,12 +32,14 @@ export {
 export {
   observe,
   type VisibleCable,
+  type VisibleDesktop,
   type VisibleDevice,
   type VisiblePort,
   type VisibleState,
   type VisibleTool,
 } from './observe.ts'
 
+export type { NetworkInput } from './network-settings.ts'
 export { connectorFor, connectorOf, type PowerLight } from './power.ts'
 export { fail, ok, type Result } from './result.ts'
 

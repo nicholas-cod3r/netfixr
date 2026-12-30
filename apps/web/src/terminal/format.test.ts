@@ -1,3 +1,4 @@
+import type { NetworkInfo } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import { formatResult } from './format.ts'
 
@@ -24,11 +25,37 @@ describe('formatResult', () => {
       'could not find host router',
     ))
 
-  it('prints the usage', () =>
-    expect(formatResult({ type: 'usage', command: 'ping' })).toEqual(['Usage: ping <address>']))
+  it.each([
+    ['ping', 'Usage: ping <address>'],
+    ['ipconfig', 'Usage: ipconfig'],
+  ] as const)('prints the usage of %s', (command, line) =>
+    expect(formatResult({ type: 'usage', command })).toEqual([line]),
+  )
+
+  describe('for ipconfig', () => {
+    const network = { ip: '192.168.1.10', mask: '255.255.255.0', gateway: '192.168.1.1' }
+
+    const print = (status: NetworkInfo['status']) =>
+      formatResult({ type: 'ipconfig', network: { ...network, status } }).slice(2)
+
+    it('prints the settings below each other', () =>
+      expect(print('connected')).toEqual([
+        '   IPv4 Address . . . . . . . . . . : 192.168.1.10',
+        '   Subnet Mask . . . . . . . . . . .: 255.255.255.0',
+        '   Default Gateway . . . . . . . . .: 192.168.1.1',
+      ]))
+
+    it('marks an address that another device has as well', () =>
+      expect(print('conflict')[0]).toContain('192.168.1.10(Duplicate)'))
+
+    it('prints no address without a cable', () =>
+      expect(print('disconnected')).toEqual([
+        '   Media State . . . . . . . . . . .: Media disconnected',
+      ]))
+  })
 
   it('lists the commands', () =>
-    expect(formatResult({ type: 'help' }).join('\n')).toMatch(/help[^]*ping/))
+    expect(formatResult({ type: 'help' }).join('\n')).toMatch(/help[^]*ipconfig[^]*ping/))
 
   it('quotes an unknown command', () =>
     expect(formatResult({ type: 'unknownCommand', name: 'foo' })[0]).toMatch(

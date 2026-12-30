@@ -1,4 +1,5 @@
 import type { Cable, CableEnd, Device, GameState, PortRef } from './model.ts'
+import { readNetworkSettings, type NetworkInput, type SettingsError } from './network-settings.ts'
 import { connectorFor, connectorOf, hasRocker, isRunning, switchOffUnpowered } from './power.ts'
 import { fail, ok, type Result } from './result.ts'
 import { execute } from './terminal.ts'
@@ -22,6 +23,10 @@ export type Command =
   | { readonly type: 'unplugCable'; readonly cableId: string; readonly end: EndIndex }
   | { readonly type: 'pressPower'; readonly deviceId: string }
   | { readonly type: 'runTerminal'; readonly deviceId: string; readonly input: string }
+  /** What a computer can do by itself. It is turned on again with its button. */
+  | { readonly type: 'shutDown' | 'restart'; readonly deviceId: string }
+  /** Replaces the network settings of a computer with what the player has typed. */
+  | ({ readonly type: 'configureNetwork'; readonly deviceId: string } & NetworkInput)
   /** Puts a tool into the current room, from the bag or from where it was left. */
   | { readonly type: 'placeTool'; readonly toolId: string }
   /** Puts a tool into the bag. */
@@ -47,11 +52,12 @@ export type CommandError =
   | 'noPowerButton'
   | 'nothingHappens'
   | 'poweredOff'
-  | 'noTerminal'
+  | 'notAComputer'
   | 'emptyInput'
   | 'cableAttached'
   | 'stillPlugged'
   | 'wrongDiagnosis'
+  | SettingsError
 
 /**
  * Something that is in another room, inside a wall or does not exist at all gives the same `notHere`
@@ -61,6 +67,30 @@ const findDeviceHere = (state: GameState, deviceId: string): Device | undefined 
   const device = findDevice(state, deviceId)
   return device?.roomId === state.currentRoomId ? device : undefined
 }
+
+const findRunningComputer = (state: GameState, deviceId: string): Result<Device, CommandError> => {
+  const device = findDeviceHere(state, deviceId)
+
+  if (!device) {
+    return fail('notHere')
+  }
+
+  if (device.kind !== 'workstation') {
+    return fail('notAComputer')
+  }
+
+  return isRunning(state, device) ? ok(device) : fail('poweredOff')
+}
+
+const withDevice = (state: GameState, device: Device, changed: Device): GameState => ({
+  ...state,
+  devices: state.devices.map((item) => (item === device ? changed : item)),
+})
+
+const countStart = (state: GameState, { id }: Device): GameState => ({
+  ...state,
+  starts: { ...state.starts, [id]: (state.starts[id] ?? 0) + 1 },
+})
 
 const findCableHere = (state: GameState, cableId: string): Cable | undefined =>
   state.cables.find(
@@ -119,10 +149,7 @@ const carryTool = (
     return fail('cableAttached')
   }
 
-  return ok({
-    ...state,
-    devices: state.devices.map((item) => (item === tool ? { ...tool, roomId } : item)),
-  })
+  return ok(withDevice(state, tool, { ...tool, roomId }))
 }
 
 export const apply = (state: GameState, command: Command): Result<GameState, CommandError> => {
@@ -197,36 +224,62 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
         return fail('nothingHappens')
       }
 
+      const next = switchOffUnpowered(withDevice(state, device, pressed))
+      return ok(pressed.on ? countStart(next, device) : next)
+    }
+
+    case 'shutDown': {
+      const computer = findRunningComputer(state, command.deviceId)
+
+      return computer.ok
+        ? ok(
+            switchOffUnpowered(withDevice(state, computer.value, { ...computer.value, on: false })),
+          )
+        : computer
+    }
+
+    case 'restart': {
+      const computer = findRunningComputer(state, command.deviceId)
+
+      if (!computer.ok) {
+        return computer
+      }
+
+      const { id } = computer.value
       return ok(
-        switchOffUnpowered({
-          ...state,
-          devices: state.devices.map((item) => (item === device ? pressed : item)),
-        }),
+        countStart({ ...state, terminals: { ...state.terminals, [id]: [] } }, computer.value),
       )
     }
 
     case 'runTerminal': {
-      const device = findDeviceHere(state, command.deviceId)
+      const computer = findRunningComputer(state, command.deviceId)
 
-      if (!device) {
-        return fail('notHere')
-      }
-
-      if (device.kind !== 'workstation') {
-        return fail('noTerminal')
-      }
-
-      if (!isRunning(state, device)) {
-        return fail('poweredOff')
+      if (!computer.ok) {
+        return computer
       }
 
       if (command.input.trim() === '') {
         return fail('emptyInput')
       }
 
+      const device = computer.value
       const entry = { input: command.input, result: execute(state, device, command.input) }
       const history = state.terminals[device.id] ?? []
       return ok({ ...state, terminals: { ...state.terminals, [device.id]: [...history, entry] } })
+    }
+
+    case 'configureNetwork': {
+      const computer = findRunningComputer(state, command.deviceId)
+
+      if (!computer.ok) {
+        return computer
+      }
+
+      const network = readNetworkSettings(command)
+      const device = computer.value
+      return network.ok
+        ? ok(withDevice(state, device, { ...device, network: network.value }))
+        : network
     }
 
     case 'placeTool':

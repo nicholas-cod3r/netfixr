@@ -70,11 +70,11 @@ describe('useGame', () => {
       .mockResolvedValue({ view: view('c') })
 
     const { result, onAccepted } = setup({ dispatch })
-    await act(() => result.current.run(move('a'), move('b')))
+    expect(await act(() => result.current.run(move('a'), move('b')))).toBe(false)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(onAccepted).not.toHaveBeenCalled()
     expect(result.current.notice).toBe('portOccupied')
-    await act(() => result.current.run(move('c')))
+    expect(await act(() => result.current.run(move('c')))).toBe(true)
     expect([result.current.view.currentRoomId, result.current.notice]).toEqual(['c', null])
   })
 

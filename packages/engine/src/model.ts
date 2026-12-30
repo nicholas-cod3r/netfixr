@@ -42,6 +42,19 @@ export interface NetworkConfig {
   readonly gateway?: string
 }
 
+/** What a computer shows of its network settings. */
+export interface NetworkInfo {
+  /** Empty when it has none, just as the other two. */
+  readonly ip: string
+  readonly mask: string
+  readonly gateway: string
+  /**
+   * `conflict`: another device on the network has the same address. `connected` also means that the
+   * internet can be reached, which a computer finds out by itself.
+   */
+  readonly status: 'connected' | 'noInternet' | 'disconnected' | 'conflict'
+}
+
 export interface Device {
   readonly id: string
   readonly kind: DeviceKind
@@ -97,7 +110,8 @@ export type TerminalResult =
       readonly outcome: PingOutcome
     }
   | { readonly type: 'unknownHost'; readonly host: string }
-  | { readonly type: 'usage'; readonly command: 'ping' }
+  | { readonly type: 'ipconfig'; readonly network: NetworkInfo }
+  | { readonly type: 'usage'; readonly command: 'ping' | 'ipconfig' }
   | { readonly type: 'help' }
   | { readonly type: 'unknownCommand'; readonly name: string }
 
@@ -112,6 +126,8 @@ export interface GameState {
   readonly devices: readonly Device[]
   readonly cables: readonly Cable[]
   readonly terminals: Readonly<Record<string, readonly TerminalEntry[]>>
+  /** How many times each device has been started since the beginning of the game. */
+  readonly starts: Readonly<Record<string, number>>
 }
 
 export interface Goal {
@@ -137,4 +153,5 @@ export const createInitialState = (scenario: Scenario): GameState =>
     devices: scenario.devices,
     cables: scenario.cables,
     terminals: {},
+    starts: {},
   })

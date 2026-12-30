@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { findTicket, locales, tickets } from './index.ts'
 import { officeSchema } from './schema.ts'
 
-const workingCables = officeSchema.parse(
+const { cables, devices } = officeSchema.parse(
   JSON.parse(readFileSync(new URL('../offices/small-office/office.json', import.meta.url), 'utf8')),
-).cables
+)
 
 /** Every ticket is checked here automatically; a new one needs no test of its own. */
 describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
@@ -17,7 +17,7 @@ describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
     ) as Record<string, Command[]>
 
     it('has nothing wrong with it but what its data file changes', () => {
-      const healthy = createInitialState({ ...scenario, cables: workingCables })
+      const healthy = createInitialState({ ...scenario, cables, devices })
       expect(isSolved(healthy, scenario.goals)).toBe(true)
     })
 

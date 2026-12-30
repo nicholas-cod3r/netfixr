@@ -1,5 +1,5 @@
 import type { Messages } from '../i18n/messages.ts'
-import type { PlacedDevice, Point } from './layout.ts'
+import { GLASS, type PlacedDevice, type Point } from './layout.ts'
 import { PowerButton } from './PowerButton.tsx'
 
 interface Props {
@@ -8,6 +8,11 @@ interface Props {
   readonly onUse: (position: Point) => void
   readonly onPressPower: () => void
 }
+
+/** The frame of the monitor around the glass. */
+const BEZEL =
+  'M 27 0 H 183 Q 190 0 190 7 V 101 Q 190 108 183 108 H 27 Q 20 108 20 101 V 7 Q 20 0 27 0 Z ' +
+  `M ${GLASS.x} ${GLASS.y} v ${GLASS.height} h ${GLASS.width} v ${-GLASS.height} Z`
 
 const middleOf = (element: Element): Point => {
   const box = element.getBoundingClientRect()
@@ -27,21 +32,14 @@ export const Workstation = ({ placed: { device, x, y }, t, onUse, onPressPower }
     >
       <path className="stand" d="M 92 104 H 118 L 122 132 H 88 Z" />
       <rect className="stand" x={68} y={130} width={74} height={6} rx={3} />
-      <rect className="bezel" x={20} width={170} height={108} rx={7} />
+      <path className="bezel" d={BEZEL} />
       <rect
         className={device.powerLight === 'on' ? 'glass' : 'glass dark'}
-        x={27}
-        y={7}
-        width={156}
-        height={87}
-        rx={2}
+        x={GLASS.x}
+        y={GLASS.y}
+        width={GLASS.width}
+        height={GLASS.height}
       />
-      <path className="glare" d="M 27 7 H 105 L 60 94 H 27 Z" />
-      {device.powerLight === 'on' && (
-        <text x={105} y={56} textAnchor="middle">
-          {device.label}
-        </text>
-      )}
       {/* The monitor has its own power: without a picture it is on standby. */}
       <circle
         className={device.powerLight === 'on' ? 'power on' : 'power battery'}

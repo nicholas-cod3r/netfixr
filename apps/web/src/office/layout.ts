@@ -23,6 +23,9 @@ export const RACK = { left: 192, right: 768, top: 22, units: 6 }
 /** Network ports are at the front of the rack, everything about power is at the rear. */
 export type RackSide = 'front' | 'rear'
 
+/** The glass of a monitor, from the corner of its desk. */
+export const GLASS = { x: 27, y: 7, width: 156, height: 87 }
+
 export interface Point {
   readonly x: number
   readonly y: number

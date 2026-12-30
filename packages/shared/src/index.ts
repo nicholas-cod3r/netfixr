@@ -4,6 +4,7 @@ import type {
   CommandError,
   DeviceKind,
   DispatchResult,
+  NetworkInfo,
   SaveGame,
   TerminalResult,
   TesterKind,
@@ -19,6 +20,7 @@ import { z } from 'zod'
 
 const id = z.string().min(1).max(100)
 const endIndex = z.union([z.literal(0), z.literal(1)])
+const address = z.string().max(50)
 const portRef = z.strictObject({ deviceId: id, portId: id })
 
 export const commandSchema = z.discriminatedUnion('type', [
@@ -26,7 +28,15 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('plugCable'), cableId: id, end: endIndex, port: portRef }),
   z.strictObject({ type: z.literal('unplugCable'), cableId: id, end: endIndex }),
   z.strictObject({ type: z.literal('pressPower'), deviceId: id }),
+  z.strictObject({ type: z.enum(['shutDown', 'restart']), deviceId: id }),
   z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
+  z.strictObject({
+    type: z.literal('configureNetwork'),
+    deviceId: id,
+    ip: address,
+    mask: address,
+    gateway: address,
+  }),
   z.strictObject({ type: z.literal('placeTool'), toolId: id }),
   z.strictObject({ type: z.literal('packTool'), toolId: id }),
   z.strictObject({
@@ -47,12 +57,23 @@ const commandErrorSchema = z.enum([
   'noPowerButton',
   'nothingHappens',
   'poweredOff',
-  'noTerminal',
+  'notAComputer',
   'emptyInput',
   'cableAttached',
   'stillPlugged',
   'wrongDiagnosis',
+  'invalidIp',
+  'invalidMask',
+  'reservedIp',
+  'invalidGateway',
 ]) satisfies z.ZodType<CommandError>
+
+const networkInfoSchema = z.strictObject({
+  ip: z.string(),
+  mask: z.string(),
+  gateway: z.string(),
+  status: z.enum(['connected', 'noInternet', 'disconnected', 'conflict']),
+}) satisfies z.ZodType<NetworkInfo>
 
 const terminalResultSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -61,8 +82,9 @@ const terminalResultSchema = z.discriminatedUnion('type', [
     target: z.string(),
     outcome: z.enum(['reply', 'timedOut', 'hostUnreachable', 'transmitFailed']),
   }),
+  z.strictObject({ type: z.literal('ipconfig'), network: networkInfoSchema }),
   z.strictObject({ type: z.literal('unknownHost'), host: z.string() }),
-  z.strictObject({ type: z.literal('usage'), command: z.literal('ping') }),
+  z.strictObject({ type: z.literal('usage'), command: z.enum(['ping', 'ipconfig']) }),
   z.strictObject({ type: z.literal('help') }),
   z.strictObject({ type: z.literal('unknownCommand'), name: z.string() }),
 ]) satisfies z.ZodType<TerminalResult>
@@ -108,8 +130,12 @@ export const visibleStateSchema = z.strictObject({
       powerLight: z.enum(['off', 'on', 'battery']).nullable(),
       powerButton: z.boolean(),
       rocker: z.enum(['on', 'off']).nullable(),
-      terminal: z
-        .array(z.strictObject({ input: z.string(), result: terminalResultSchema }))
+      desktop: z
+        .strictObject({
+          terminal: z.array(z.strictObject({ input: z.string(), result: terminalResultSchema })),
+          network: networkInfoSchema,
+          starts: z.int(),
+        })
         .optional(),
       lamps: z.array(z.boolean()).length(8).optional(),
     }),

@@ -161,8 +161,8 @@ describe('runTerminal', () => {
   it('refuses a device in another room', () =>
     expect(apply(start, type('pc-b', 'help'))).toEqual(refused('notHere')))
 
-  it('refuses a device without a terminal', () =>
-    expect(apply(start, type('socket', 'help'))).toEqual(refused('noTerminal')))
+  it('refuses a device that is not a computer', () =>
+    expect(apply(start, type('socket', 'help'))).toEqual(refused('notAComputer')))
 
   it('refuses a computer that is off', () => {
     const off = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
@@ -171,6 +171,85 @@ describe('runTerminal', () => {
 
   it('refuses blank input', () =>
     expect(apply(start, type('pc-a', '  '))).toEqual(refused('emptyInput')))
+})
+
+describe('starting a computer', () => {
+  const powered = createInitialState(poweredOffice)
+  const press: Command = { type: 'pressPower', deviceId: 'pc-a' }
+  const shutDown: Command = { type: 'shutDown', deviceId: 'pc-a' }
+  const restart: Command = { type: 'restart', deviceId: 'pc-a' }
+  const help: Command = { type: 'runTerminal', deviceId: 'pc-a', input: 'help' }
+
+  const look = (state: GameState) => ({
+    on: state.devices[0]?.on,
+    starts: state.starts['pc-a'],
+    lines: state.terminals['pc-a']?.length,
+  })
+
+  it('is counted, unlike turning it off', () => {
+    const off = run(powered, help, press)
+    expect(look(off)).toEqual({ on: false, starts: undefined, lines: undefined })
+    expect(look(run(off, press))).toEqual({ on: true, starts: 1, lines: undefined })
+    expect(look(run(off, press, press, press)).starts).toBe(2)
+  })
+
+  it('is possible with the button after it has been shut down', () => {
+    const off = run(powered, help, shutDown)
+    expect(look(off)).toEqual({ on: false, starts: undefined, lines: undefined })
+    expect(look(run(off, press)).starts).toBe(1)
+  })
+
+  it('empties the screen when it restarts by itself, but keeps the settings', () => {
+    const after = run(powered, help, restart, restart)
+    expect(look(after)).toEqual({ on: true, starts: 2, lines: 0 })
+    expect(after.devices).toEqual(powered.devices)
+  })
+
+  it.each(['shutDown', 'restart'] as const)('refuses to %s what does not run', (type) => {
+    const off = run(powered, press)
+    expect(apply(off, { type, deviceId: 'pc-a' })).toEqual(refused('poweredOff'))
+    expect(apply(powered, { type, deviceId: 'socket' })).toEqual(refused('notAComputer'))
+    expect(apply(powered, { type, deviceId: 'pc-b' })).toEqual(refused('notHere'))
+  })
+})
+
+describe('configureNetwork', () => {
+  const input = { ip: '192.168.1.50', mask: '255.255.0.0', gateway: '192.168.1.1' }
+
+  const configure = (deviceId: string, change = {}): Command => ({
+    type: 'configureNetwork',
+    deviceId,
+    ...input,
+    ...change,
+  })
+
+  it('replaces the settings of the computer', () => {
+    const { devices } = run(start, configure('pc-a'))
+
+    expect(devices[0]?.network).toEqual({
+      ip: '192.168.1.50',
+      prefix: 16,
+      gateway: '192.168.1.1',
+    })
+
+    expect(devices.slice(1)).toEqual(start.devices.slice(1))
+  })
+
+  it('can take the gateway away', () =>
+    expect(run(start, configure('pc-a', { gateway: '' })).devices[0]?.network).toEqual({
+      ip: '192.168.1.50',
+      prefix: 16,
+    }))
+
+  it('refuses settings that are not valid', () =>
+    expect(apply(start, configure('pc-a', { mask: '24' }))).toEqual(refused('invalidMask')))
+
+  it('works only on a running computer in the room', () => {
+    const off = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
+    expect(apply(start, configure('pc-b'))).toEqual(refused('notHere'))
+    expect(apply(start, configure('socket'))).toEqual(refused('notAComputer'))
+    expect(apply(off, configure('pc-a'))).toEqual(refused('poweredOff'))
+  })
 })
 
 describe('placeTool and packTool', () => {

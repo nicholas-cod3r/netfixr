@@ -1,13 +1,17 @@
 import type { TicketText } from '@netfixr/content'
-import type { GameSession, VisibleState } from '@netfixr/engine'
-import { useEffect, useRef, useState } from 'react'
+import type { GameSession, VisibleDevice, VisibleState } from '@netfixr/engine'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
+import { newDesktop, type DesktopState } from '../desktop/desktop-state.ts'
+import { Desktop } from '../desktop/Desktop.tsx'
 import { Monitor } from '../desktop/Monitor.tsx'
+import { PowerScreen } from '../desktop/PowerScreen.tsx'
+import { screenKey, usePower } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
 import type { Point } from '../office/layout.ts'
 import { RoomView } from '../office/RoomView.tsx'
 import { createRoomSounds } from '../sound/room-sounds.ts'
-import { Terminal } from '../terminal/Terminal.tsx'
+import { playButton } from '../sound/switch-sounds.ts'
 import { CarriedTool } from '../tools/CarriedTool.tsx'
 import { ToolBag } from '../tools/ToolBag.tsx'
 import { useCarry } from '../tools/use-carry.ts'
@@ -32,15 +36,27 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
   const [sounds] = useState(createRoomSounds)
   useEffect(() => sounds.stop, [sounds])
 
-  const game = useGame(session, initialView, sounds.play, () => {
-    setClosed(true)
-    onSolved()
-  })
+  const power = usePower()
+
+  const game = useGame(
+    session,
+    initialView,
+    (command, before, after) => {
+      sounds.play(command, before, after)
+      power.watch(before, after)
+    },
+    () => {
+      setClosed(true)
+      onSolved()
+    },
+  )
 
   const [usedDeviceId, setUsedDeviceId] = useState<string | null>(null)
   /** Where the screen of the used computer is on the page: the monitor window grows out of it. */
   const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 })
-  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({})
+
+  /** By screen, so that everything is found as it was left, but nothing outlives a restart. */
+  const [desktops, setDesktops] = useState<Readonly<Record<string, DesktopState>>>({})
 
   /** By room and cable. Kept here, so that loose cables are found where they were left. */
   const [spots, setSpots] = useState<Readonly<Record<string, Readonly<Record<string, PlugSpots>>>>>(
@@ -71,6 +87,56 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
     onPack: packTool,
   })
 
+  const turnOff = (device: VisibleDevice, type: 'shutDown' | 'restart'): void =>
+    power.close(device, type, () => game.run({ type, deviceId: device.id }))
+
+  /** On a computer in use, the power button only asks the system to shut down. */
+  const pressPower = (device: VisibleDevice): void => {
+    const phase = power.phaseOf(device)
+
+    if (!device.desktop || phase === 'dark' || phase === 'starting') {
+      void game.run({ type: 'pressPower', deviceId: device.id })
+      return
+    }
+
+    if (!phase) {
+      turnOff(device, 'shutDown')
+    }
+
+    playButton()
+  }
+
+  /** The same picture on the monitor in the room and on the one in front of the player. */
+  const renderScreen = (device: VisibleDevice, live: boolean): ReactNode => {
+    if (!device.desktop) {
+      return null
+    }
+
+    const phase = power.phaseOf(device)
+
+    if (phase) {
+      return <PowerScreen phase={phase} />
+    }
+
+    const { id: deviceId } = device
+    const key = screenKey(device)
+    return (
+      <Desktop
+        shown={device.desktop}
+        state={desktops[key] ?? newDesktop}
+        live={live}
+        t={t}
+        onChange={(change) =>
+          setDesktops((current) => ({ ...current, [key]: change(current[key] ?? newDesktop) }))
+        }
+        onRun={(input) => void game.run({ type: 'runTerminal', deviceId, input })}
+        onConfigure={(input) => game.run({ type: 'configureNetwork', deviceId, ...input })}
+        onShutDown={() => turnOff(device, 'shutDown')}
+        onRestart={() => turnOff(device, 'restart')}
+      />
+    )
+  }
+
   const isGood = game.notice === 'solved' || game.notice === 'repaired'
 
   return (
@@ -91,7 +157,10 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
               key={id}
               type="button"
               aria-current={id === view.currentRoomId ? 'location' : undefined}
-              onClick={() => void game.run({ type: 'move', roomId: id })}
+              onClick={() => {
+                power.completeAll()
+                void game.run({ type: 'move', roomId: id })
+              }}
             >
               {text.rooms[id]}
             </button>
@@ -117,8 +186,10 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
           t={t}
           spots={spots[view.currentRoomId] ?? {}}
           carry={carry}
+          renderScreen={(device) => renderScreen(device, false)}
           onPlace={layCable}
           onCommands={(commands) => game.run(...commands)}
+          onPressPower={pressPower}
           onUseDevice={(deviceId, position) => {
             setOrigin(position)
             game.dismissNotice()
@@ -148,22 +219,12 @@ export const GameScreen = ({ session, initialView, text, t, onSolved, onLeave }:
           <Monitor
             label={used.label}
             origin={origin}
-            standby={!used.terminal}
+            standby={!used.desktop}
             notice={game.notice}
             t={t}
             onLeave={() => setUsedDeviceId(null)}
           >
-            {used.terminal ? (
-              <Terminal
-                entries={used.terminal}
-                input={drafts[used.id] ?? ''}
-                t={t}
-                onInput={(input) => setDrafts((current) => ({ ...current, [used.id]: input }))}
-                onRun={(input) => void game.run({ type: 'runTerminal', deviceId: used.id, input })}
-              />
-            ) : (
-              <p className="no-signal">{t.noSignal}</p>
-            )}
+            {used.desktop ? renderScreen(used, true) : <p className="no-signal">{t.noSignal}</p>}
           </Monitor>
         )}
       </div>

@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { show, showSettings, type DesktopChange, type Program } from './desktop-state.ts'
+import { PowerIcon, ProgramIcon } from './programs.tsx'
+
+interface Entry {
+  readonly program: Program
+  readonly title: string
+  readonly kind: 'App' | 'System settings'
+  /** What else it can be found by. */
+  readonly keywords: string
+  readonly open: DesktopChange
+}
+
+const entries: readonly Entry[] = [
+  {
+    program: 'settings',
+    title: 'Settings',
+    kind: 'App',
+    keywords: 'control panel options',
+    open: showSettings('network'),
+  },
+  {
+    program: 'terminal',
+    title: 'Command Prompt',
+    kind: 'App',
+    keywords: 'cmd.exe command line terminal console',
+    open: show('terminal'),
+  },
+  {
+    program: 'settings',
+    title: 'Network & internet settings',
+    kind: 'System settings',
+    keywords: 'network connections status',
+    open: showSettings('network'),
+  },
+  {
+    program: 'settings',
+    title: 'Ethernet settings',
+    kind: 'System settings',
+    keywords: 'ip address ipv4 subnet mask default gateway static network adapter',
+    open: showSettings('ethernet'),
+  },
+]
+
+const search = (query: string): readonly Entry[] =>
+  entries.filter(({ title, keywords }) =>
+    `${title} ${keywords}`.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+
+interface Props {
+  readonly onOpen: (change: DesktopChange) => void
+  readonly onShutDown: () => void
+  readonly onRestart: () => void
+}
+
+/** Programs to click, and a search that also finds the settings. */
+export const StartMenu = ({ onOpen, onShutDown, onRestart }: Props) => {
+  const [query, setQuery] = useState('')
+  const [powerOpen, setPowerOpen] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+  const isSearching = query.trim() !== ''
+  const found = isSearching ? search(query) : entries.filter(({ kind }) => kind === 'App')
+
+  useEffect(() => field.current!.focus(), [])
+
+  /** The Enter key opens the best match. */
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+
+    if (isSearching && found[0]) {
+      onOpen(found[0].open)
+    }
+  }
+
+  return (
+    <div className="popup start-menu" role="dialog" aria-label="Start menu">
+      <form onSubmit={submit}>
+        <input
+          ref={field}
+          type="search"
+          aria-label="Search"
+          placeholder="Search for apps and settings"
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </form>
+      <h2>{isSearching ? 'Best match' : 'Pinned'}</h2>
+      {found.length === 0 && <p>No results found for “{query.trim()}”</p>}
+      <ul className={isSearching ? 'found' : 'pinned'}>
+        {found.map(({ program, title, kind, open }) => (
+          <li key={title}>
+            <button type="button" onClick={() => onOpen(open)}>
+              <ProgramIcon program={program} />
+              <span>{title}</span>
+              {isSearching && <small>{kind}</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <footer>
+        {powerOpen && (
+          <div className="power-menu">
+            <button type="button" onClick={onShutDown}>
+              Shut down
+            </button>
+            <button type="button" onClick={onRestart}>
+              Restart
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          aria-label="Power"
+          title="Power"
+          aria-expanded={powerOpen}
+          onClick={() => setPowerOpen(!powerOpen)}
+        >
+          <PowerIcon />
+        </button>
+      </footer>
+    </div>
+  )
+}

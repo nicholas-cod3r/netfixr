@@ -7,6 +7,12 @@ const cableEnd = portRef.nullable()
 
 const cableEnds = z.tuple([cableEnd, cableEnd])
 
+const networkSchema = z.strictObject({
+  ip: z.ipv4(),
+  prefix: z.int().min(1).max(32),
+  gateway: z.ipv4().optional(),
+})
+
 /** The office as it is when everything works. Tickets start from it and break something. */
 export const officeSchema = z.strictObject({
   rooms: z.array(z.strictObject({ id })).min(1),
@@ -36,13 +42,7 @@ export const officeSchema = z.strictObject({
           concealed: z.boolean().optional(),
         }),
       ),
-      network: z
-        .strictObject({
-          ip: z.ipv4(),
-          prefix: z.int().min(1).max(32),
-          gateway: z.ipv4().optional(),
-        })
-        .optional(),
+      network: networkSchema.optional(),
       internetUplink: z.boolean().optional(),
       on: z.boolean().optional(),
     }),
@@ -65,13 +65,17 @@ const ticketSchema = z.strictObject({
   level: z.int().positive(),
   startRoomId: id,
   /** The cables that are damaged or plugged in differently than in the working office. */
-  cables: z.array(
-    z.strictObject({
-      id,
-      ends: cableEnds.optional(),
-      brokenWires: z.array(z.int().min(1).max(8)).min(1).optional(),
-    }),
-  ),
+  cables: z
+    .array(
+      z.strictObject({
+        id,
+        ends: cableEnds.optional(),
+        brokenWires: z.array(z.int().min(1).max(8)).min(1).optional(),
+      }),
+    )
+    .default([]),
+  /** The devices that have other network settings than in the working office. */
+  devices: z.array(z.strictObject({ id, network: networkSchema })).default([]),
   goals: z
     .array(z.strictObject({ type: z.literal('canReach'), deviceId: id, target: z.ipv4() }))
     .min(1),
@@ -187,25 +191,32 @@ export interface TicketData {
   readonly scenario: Scenario
 }
 
+interface Item {
+  readonly id: string
+}
+
+/** Overwrites what the ticket changes in the items of the office. */
+const change = <T extends Item>(items: readonly T[], changes: readonly Item[]): readonly T[] =>
+  items.map((item) => ({ ...item, ...changes.find(({ id }) => id === item.id) }))
+
+const findUnknown = (items: readonly Item[], changes: readonly Item[]): readonly string[] =>
+  changes.map(({ id }) => id).filter((id) => !items.some((item) => item.id === id))
+
 /** Puts the working office and the fault of the ticket together. */
 export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
-  const { rooms, devices, cables } = officeSchema.parse(office)
-  const { level, cables: changes, ...rest } = ticketSchema.parse(ticket)
+  const working = officeSchema.parse(office)
+  const { level, cables, devices, ...rest } = ticketSchema.parse(ticket)
 
   const scenario: Scenario = {
     ...rest,
-    rooms,
-    devices,
-    cables: cables.map((cable) => ({
-      ...cable,
-      ...changes.find((change) => change.id === cable.id),
-    })),
+    rooms: working.rooms,
+    devices: change(working.devices, devices),
+    cables: change(working.cables, cables),
   }
 
   const errors = [
-    ...changes
-      .filter((change) => !cables.some((cable) => cable.id === change.id))
-      .map((change) => `change of unknown cable ${change.id}`),
+    ...findUnknown(working.cables, cables).map((name) => `change of unknown cable ${name}`),
+    ...findUnknown(working.devices, devices).map((name) => `change of unknown device ${name}`),
     ...findReferenceErrors(scenario),
   ]
 

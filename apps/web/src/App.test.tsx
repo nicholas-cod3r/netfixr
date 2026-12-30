@@ -1,15 +1,23 @@
 import { tickets, type Ticket } from '@netfixr/content'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
+import { CLOSING_TIME, DARK_TIME, STARTING_TIME } from './desktop/use-power.ts'
 import { playPlug } from './sound/plug-sounds.ts'
+import { playButton } from './sound/switch-sounds.ts'
 import { pointer, sizeScene } from './test-support/render-room.ts'
 import { openLocalSession, type OpenSession } from './sessions/open-session.ts'
 
 vi.mock('./sound/plug-sounds.ts', () => ({ playPlug: vi.fn() }))
 
-const [ticket, powerTicket, wallTicket] = tickets as [Ticket, Ticket, Ticket]
+vi.mock('./sound/switch-sounds.ts', () => ({
+  playButton: vi.fn(),
+  playRocker: vi.fn(),
+  playRelay: vi.fn(),
+}))
+
+const [ticket, powerTicket, wallTicket, addressTicket] = tickets as [Ticket, Ticket, Ticket, Ticket]
 
 const setup = (openSession: OpenSession = openLocalSession) => {
   const result = render(<App tickets={tickets} openSession={openSession} initialLocale="en" />)
@@ -28,9 +36,29 @@ const play = async (openSession?: OpenSession) => {
 
 const button = (name: string) => screen.getByRole('button', { name })
 
+/** Sits down at a computer and opens its command line, unless that was left open. */
+const openTerminal = async (user: UserEvent, device: string) => {
+  await user.click(await screen.findByRole('button', { name: `Use ${device}` }))
+
+  if (!screen.queryByRole('log')) {
+    await user.click(button('Start'))
+    await user.keyboard('cmd{Enter}')
+  }
+}
+
+/** Lets the computers go on with turning on or off. */
+const wait = (time: number) => act(() => vi.advanceTimersByTimeAsync(time))
+
+/** From here on time passes only with `wait`. Clicks that have to be made meanwhile need no time. */
+const stopTime = (): void => {
+  vi.useFakeTimers()
+}
+
 afterEach(() => {
   cleanup()
   vi.mocked(playPlug).mockClear()
+  vi.mocked(playButton).mockClear()
+  vi.useRealTimers()
 })
 
 describe('starting a ticket', () => {
@@ -177,7 +205,7 @@ describe('playing', () => {
 
   it('runs commands on a computer', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Command' }))
     await user.keyboard('ping 192.168.1.1{Enter}')
     await waitFor(() => expect(screen.getByRole('log').textContent).toContain('General failure'))
@@ -188,42 +216,45 @@ describe('playing', () => {
 
   it('shows a computer that is off, but no command line', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: /^Power button of PC-02/ }))
-    await screen.findByRole('button', { name: 'Power button of PC-02, light off' })
+    await screen.findByRole('navigation')
+    stopTime()
+    fireEvent.click(button('Power button of PC-02, light on'))
+    await wait(CLOSING_TIME)
+    vi.useRealTimers()
     await user.click(button('Use PC-02'))
     expect(screen.getByRole('dialog').textContent).toContain('No signal')
     expect(screen.queryByRole('log')).toBeNull()
   })
 
-  it('returns the focus to the prompt when the window is clicked', async () => {
+  it('returns the focus to the prompt when the output is clicked', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     button('Back to the room').focus()
-    await user.click(screen.getByText('Command Prompt'))
+    await user.click(screen.getByRole('log'))
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Command' }))
   })
 
   it('keeps the output and the unfinished line of each computer', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     await user.keyboard('help{Enter}ping 1')
     await user.click(button('Back to the room'))
     await user.click(button('Open-plan office'))
-    await user.click(await screen.findByRole('button', { name: 'Use PC-01' }))
+    await openTerminal(user, 'PC-01')
     expect(screen.getByRole('log').textContent).toBe('')
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('')
     await user.click(button('Back to the room'))
     await user.click(button('Secretariat'))
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     expect(screen.getByRole('log').textContent).toContain('Lists the available commands')
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('ping 1')
   })
 
   it('closes the computer by a click beside it, but not by a click on it', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     const dialog = screen.getByRole('dialog')
-    await user.click(screen.getByText('Command Prompt'))
+    await user.click(screen.getByRole('heading', { name: 'Command Prompt' }))
     // Pressed inside and released outside, as when selecting text.
     fireEvent.mouseDown(screen.getByRole('log'))
     fireEvent.click(dialog)
@@ -238,7 +269,7 @@ describe('playing', () => {
 
   it('closes the computer with Esc', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -247,7 +278,7 @@ describe('playing', () => {
     const { user } = await play()
     await user.click(await screen.findByRole('button', { name: 'Close ticket' }))
     await screen.findByText(/still there/)
-    await user.click(button('Use PC-02'))
+    await openTerminal(user, 'PC-02')
     expect(screen.queryByText(/still there/)).toBeNull()
     await user.keyboard('{Enter}')
 
@@ -284,7 +315,7 @@ describe('playing', () => {
 
   it('leaves the computer behind when the player changes rooms', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await openTerminal(user, 'PC-02')
     await user.click(button('Server room'))
     await waitFor(() => expect(screen.queryByRole('log')).toBeNull())
   })
@@ -335,6 +366,135 @@ describe('playing', () => {
     expect(message.className).toBe('toast good')
     await user.click(button('Close ticket'))
     await screen.findByText(/^Fixed!/)
+  })
+
+  it('is solved by setting a free address of the office', async () => {
+    const { user } = setup()
+    await user.click(card(addressTicket))
+    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await user.click(button('Network: No internet access'))
+    await user.click(button('Network and internet settings'))
+    await user.click(screen.getByRole('button', { name: /^Ethernet/ }))
+
+    const save = async (ip: string) => {
+      for (const [name, value] of [
+        ['IP address', ip],
+        ['Gateway', '192.168.1.1'],
+      ] as const) {
+        const field = screen.getByRole('textbox', { name })
+        await user.clear(field)
+        await user.type(field, value)
+      }
+
+      await user.click(button('Save'))
+    }
+
+    await user.click(button('Edit IP assignment'))
+    await save('192.168.1')
+    await screen.findByText(/IP address is not valid/)
+    await save('192.168.1.21')
+    await screen.findByRole('button', { name: 'Network: IP address conflict' })
+    expect(screen.queryByText(/is not valid/)).toBeNull()
+    await user.click(button('Edit IP assignment'))
+    await save('192.168.1.22')
+    await screen.findByRole('button', { name: 'Network: Connected' })
+    await user.click(button('Back to the room'))
+    await user.click(button('Close ticket'))
+    await screen.findByText(/^Fixed!/)
+  })
+
+  it('shows on the monitor in the room what is on the screen', async () => {
+    const { user, container } = await play()
+    await openTerminal(user, 'PC-02')
+    await user.keyboard('help{Enter}')
+    await user.click(button('Back to the room'))
+    const picture = container.querySelector('.monitor-pictures')!
+    expect(picture.textContent).toContain('Lists the available commands')
+    // It cannot be used from there.
+    expect(picture.hasAttribute('inert')).toBe(true)
+    expect(screen.queryByRole('log')).toBeNull()
+  })
+
+  it('restarts a computer, which then has an empty desktop, and shuts it down', async () => {
+    const { user, container } = await play()
+    await openTerminal(user, 'PC-02')
+    const dialog = screen.getByRole('dialog')
+    const picture = () => container.querySelector('.monitor-pictures')!.textContent
+    stopTime()
+
+    const choose = (name: string) =>
+      ['Start', 'Power', name].forEach((item) => fireEvent.click(button(item)))
+
+    choose('Restart')
+    expect([dialog.textContent, picture()]).toEqual(['RestartingPC-02', 'Restarting'])
+    await wait(CLOSING_TIME)
+    expect([dialog.textContent, picture()]).toEqual(['PC-02', ''])
+    await wait(DARK_TIME)
+    expect([dialog.textContent, picture()]).toEqual(['Starting…PC-02', 'Starting…'])
+    await wait(STARTING_TIME)
+    expect(screen.queryByRole('log')).toBeNull()
+    choose('Shut down')
+    expect(picture()).toBe('Shutting down')
+    await wait(CLOSING_TIME)
+    expect(dialog.textContent).toContain('No signal')
+    expect(playButton).not.toHaveBeenCalled()
+  })
+
+  it('shuts a computer down with its button, but turns it off at once while it starts', async () => {
+    await play()
+    await screen.findByRole('navigation')
+    stopTime()
+    const press = () => fireEvent.click(button(isOn() ? on : off))
+    const [on, off] = ['Power button of PC-02, light on', 'Power button of PC-02, light off']
+    const isOn = () => screen.queryByRole('button', { name: on }) !== null
+    press()
+    await wait(CLOSING_TIME - 500)
+    // Impatience does not help.
+    press()
+    expect(isOn()).toBe(true)
+    await wait(500)
+    expect(isOn()).toBe(false)
+    press()
+    await wait(100)
+    expect(isOn()).toBe(true)
+    press()
+    await wait(100)
+    expect(isOn()).toBe(false)
+    press()
+    await wait(DARK_TIME + 100)
+    press()
+    await wait(100)
+    expect(isOn()).toBe(false)
+    expect(playButton).toHaveBeenCalledTimes(6)
+  })
+
+  it('completes the shutdown when the player leaves the room', async () => {
+    await play()
+    await screen.findByRole('navigation')
+    stopTime()
+    fireEvent.click(button('Power button of PC-02, light on'))
+    fireEvent.click(button('Server room'))
+    await wait(0)
+    expect(button('Server room').getAttribute('aria-current')).toBe('location')
+    fireEvent.click(button('Secretariat'))
+    await wait(0)
+    expect(button('Power button of PC-02, light off')).toBeTruthy()
+  })
+
+  it('leaves the windows of a computer as they were', async () => {
+    const { user } = await play()
+    await openTerminal(user, 'PC-02')
+    await user.click(button('Start'))
+    await user.click(button('Settings'))
+    await user.click(button('Back to the room'))
+    await user.click(button('Use PC-02'))
+
+    expect(screen.getAllByRole('region').map((item) => item.className)).toEqual([
+      'window settings active',
+      'window terminal',
+    ])
+
+    expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Command' }))
   })
 
   it('lets the player choose among the lines of the room', async () => {

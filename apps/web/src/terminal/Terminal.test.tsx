@@ -17,6 +17,7 @@ const setup = (...history: string[]) => {
       <Terminal
         entries={history.map(entry)}
         input={input}
+        active
         t={messages.en}
         onInput={setInput}
         onRun={onRun}

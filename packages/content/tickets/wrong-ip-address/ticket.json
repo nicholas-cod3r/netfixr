@@ -1,0 +1,23 @@
+{
+  "id": "wrong-ip-address",
+  "version": 1,
+  "level": 2,
+  "startRoomId": "secretariat",
+  "devices": [
+    {
+      "id": "pc-02",
+      "network": {
+        "ip": "192.168.10.22",
+        "prefix": 24,
+        "gateway": "192.168.10.1"
+      }
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-02",
+      "target": "8.8.8.8"
+    }
+  ]
+}

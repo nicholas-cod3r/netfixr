@@ -1,9 +1,11 @@
-import { FLOOR_Y, RACK, RACK_HOLES, RACK_UNIT, SCENE } from './layout.ts'
+import { FLOOR_Y, GLASS, RACK, RACK_HOLES, RACK_UNIT, SCENE, type PlacedDevice } from './layout.ts'
 import type { RoomLook } from './room-look.ts'
 
 interface Props {
   readonly kind: 'rack' | 'office'
   readonly look: RoomLook
+  /** The picture of their monitors lies behind the drawing and is seen through a hole. */
+  readonly computers: readonly PlacedDevice[]
 }
 
 /** The room goes on beyond the scene, so that it fills a window of any shape. */
@@ -109,10 +111,22 @@ const Whiteboard = () => (
   </g>
 )
 
-export const Backdrop = ({ kind, look }: Props) => (
-  <g className={`backdrop ${kind}`}>
+export const Backdrop = ({ kind, look, computers }: Props) => (
+  <g className={`backdrop ${kind}`} clipPath="url(#around-glass)">
     <defs>
       <Chrome />
+      <clipPath id="around-glass">
+        <path
+          clipRule="evenodd"
+          d={[
+            `M ${-BEYOND} ${-BEYOND} h ${3 * BEYOND} v ${3 * BEYOND} h ${-3 * BEYOND} Z`,
+            ...computers.map(
+              ({ x, y }) =>
+                `M ${x + GLASS.x} ${y + GLASS.y} h ${GLASS.width} v ${GLASS.height} h ${-GLASS.width} Z`,
+            ),
+          ].join(' ')}
+        />
+      </clipPath>
     </defs>
     <rect
       fill={look.wall}

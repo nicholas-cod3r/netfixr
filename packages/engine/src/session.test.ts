@@ -4,7 +4,7 @@ import { isSolved } from './evaluate.ts'
 import { createInitialState, type Goal } from './model.ts'
 import { observe } from './observe.ts'
 import { createLocalSession, ENGINE_VERSION, replay } from './session.ts'
-import { at, office, patch, withCables } from './test-support/scenario.ts'
+import { at, office, patch, withCables, withDevice } from './test-support/scenario.ts'
 
 const broken = withCables(office, patch('c-panel', 'rack', at('panel', 'front'), null))
 
@@ -20,6 +20,12 @@ describe('isSolved', () => {
   it('needs every goal', () => {
     expect(isSolved(state, [goal('pc-a', '8.8.8.8'), goal('pc-b', '192.168.1.1')])).toBe(true)
     expect(isSolved(state, [goal('pc-a', '8.8.8.8'), goal('pc-b', '192.168.1.99')])).toBe(false)
+  })
+
+  it('is not met by a computer that has taken the address of the internet', () => {
+    const self = withDevice(office, 'pc-a', { network: { ip: '8.8.8.8', prefix: 24 } })
+    expect(isSolved(createInitialState(self), [goal('pc-a', '8.8.8.8')])).toBe(false)
+    expect(isSolved(state, [goal('pc-a', '192.168.1.10')])).toBe(true)
   })
 
   it('is not met by an unknown device or a malformed address', () => {

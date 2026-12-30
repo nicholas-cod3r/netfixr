@@ -3,9 +3,10 @@ import {
   type Command,
   type EndIndex,
   type VisibleCable,
+  type VisibleDevice,
   type VisibleState,
 } from '@netfixr/engine'
-import { useState, type PointerEvent } from 'react'
+import { useState, type PointerEvent, type ReactNode } from 'react'
 import {
   cablePath,
   hangBelow,
@@ -24,6 +25,7 @@ import type { Carry, DragHandlers } from '../tools/use-carry.ts'
 import { onActivate } from './activate.ts'
 import { Backdrop } from './Backdrop.tsx'
 import { DeviceShape } from './DeviceShape.tsx'
+import { MonitorPictures } from './MonitorPictures.tsx'
 import { TurnButton } from './TurnButton.tsx'
 import {
   DRAG_THRESHOLD,
@@ -48,9 +50,12 @@ interface Props {
   readonly spots: Readonly<Record<string, PlugSpots>>
   /** Moves the tools, and tells where they are. */
   readonly carry: Pick<Carry, 'spots' | 'handlersFor' | 'cable'>
+  /** What the monitor of a computer shows, or null when it is dark. */
+  readonly renderScreen: (device: VisibleDevice) => ReactNode
   readonly onPlace: (cableId: string, spots: PlugSpots) => void
   /** Settles when the view shows the result. */
-  readonly onCommands: (commands: Command[]) => Promise<void>
+  readonly onCommands: (commands: Command[]) => Promise<unknown>
+  readonly onPressPower: (device: VisibleDevice) => void
   /** `position` is the middle of the device's screen on the page. */
   readonly onUseDevice: (deviceId: string, position: Point) => void
 }
@@ -63,14 +68,24 @@ interface HeldPlug {
 interface Drag extends HeldPlug {
   readonly from: Point
   /** Settles when the view shows that the plug has left its port. */
-  readonly pulled: Promise<void>
+  readonly pulled: Promise<unknown>
   readonly moved: boolean
 }
 
 const scenePoint = (event: PointerEvent<SVGSVGElement>): Point =>
   toScenePoint(event.currentTarget.getBoundingClientRect(), { x: event.clientX, y: event.clientY })
 
-export const RoomView = ({ view, t, spots, carry, onPlace, onCommands, onUseDevice }: Props) => {
+export const RoomView = ({
+  view,
+  t,
+  spots,
+  carry,
+  renderScreen,
+  onPlace,
+  onCommands,
+  onPressPower,
+  onUseDevice,
+}: Props) => {
   const [selected, setSelected] = useState<PlugRef | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   /** Dropped, but the result is not known yet. Until then the plug must not jump back. */
@@ -79,6 +94,8 @@ export const RoomView = ({ view, t, spots, carry, onPlace, onCommands, onUseDevi
   const held = drag?.moved ? drag : dropped
   const look = lookOf(view.currentRoomId)
   const layout = layoutRoom(view.devices, look.mirrored, side, carry.spots)
+
+  const computers = layout.devices.filter(({ device }) => device.kind === 'workstation')
 
   const cables = view.cables.filter(
     (cable) => layout.kind === 'office' || (cable.kind === 'patch') === (side === 'front'),
@@ -220,7 +237,7 @@ export const RoomView = ({ view, t, spots, carry, onPlace, onCommands, onUseDevi
         side={side}
         t={t}
         onUse={(position) => onUseDevice(id, position)}
-        onPressPower={() => void onCommands([{ type: 'pressPower', deviceId: id }])}
+        onPressPower={() => onPressPower(placed.device)}
       />
     )
 
@@ -323,6 +340,7 @@ export const RoomView = ({ view, t, spots, carry, onPlace, onCommands, onUseDevi
 
   return (
     <div className="room">
+      <MonitorPictures devices={computers} renderScreen={renderScreen} />
       <svg
         className="scene"
         viewBox={`0 ${SCENE.top} ${SCENE.width} ${SCENE.height}`}
@@ -331,7 +349,7 @@ export const RoomView = ({ view, t, spots, carry, onPlace, onCommands, onUseDevi
         onPointerUp={pointerUp}
         onPointerCancel={pointerCancel}
       >
-        <Backdrop kind={layout.kind} look={look} />
+        <Backdrop kind={layout.kind} look={look} computers={computers} />
         {layout.devices.map((placed) => !isTesterKind(placed.device.kind) && drawDevice(placed))}
         {layout.ports.map(
           (placed, index) => !isTesterKind(placed.deviceKind) && drawPort(placed, index),

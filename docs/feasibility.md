@@ -120,7 +120,6 @@ Egyik sem akadályozza a 2. fázist. Ha nincs más igény, az alapértelmezés s
 | Kérdés | Alapértelmezés |
 |---|---|
 | Ki készíti a grafikát? | Egyszerű, saját SVG-készlet |
-| Pontosan melyik CC licenc legyen a képeken? | CC BY-SA 4.0 |
 | Mi legyen a feladatszövegek licence? | CC BY-SA 4.0 |
 | Játszható legyen mobilon? | Asztali gépen és tableten igen, telefonon nem |
 | Járjon büntetés a tippekért? | Nem, csak a visszajelzésben látszanak |
@@ -158,4 +157,4 @@ Egyik sem akadályozza a 2. fázist. Ha nincs más igény, az alapértelmezés s
 | Adatbázis | eldöntve | PostgreSQL, Drizzle |
 | Hostolt böngészős játék | eldöntve | Böngészős kliens és vékony szerver |
 | Saját hostolás | elhalasztva | Docker Compose, a kiadással együtt |
-| AGPLv3 a kódra, CC SA a képekre | eldöntve | A CC licenc pontos változata nyitott |
+| AGPLv3 a kódra, CC SA a képekre | eldöntve | A képekre CC BY-SA 4.0 |

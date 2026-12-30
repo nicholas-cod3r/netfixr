@@ -1,11 +1,16 @@
 import type { Command, VisibleDevice, VisibleState } from '@netfixr/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { playPlug } from './plug-sounds.ts'
-import { createRoomSounds, TO_BATTERY_TIME, TO_MAINS_TIME } from './room-sounds.ts'
-import { playRelay, playRocker } from './switch-sounds.ts'
+import { BUTTON_TIME, createRoomSounds, TO_BATTERY_TIME, TO_MAINS_TIME } from './room-sounds.ts'
+import { playButton, playRelay, playRocker } from './switch-sounds.ts'
 
 vi.mock('./plug-sounds.ts', () => ({ playPlug: vi.fn() }))
-vi.mock('./switch-sounds.ts', () => ({ playRelay: vi.fn(), playRocker: vi.fn() }))
+
+vi.mock('./switch-sounds.ts', () => ({
+  playButton: vi.fn(),
+  playRelay: vi.fn(),
+  playRocker: vi.fn(),
+}))
 
 const device = (
   id: string,
@@ -56,7 +61,7 @@ describe('room sounds', () => {
     expect(vi.mocked(playPlug).mock.calls).toEqual([[kind, action]])
   })
 
-  it('let a rocker switch be heard, but not a power button', () => {
+  it('let a power button and a rocker switch be heard', () => {
     const { play } = createRoomSounds()
 
     const view = room(
@@ -65,8 +70,10 @@ describe('room sounds', () => {
     )
 
     play({ type: 'pressPower', deviceId: 'pc' }, view, view)
+    expect(playButton).toHaveBeenCalledOnce()
     expect(playRocker).not.toHaveBeenCalled()
     play({ type: 'pressPower', deviceId: 'strip' }, view, view)
+    expect(playButton).toHaveBeenCalledOnce()
     expect(vi.mocked(playRocker).mock.calls).toEqual([['off']])
   })
 
@@ -79,7 +86,7 @@ describe('room sounds', () => {
     createRoomSounds().play(command, onMains, onBattery)
     vi.runAllTimers()
 
-    for (const play of [playPlug, playRocker, playRelay]) {
+    for (const play of [playPlug, playButton, playRocker, playRelay]) {
       expect(play).not.toHaveBeenCalled()
     }
   })
@@ -121,9 +128,13 @@ describe('the relay of a UPS', () => {
 
   const press: Command = { type: 'pressPower', deviceId: 'ups' }
 
-  it('clicks at once when the UPS is turned on, and again when its test on the battery is over', () => {
+  it('clicks after the button when the UPS is turned on, and again when its test on the battery is over', () => {
     createRoomSounds().play(press, off, onMains)
-    vi.advanceTimersByTime(TO_MAINS_TIME - 1)
+    vi.advanceTimersByTime(BUTTON_TIME - 1)
+    expect(relays()).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(relays()).toEqual(['battery'])
+    vi.advanceTimersByTime(TO_MAINS_TIME - BUTTON_TIME - 1)
     expect(relays()).toEqual(['battery'])
     vi.advanceTimersByTime(1)
     expect(relays()).toEqual(['battery', 'on'])
@@ -141,8 +152,9 @@ describe('the relay of a UPS', () => {
     ['on without the mains', off, onBattery],
     ['off on the mains', onMains, off],
     ['off on the battery', onBattery, off],
-  ])('clicks once and at once when the UPS is turned %s', (_, before, after) => {
+  ])('clicks once, right after the button, when the UPS is turned %s', (_, before, after) => {
     createRoomSounds().play(press, before, after)
+    vi.advanceTimersByTime(BUTTON_TIME)
     expect(relays()).toEqual(['battery'])
     vi.runAllTimers()
     expect(relays()).toEqual(['battery'])
@@ -157,6 +169,7 @@ describe('the relay of a UPS', () => {
       const { play } = createRoomSounds()
       play(command, before, after)
       play(press, after, off)
+      vi.advanceTimersByTime(BUTTON_TIME)
       expect(relays()).toHaveLength(1)
       vi.runAllTimers()
       expect(relays()).toHaveLength(1)

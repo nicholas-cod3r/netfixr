@@ -1,7 +1,9 @@
 import type { Command, VisibleState } from '@netfixr/engine'
 import { playPlug } from './plug-sounds.ts'
-import { playRelay, playRocker } from './switch-sounds.ts'
+import { playButton, playRelay, playRocker } from './switch-sounds.ts'
 
+/** The relay of a UPS answers its own button only when that has been heard. */
+export const BUTTON_TIME = 250
 /** Longer than in reality, so that the relay is heard apart from the plug coming out. */
 export const TO_BATTERY_TIME = 500
 /** A UPS trusts the mains only after a while: when it is back, and also when the UPS is turned on. */
@@ -54,9 +56,8 @@ export const createRoomSounds = (): RoomSounds => {
         )
 
       if (earlier === 'off' || powerLight === 'off') {
-        // Its own button is answered at once.
         cancel(toBattery, id)
-        playRelay('battery')
+        later(toBattery, 'battery', BUTTON_TIME)
 
         // It starts from the battery, as a test of that, and goes over to the mains only then.
         if (powerLight === 'on') {
@@ -91,6 +92,8 @@ export const createRoomSounds = (): RoomSounds => {
 
           if (rocker) {
             playRocker(rocker)
+          } else {
+            playButton()
           }
 
           break

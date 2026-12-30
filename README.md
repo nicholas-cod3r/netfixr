@@ -2,8 +2,6 @@
 
 A browser game that teaches IT troubleshooting. You look after the network of a small office: trace cables, read link lights, use the computers and close tickets.
 
-**Status:** early version with three playable tickets, in English and Hungarian.
-
 ## Run it
 
 You need Node.js 24 or newer.

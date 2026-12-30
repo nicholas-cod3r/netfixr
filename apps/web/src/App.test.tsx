@@ -59,6 +59,7 @@ afterEach(() => {
   vi.mocked(playPlug).mockClear()
   vi.mocked(playButton).mockClear()
   vi.useRealTimers()
+  history.replaceState(null, '')
 })
 
 describe('starting a ticket', () => {

@@ -8,6 +8,7 @@ import { Monitor } from '../desktop/Monitor.tsx'
 import { PowerScreen } from '../desktop/PowerScreen.tsx'
 import { screenKey, usePower } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
+import { enterRoom, sitDown, standUp, useSteps } from '../navigation/places.ts'
 import type { Point } from '../office/layout.ts'
 import { RoomView } from '../office/RoomView.tsx'
 import { createRoomSounds } from '../sound/room-sounds.ts'
@@ -21,8 +22,11 @@ import { Technician } from './Technician.tsx'
 import { useGame } from './use-game.ts'
 
 interface Props {
+  readonly ticketId: string
   readonly session: GameSession
   readonly initialView: VisibleState
+  /** The one that the player is sitting at in the first room. */
+  readonly initialComputerId: string | undefined
   readonly text: TicketText
   readonly t: Messages
   /** Draws the bar above the page with something in its middle. */
@@ -33,8 +37,10 @@ interface Props {
 }
 
 export const GameScreen = ({
+  ticketId,
   session,
   initialView,
+  initialComputerId,
   text,
   t,
   renderTop,
@@ -61,8 +67,13 @@ export const GameScreen = ({
     },
   )
 
-  /** The computers that the player is sitting at. They wait while the player is in another room. */
-  const [usedIds, setUsedIds] = useState<readonly string[]>([])
+  /**
+   * The computer that the player is sitting at, by room. It waits while the player is in another room.
+   */
+  const [usedIds, setUsedIds] = useState<Readonly<Record<string, string | undefined>>>({
+    [initialView.currentRoomId]: initialComputerId,
+  })
+
   /** Where the clicked monitor is on the page, from which the large one grows. */
   const [origin, setOrigin] = useState<Point | null>(null)
 
@@ -78,7 +89,37 @@ export const GameScreen = ({
   /** They open in the same place, so only one at a time. */
   const [help, setHelp] = useState<'hint' | 'technician' | null>(null)
   const { view } = game
-  const used = view.devices.find((device) => usedIds.includes(device.id))
+  const used = view.devices.find(({ id }) => id === usedIds[view.currentRoomId])
+
+  const use = (roomId: string, computerId: string | undefined): void =>
+    setUsedIds((current) => ({ ...current, [roomId]: computerId }))
+
+  /** Where the player is going. A slow answer from the server may still show the room before. */
+  const destination = useRef(initialView.currentRoomId)
+
+  const goTo = async (roomId: string): Promise<void> => {
+    const { current: start } = destination
+
+    if (roomId === start) {
+      return
+    }
+
+    destination.current = roomId
+    power.completeAll()
+    setOrigin(null)
+
+    if (!(await game.run({ type: 'move', roomId }))) {
+      destination.current = start
+    }
+  }
+
+  useSteps((entry) => {
+    // Otherwise the player is leaving this game.
+    if (entry?.ticketId === ticketId && entry.roomId) {
+      use(entry.roomId, entry.computerId)
+      void goTo(entry.roomId)
+    }
+  })
 
   /** What had the focus before the monitor took it. */
   const opener = useRef<HTMLElement | null>(null)
@@ -170,9 +211,10 @@ export const GameScreen = ({
               type="button"
               aria-current={id === view.currentRoomId ? 'location' : undefined}
               onClick={() => {
-                power.completeAll()
-                setOrigin(null)
-                void game.run({ type: 'move', roomId: id })
+                if (id !== destination.current) {
+                  enterRoom({ roomId: id, computerId: usedIds[id] })
+                  void goTo(id)
+                }
               }}
             >
               {text.rooms[id]}
@@ -221,7 +263,8 @@ export const GameScreen = ({
                 setOrigin(position)
                 game.dismissNotice()
                 opener.current = document.activeElement as HTMLElement
-                setUsedIds([...usedIds, deviceId])
+                use(view.currentRoomId, deviceId)
+                sitDown({ roomId: view.currentRoomId, computerId: deviceId })
               }}
             />
             <div className="help">
@@ -253,7 +296,10 @@ export const GameScreen = ({
             standby={!used.desktop}
             notice={game.notice}
             t={t}
-            onLeave={() => setUsedIds(usedIds.filter((id) => id !== used.id))}
+            onLeave={() => {
+              use(view.currentRoomId, undefined)
+              standUp()
+            }}
           >
             {used.desktop ? renderScreen(used, true) : <p className="no-signal">{t.noSignal}</p>}
           </Monitor>

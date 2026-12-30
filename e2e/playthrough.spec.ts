@@ -257,6 +257,54 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   await expect(page.getByRole('status')).toContainText('Fixed!')
 })
 
+test('the back button of the browser leads back in the game, not out of it', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const room = page.getByRole('navigation').locator('[aria-current]')
+  const list = page.getByRole('button', { name: /^No internet in the secretariat/ })
+  const monitor = page.getByRole('dialog', { name: 'PC-02' })
+  await list.click()
+  await button('Use PC-02').click()
+  await expect(monitor).toBeVisible()
+  await button('Server room').click()
+  await expect(room).toHaveText('Server room')
+
+  await drag(
+    page,
+    page.getByRole('button', { name: /end 2: loose/ }),
+    button('Port 3 of IT-012, link light off'),
+  )
+
+  await expect(button('Port 3 of IT-012, link light on')).toBeVisible()
+  await page.goBack()
+  await expect(room).toHaveText('Secretariat')
+  await expect(monitor).toBeVisible()
+  await page.goBack()
+  await expect(monitor).toBeHidden()
+  await expect(room).toHaveText('Secretariat')
+  await page.goBack()
+  await expect(list).toContainText('In progress')
+  await page.goForward()
+  await expect(room).toHaveText('Secretariat')
+  await page.goForward()
+  await expect(monitor).toBeVisible()
+  // This leaves the computer, which is a step back too.
+  await page.keyboard.press('Escape')
+  await expect(monitor).toBeHidden()
+  await button('Server room').click()
+  // The cable has stayed plugged in.
+  await expect(button('Port 3 of IT-012, link light on')).toBeVisible()
+
+  // Nothing is saved yet, so the browser asks first. After that, only the tickets are left.
+  const asked = page.waitForEvent('dialog')
+  const reloaded = page.reload()
+  const question = await asked
+  expect(question.type()).toBe('beforeunload')
+  await question.accept()
+  await reloaded
+  await expect(list).toContainText('New')
+  expect(await page.evaluate(() => history.state as unknown)).toBeNull()
+})
+
 test('the game can be switched to Hungarian', async ({ page }) => {
   await page.getByRole('combobox').selectOption('hu')
   await page.getByRole('button', { name: /^Nincs internet a titkárságon/ }).click()

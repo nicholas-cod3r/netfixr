@@ -1,7 +1,7 @@
 import type { CableEnd, VisibleCable } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import { FLOOR_Y, SCENE, type RoomLayout } from '../office/layout.ts'
-import { cablePath, isSamePlug, numberOf, placePlugs, planMove } from './cabling.ts'
+import { isSamePlug, numberOf, placePlugs, planMove } from './cabling.ts'
 
 const p1 = { deviceId: 'switch', portId: '1' }
 const p2 = { deviceId: 'switch', portId: '2' }
@@ -117,15 +117,5 @@ describe('placePlugs', () => {
     const place = placePlugs(spare, 0, layout)
     expect(placePlugs(spare, 3, layout)).toEqual(place)
     expect(place[1].x).toBeGreaterThan(place[0].x)
-  })
-})
-
-describe('cablePath', () => {
-  it('runs from one plug to the other', () =>
-    expect(cablePath({ x: 1, y: 2 }, { x: 3, y: 4 })).toMatch(/^M 1 2 C .* 3 4$/))
-
-  it('bows out only when the plugs are above each other', () => {
-    expect(cablePath({ x: 200, y: 0 }, { x: 200, y: 100 })).toContain('C 150 ')
-    expect(cablePath({ x: 200, y: 0 }, { x: 300, y: 0 })).toContain('C 200 ')
   })
 })

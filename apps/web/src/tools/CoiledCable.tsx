@@ -1,8 +1,9 @@
-import { plugExit, Rj45Plug } from '../cabling/Rj45.tsx'
+import { endSpot } from '../cabling/cable-path.ts'
+import { Rj45Plug } from '../cabling/Rj45.tsx'
 import { COILED_CABLE } from './tool-sizes.ts'
 
 const [left, right] = COILED_CABLE.plugs
-const exit = left.y + plugExit(false)
+const exit = endSpot(left, 'rj45', false).y
 
 /** The turns of the coil, not quite on top of each other. */
 const turns = [

@@ -1,6 +1,6 @@
 import type { Messages } from '../i18n/messages.ts'
 import { middleOf } from './activate.ts'
-import { GLASS, type PlacedDevice, type Point } from './layout.ts'
+import { CASE_MIDDLE, GLASS, type PlacedDevice, type Point } from './layout.ts'
 import { PowerButton } from './PowerButton.tsx'
 
 interface Props {
@@ -16,7 +16,12 @@ const BEZEL =
   `M ${GLASS.x} ${GLASS.y} v ${GLASS.height} h ${GLASS.width} v ${-GLASS.height} Z`
 
 /** A desk with a monitor. The computer stands below with its back to the player, where the ports are. */
-export const Workstation = ({ placed: { device, x, y }, t, onUse, onPressPower }: Props) => (
+export const Workstation = ({
+  placed: { device, x, y, mirrored },
+  t,
+  onUse,
+  onPressPower,
+}: Props) => (
   <g className="device workstation" transform={`translate(${x} ${y})`}>
     <g
       className="screen"
@@ -60,14 +65,22 @@ export const Workstation = ({ placed: { device, x, y }, t, onUse, onPressPower }
     <rect className="handle" x={70} y={206} width={28} height={5} rx={2} />
 
     <rect className="case" x={168} y={182} width={94} height={132} rx={4} />
-    <rect className="case-inset" x={174} y={191} width={80} height={32} rx={2} />
+    <rect className="case-inset" x={175} y={191} width={80} height={32} rx={2} />
     <rect className="case-inset" x={176} y={228} width={78} height={48} rx={2} />
     <path
       className="case-slot"
-      d="M 182 233 h 9 v 5 h -9 Z M 182 242 h 9 v 5 h -9 Z M 182 251 h 9 v 5 h -9 Z M 182 260 h 9 v 5 h -9 Z"
+      transform={`translate(${mirrored ? 182 : 239} 0)`}
+      d="M 0 233 h 9 v 5 h -9 Z M 0 242 h 9 v 5 h -9 Z M 0 251 h 9 v 5 h -9 Z M 0 260 h 9 v 5 h -9 Z"
     />
     <path className="vents" d="M 180 284 H 250 M 180 291 H 250 M 180 298 H 250 M 180 305 H 250" />
-    <PowerButton device={device} t={t} x={236} y={207} radius={13} onPress={onPressPower} />
+    <PowerButton
+      device={device}
+      t={t}
+      x={mirrored ? 2 * CASE_MIDDLE - 194 : 194}
+      y={207}
+      radius={13}
+      onPress={onPressPower}
+    />
     <rect className="case-foot" x={176} y={314} width={16} height={6} />
     <rect className="case-foot" x={238} y={314} width={16} height={6} />
   </g>

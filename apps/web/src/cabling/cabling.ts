@@ -73,10 +73,3 @@ export const placePlugs = (
     b ?? (a ? restBeside(cable, a) : { x: onFloor.x + gap, y: onFloor.y }),
   ]
 }
-
-/** Cables hang through. Between ports above each other they also bow out, to keep the link lights visible. */
-export const cablePath = (a: Point, b: Point): string => {
-  const bow = 50 * (1 - Math.min(Math.abs(a.x - b.x) / 100, 1))
-  const sag = 30 + Math.hypot(a.x - b.x, a.y - b.y) * 0.15
-  return `M ${a.x} ${a.y} C ${a.x - bow} ${a.y + sag}, ${b.x - bow} ${b.y + sag}, ${b.x} ${b.y}`
-}

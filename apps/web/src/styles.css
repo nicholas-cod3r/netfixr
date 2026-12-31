@@ -1421,14 +1421,16 @@ button.primary:disabled {
   stroke-linecap: round;
 }
 
-.cable > path {
+.cable .cord {
+  /* Ends where the plug does, instead of covering it. */
+  stroke-linecap: butt;
   fill: none;
   stroke: var(--cable);
   stroke-width: 6;
   pointer-events: none;
 }
 
-.cable-power > path {
+.cable-power .cord {
   stroke-width: 9;
 }
 

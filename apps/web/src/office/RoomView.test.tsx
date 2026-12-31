@@ -722,10 +722,10 @@ describe('cable tester', () => {
   it('is drawn in front of the power cables and behind the network cables', () => {
     const { svg } = setup(testing)
 
-    const order = [...svg.querySelectorAll('.cable, .tester')].map((item) =>
+    const order = [...svg.querySelectorAll('.cord, .tester')].map((item) =>
       item.classList.contains('tester')
         ? 'tester'
-        : item.classList.contains('cable-power')
+        : item.closest('.cable-power')
           ? 'power'
           : 'patch',
     )

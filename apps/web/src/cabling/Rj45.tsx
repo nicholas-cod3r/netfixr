@@ -47,9 +47,6 @@ export const Rj45Jack = ({ led, index }: JackProps) => (
   </>
 )
 
-/** How far below its centre the cable leaves the plug. */
-export const plugExit = (pluggedIn: boolean): number => (pluggedIn ? 14 : 22)
-
 interface PlugProps {
   readonly pluggedIn: boolean
 }

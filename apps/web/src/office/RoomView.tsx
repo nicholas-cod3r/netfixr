@@ -7,8 +7,8 @@ import {
   type VisibleState,
 } from '@netfixr/engine'
 import { useState, type PointerEvent, type ReactNode } from 'react'
+import { endSpot, portBox, routeCable, toPath } from '../cabling/cable-path.ts'
 import {
-  cablePath,
   hangBelow,
   isSamePlug,
   numberOf,
@@ -18,7 +18,6 @@ import {
   type PlugSpots,
 } from '../cabling/cabling.ts'
 import { Jack, Plug } from '../cabling/Connectors.tsx'
-import { plugExit } from '../cabling/Rj45.tsx'
 import { cableColours, type Messages } from '../i18n/messages.ts'
 import { isTesterKind } from '../tools/TesterShape.tsx'
 import type { Carry, DragHandlers } from '../tools/use-carry.ts'
@@ -283,65 +282,107 @@ export const RoomView = ({
     )
   }
 
-  const drawCable = (cable: VisibleCable, index: number) => {
+  const obstacles = layout.ports.map(({ ref, port, ...centre }) => ({
+    ref,
+    box: portBox(centre, port.connector),
+  }))
+
+  /** What there is to draw of a cable. */
+  const describeCable = (cable: VisibleCable, index: number) => {
     const resting = placePlugs(cable, index, layout, spots[cable.id])
 
-    const heldPoint = (end: EndIndex): Point | null =>
-      held && isSamePlug(held.plug, { cableId: cable.id, end }) ? held.point : null
+    const describeEnd = (end: EndIndex) => {
+      const plug = { cableId: cable.id, end }
+      const ref = cable.ends[end]
+      const isHeld = held !== null && isSamePlug(held.plug, plug)
+      const point = isHeld ? held.point : resting[end]
+      const fits = connectorFor(cable.kind, end)
+      // A plug that is being moved has already left its port.
+      const isInPort = ref !== null && !isHeld
+      const placed = ref && layout.ports.find((item) => isSamePort(item.ref, ref))
 
-    const pointOf = (end: EndIndex): Point => heldPoint(end) ?? resting[end]
-    /** A plug that is being moved has already left its port. */
-    const isInPort = (end: EndIndex): boolean => cable.ends[end] !== null && !heldPoint(end)
+      return {
+        plug,
+        fits,
+        point,
+        isHeld,
+        isInPort,
+        placed,
+        // The jack of a tester lies in front of the power cables, so its plug has to do so too.
+        isBehind:
+          isInPort && placed !== undefined && placed !== null && !isTesterKind(placed.deviceKind),
+      }
+    }
 
-    const exitOf = (end: EndIndex): Point => ({
-      x: pointOf(end).x,
-      y: pointOf(end).y + plugExit(isInPort(end)),
-    })
+    const ends = [describeEnd(0), describeEnd(1)] as const
+    const [a, b] = ends.map(({ point, fits, isInPort }) => endSpot(point, fits, isInPort))
+    const isPatch = cable.kind === 'patch'
 
-    const colour = cable.spare
-      ? 'spare'
-      : cable.kind === 'patch'
-        ? numberOf(cable, cables) % cableColours.length
-        : 'power'
+    // While it is being dragged, a cable does not jump aside at every port on its way.
+    const others = ends.some(({ isHeld }) => isHeld)
+      ? []
+      : obstacles.filter(({ ref }) => !cable.ends.some((end) => isSamePort(end, ref)))
 
-    return (
-      <g key={cable.id} className={`cable cable-${colour}`}>
-        <path d={cablePath(exitOf(0), exitOf(1))} />
-        {([0, 1] as const).map((end) => {
-          const fits = connectorFor(cable.kind, end)
+    return {
+      cable,
+      ends,
+      path: toPath(
+        routeCable(
+          a!,
+          b!,
+          others.map(({ box }) => box),
+          isPatch ? 6 : 9,
+        ),
+      ),
+      isPatch,
+      className: `cable cable-${
+        cable.spare ? 'spare' : isPatch ? numberOf(cable, cables) % cableColours.length : 'power'
+      }`,
+    }
+  }
 
-          if (fits === 'captive') {
-            return null
-          }
+  type DrawnCable = ReturnType<typeof describeCable>
 
-          const plug = { cableId: cable.id, end }
-          const point = pointOf(end)
-          const ref = cable.ends[end]
-          const placed = ref && layout.ports.find((item) => isSamePort(item.ref, ref))
-          return (
-            <g
-              key={end}
-              className={isSamePlug(selected, plug) ? 'plug selected' : 'plug'}
-              data-cable={cable.id}
-              data-end={end}
-              role="button"
-              tabIndex={0}
-              aria-pressed={isSamePlug(selected, plug)}
-              aria-label={t.cableEnd(
-                nameOf(cable),
-                t.end(fits, end + 1),
-                placed ? describePort(placed) : null,
-              )}
-              transform={`translate(${point.x} ${point.y})`}
-              onKeyDown={onActivate(() => toggle(plug))}
-            >
-              <Plug fits={fits} pluggedIn={isInPort(end)} />
-            </g>
-          )
-        })}
+  const drawPlug = (
+    cable: VisibleCable,
+    { plug, fits, point, isInPort, placed }: DrawnCable['ends'][EndIndex],
+  ) =>
+    fits !== 'captive' && (
+      <g
+        key={plug.end}
+        className={isSamePlug(selected, plug) ? 'plug selected' : 'plug'}
+        data-cable={cable.id}
+        data-end={plug.end}
+        role="button"
+        tabIndex={0}
+        aria-pressed={isSamePlug(selected, plug)}
+        aria-label={t.cableEnd(
+          nameOf(cable),
+          t.end(fits, plug.end + 1),
+          placed ? describePort(placed) : null,
+        )}
+        transform={`translate(${point.x} ${point.y})`}
+        onKeyDown={onActivate(() => toggle(plug))}
+      >
+        <Plug fits={fits} pluggedIn={isInPort} />
       </g>
     )
-  }
+
+  const drawn = cables.map(describeCable)
+
+  /** The plugs that are in a port, which every cable passes in front of. */
+  const drawPlugsBehind = ({ cable, ends, className }: DrawnCable) => (
+    <g key={cable.id} className={className}>
+      {ends.map((end) => end.isBehind && drawPlug(cable, end))}
+    </g>
+  )
+
+  const drawCable = ({ cable, ends, path, className }: DrawnCable) => (
+    <g key={cable.id} className={className}>
+      <path className="cord" d={path} />
+      {ends.map((end) => !end.isBehind && drawPlug(cable, end))}
+    </g>
+  )
 
   return (
     <div className="room">
@@ -359,13 +400,14 @@ export const RoomView = ({
         {layout.ports.map(
           (placed, index) => !isTesterKind(placed.deviceKind) && drawPort(placed, index),
         )}
-        {cables.map((cable, index) => cable.kind !== 'patch' && drawCable(cable, index))}
+        {drawn.map(drawPlugsBehind)}
+        {drawn.map((item) => !item.isPatch && drawCable(item))}
         {/* The tools stand in front of the power cables, which would hang over their lamps. */}
         {layout.devices.map((placed) => isTesterKind(placed.device.kind) && drawDevice(placed))}
         {layout.ports.map(
           (placed, index) => isTesterKind(placed.deviceKind) && drawPort(placed, index),
         )}
-        {cables.map((cable, index) => cable.kind === 'patch' && drawCable(cable, index))}
+        {drawn.map((item) => item.isPatch && drawCable(item))}
         {layout.kind === 'rack' && (
           <TurnButton
             label={side === 'front' ? t.showRear : t.showFront}

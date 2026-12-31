@@ -199,7 +199,7 @@ const Rear = ({
     )}
     {device.kind === 'powerStrip' && (
       <>
-        <text x={x + 411} y={y + 43}>
+        <text x={x + 418} y={y + 60}>
           {device.label}
         </text>
         <RockerSwitch device={device} t={t} x={x + 485} y={y + 38} onPress={onPressPower} />

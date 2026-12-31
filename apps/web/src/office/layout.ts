@@ -72,6 +72,8 @@ export interface PlacedDevice extends Point {
   readonly device: VisibleDevice
   readonly width: number
   readonly height: number
+  /** A computer in a mirrored room, with everything at its rear the other way round. */
+  readonly mirrored: boolean
   readonly ports: readonly PlacedPort[]
 }
 
@@ -129,7 +131,8 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
   workstation: {
     width: 300,
     height: 320,
-    ports: { ...rackPorts, rj45: { x: 226, y: 252, gap: 0 }, inlet: { x: 196, y: 208, gap: 0 } },
+    // The power cable is on the side of the wall sockets, so that it does not hang over the other port.
+    ports: { ...rackPorts, rj45: { x: 204, y: 252, gap: 0 }, inlet: { x: 234, y: 208, gap: 0 } },
   },
   wallSocket: {
     width: 132,
@@ -155,7 +158,11 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
   testerRemote: testerShape('testerRemote'),
 }
 
-const place = (device: VisibleDevice, { x, y }: Point): PlacedDevice => {
+/** The middle of a computer case, from the corner of its desk. */
+export const CASE_MIDDLE = 215
+
+const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): PlacedDevice => {
+  const mirrored = inMirrored && device.kind === 'workstation'
   const { width, height, ports } = shapes[device.kind]
   const used: Record<Connector, number> = { rj45: 0, inlet: 0, captive: 0, schuko: 0, c13: 0 }
   return {
@@ -164,6 +171,7 @@ const place = (device: VisibleDevice, { x, y }: Point): PlacedDevice => {
     y,
     width,
     height,
+    mirrored,
     ports: device.ports.map((port) => {
       const row = ports[port.connector]
       return {
@@ -171,7 +179,7 @@ const place = (device: VisibleDevice, { x, y }: Point): PlacedDevice => {
         port,
         deviceLabel: device.label,
         deviceKind: device.kind,
-        x: x + row.x + used[port.connector]++ * row.gap,
+        x: x + (mirrored ? 2 * CASE_MIDDLE - row.x : row.x) + used[port.connector]++ * row.gap,
         y: y + row.y,
       }
     }),
@@ -298,7 +306,7 @@ export const layoutRoom = (
     const { width } = shapes[device.kind]
     const x = mirrored ? SCENE.width - roomX - width : roomX
     roomX += width + ROOM_GAP
-    return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 })
+    return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 }, mirrored)
   })
 
   return { kind: 'office', devices, ports: devices.flatMap((device) => device.ports) }

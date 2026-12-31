@@ -105,6 +105,7 @@ export const createRoomSounds = (): RoomSounds => {
         case 'configureNetwork':
         case 'browse':
         case 'configureRouter':
+        case 'advanceOnt':
         case 'shutDown':
         case 'restart':
         case 'placeTool':

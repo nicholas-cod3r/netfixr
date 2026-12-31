@@ -18,6 +18,7 @@ type Size = readonly [halfWidth: number, up: number, down: number]
 /** Of the ports with a plug in them, from the centre. The last number is where the cable leaves. */
 const portSizes: Readonly<Record<Connector, Size>> = {
   rj45: [17, 18, 14],
+  sc: [13, 14, 16],
   inlet: [23, 18, 20],
   c13: [23, 18, 20],
   schuko: [23, 23, 19],
@@ -27,6 +28,7 @@ const portSizes: Readonly<Record<Connector, Size>> = {
 /** Of the plugs that are not in a port. */
 const looseSizes: Readonly<Record<Connector, Size>> = {
   rj45: [12, 22, 23],
+  sc: [8, 20, 23],
   inlet: [19, 22, 23],
   c13: [21, 25, 23],
   schuko: [20, 25, 23],

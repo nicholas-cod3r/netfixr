@@ -109,7 +109,7 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
 
 test('the player finds a broken wire with the cable tester', async ({ page }) => {
   const button = (name: string | RegExp) => page.getByRole('button', { name })
-  const lamps = page.getByRole('img', { name: /^Lamps of/ })
+  const lamps = page.getByRole('img', { name: /^Lamps of MASTER/ })
   await button(/since the whiteboard/).click()
   await page.getByRole('button', { name: 'Ticket', exact: true }).click()
   await button('Tools').click()
@@ -460,6 +460,31 @@ test('the player corrects the DNS server of a Linux computer', async ({ page }) 
   await page.keyboard.press('Escape')
   await button('Close ticket').click()
   await expect(page.getByRole('status')).toContainText('Fixed!')
+})
+
+test('there is internet only when the ONT is registered with the provider', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const lamps = page.getByRole('img', { name: /^Lamps of ISP-01/ })
+  await page.getByRole('button', { name: /^No internet in the secretariat/ }).click()
+  await button('Server room').click()
+  await button('Ticket').click()
+  await expect(lamps).toHaveAccessibleName('Lamps of ISP-01, lit: POWER, PON')
+
+  await drag(page, button('Optical cable, plug: Port PON of ISP-01'), page.locator('.gauge'))
+
+  await expect(lamps).toHaveAccessibleName('Lamps of ISP-01, lit: POWER, LOS')
+  await expect(button('Port WAN of IT-013, link light on')).toBeVisible()
+  await drag(page, button('Optical cable, plug: loose'), button('Port PON of ISP-01'))
+  await expect(page.locator('.ont .blinking')).toBeVisible()
+
+  // The time passes in the other rooms too.
+  await button('Open-plan office').click()
+  await button('Use PC-01').click()
+  await expect(button('Network: No internet access')).toBeVisible()
+  await expect(button('Network: Connected')).toBeVisible({ timeout: 9000 })
+  await button('Back to the room').click()
+  await button('Server room').click()
+  await expect(lamps).toHaveAccessibleName('Lamps of ISP-01, lit: POWER, PON')
 })
 
 test('the game can be switched to Hungarian', async ({ page }) => {

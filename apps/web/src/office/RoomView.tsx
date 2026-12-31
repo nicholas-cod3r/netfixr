@@ -10,6 +10,7 @@ import { useState, type PointerEvent, type ReactNode } from 'react'
 import { endSpot, portBox, routeCable, toPath } from '../cabling/cable-path.ts'
 import {
   hangBelow,
+  isNetworkCable,
   isSamePlug,
   numberOf,
   placePlugs,
@@ -101,7 +102,7 @@ export const RoomView = ({
   const computers = layout.devices.filter(({ device }) => device.kind === 'workstation')
 
   const cables = view.cables.filter(
-    (cable) => layout.kind === 'office' || (cable.kind === 'patch') === (side === 'front'),
+    (cable) => layout.kind === 'office' || isNetworkCable(cable) === (side === 'front'),
   )
 
   const movePlug = (plug: PlugRef, target: PlacedPort | null, dropped?: Drag): void => {
@@ -256,6 +257,12 @@ export const RoomView = ({
 
   const drawPort = (placed: PlacedPort, index: number) => {
     const { port, ref } = placed
+
+    // The fibre goes on to the ceiling there, without anything to be seen.
+    if (placed.deviceKind === 'fibreEntry') {
+      return null
+    }
+
     const className = `port ${placed.deviceKind}${port.connector === fitting ? ' target' : ''}`
 
     const common = {
@@ -316,7 +323,14 @@ export const RoomView = ({
 
     const ends = [describeEnd(0), describeEnd(1)] as const
     const [a, b] = ends.map(({ point, fits, isInPort }) => endSpot(point, fits, isInPort))
-    const isPatch = cable.kind === 'patch'
+    const isNetwork = isNetworkCable(cable)
+
+    const colour =
+      cable.kind === 'patch'
+        ? numberOf(cable, cables) % cableColours.length
+        : isNetwork
+          ? 'fibre'
+          : 'power'
 
     // While it is being dragged, a cable does not jump aside at every port on its way.
     const others = ends.some(({ isHeld }) => isHeld)
@@ -331,13 +345,11 @@ export const RoomView = ({
           a!,
           b!,
           others.map(({ box }) => box),
-          isPatch ? 6 : 9,
+          isNetwork ? 6 : 9,
         ),
       ),
-      isPatch,
-      className: `cable cable-${
-        cable.spare ? 'spare' : isPatch ? numberOf(cable, cables) % cableColours.length : 'power'
-      }`,
+      isNetwork,
+      className: `cable cable-${cable.spare ? 'spare' : colour}`,
     }
   }
 
@@ -401,13 +413,13 @@ export const RoomView = ({
           (placed, index) => !isTesterKind(placed.deviceKind) && drawPort(placed, index),
         )}
         {drawn.map(drawPlugsBehind)}
-        {drawn.map((item) => !item.isPatch && drawCable(item))}
+        {drawn.map((item) => !item.isNetwork && drawCable(item))}
         {/* The tools stand in front of the power cables, which would hang over their lamps. */}
         {layout.devices.map((placed) => isTesterKind(placed.device.kind) && drawDevice(placed))}
         {layout.ports.map(
           (placed, index) => isTesterKind(placed.deviceKind) && drawPort(placed, index),
         )}
-        {drawn.map((item) => item.isPatch && drawCable(item))}
+        {drawn.map((item) => item.isNetwork && drawCable(item))}
         {layout.kind === 'rack' && (
           <TurnButton
             label={side === 'front' ? t.showRear : t.showFront}

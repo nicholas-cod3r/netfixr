@@ -1,6 +1,6 @@
 {
   "id": "no-free-address",
-  "version": 1,
+  "version": 2,
   "level": 2,
   "startRoomId": "secretariat",
   "devices": [

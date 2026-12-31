@@ -1,7 +1,7 @@
-import type { GameSession, VisibleState } from '@netfixr/engine'
+import type { GameSession, VisibleState, WaitingOnt } from '@netfixr/engine'
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { useGame } from './use-game.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ONT_TIMES, useGame } from './use-game.ts'
 
 const view = (currentRoomId: string): VisibleState => ({
   rooms: [],
@@ -9,6 +9,7 @@ const view = (currentRoomId: string): VisibleState => ({
   devices: [],
   cables: [],
   tools: [],
+  waiting: [],
 })
 
 const move = (roomId: string) => ({ type: 'move', roomId }) as const
@@ -30,6 +31,65 @@ const setup = (overrides: Partial<GameSession>) => {
     ...renderHook(() => useGame(session, view('start'), onAccepted, onSolved)),
   }
 }
+
+describe('an ONT that is busy', () => {
+  const starting: WaitingOnt = { deviceId: 'ont', phase: 'starting' }
+  const registering: WaitingOnt = { deviceId: 'ont', phase: 'registering' }
+  const during = (...waiting: WaitingOnt[]) => ({ view: { ...view('a'), waiting } })
+  const wait = (time: number) => act(() => vi.advanceTimersByTimeAsync(time))
+  const dispatch = vi.fn<GameSession['dispatch']>()
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    dispatch.mockReset()
+  })
+
+  afterEach(() => void vi.useRealTimers())
+
+  const sent = () =>
+    dispatch.mock.calls.map(([command]) => command).filter(({ type }) => type === 'advanceOnt')
+
+  it('gets on after its time, whatever the player does meanwhile', async () => {
+    dispatch.mockResolvedValue(during(starting))
+    const { result, onAccepted } = setup({ dispatch })
+    await act(() => result.current.run(move('a')))
+    await wait(ONT_TIMES.starting - 1000)
+    await act(() => result.current.run(move('a')))
+    expect(sent()).toEqual([])
+    dispatch.mockResolvedValue(during(registering))
+    await wait(1000)
+    expect(sent()).toEqual([{ type: 'advanceOnt', ...starting }])
+    dispatch.mockResolvedValue(during())
+    await wait(ONT_TIMES.registering)
+    expect(sent()).toHaveLength(2)
+    await wait(60_000)
+    expect(sent()).toHaveLength(2)
+    expect(result.current.view.waiting).toEqual([])
+    expect(onAccepted).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the message of the game alone, and tries again without a connection', async () => {
+    dispatch.mockResolvedValueOnce({ ...during(registering), error: 'portOccupied' })
+    dispatch.mockRejectedValueOnce(new Error('offline'))
+    dispatch.mockResolvedValue(during())
+    const { result } = setup({ dispatch })
+    await act(() => result.current.run(move('a')))
+    await wait(ONT_TIMES.registering)
+    expect([sent().length, result.current.view.waiting]).toEqual([1, [registering]])
+    await wait(ONT_TIMES.registering)
+    expect([sent().length, result.current.view.waiting]).toEqual([2, []])
+    expect(result.current.notice).toBe('portOccupied')
+  })
+
+  it('is forgotten when the player leaves the game', async () => {
+    dispatch.mockResolvedValue(during(starting))
+    const { result, unmount } = setup({ dispatch })
+    await act(() => result.current.run(move('a')))
+    unmount()
+    await wait(60_000)
+    expect(sent()).toEqual([])
+  })
+})
 
 describe('useGame', () => {
   it('starts from the initial view', () => {

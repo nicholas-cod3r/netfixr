@@ -40,7 +40,8 @@ const equipment = [
   device('panel', 'patchPanel', ...eight),
   device('switch', 'switch', ...eight, 'inlet'),
   device('router', 'router', 'rj45', 'rj45', 'inlet'),
-  device('internet', 'internetSocket', 'rj45'),
+  device('fibre', 'fibreEntry', 'captive'),
+  device('ont', 'ont', 'rj45', 'sc', 'inlet'),
   device('ups', 'ups', 'inlet', 'c13', 'c13', 'c13', 'c13'),
   device('strip', 'powerStrip', 'captive', ...Array.from({ length: 6 }, (): Connector => 'schuko')),
   device('outlet', 'powerOutlet', 'schuko', 'schuko'),
@@ -66,7 +67,7 @@ describe('layoutRoom', () => {
     expect(layout.kind).toBe('rack')
 
     const stack = layout.devices
-      .filter(({ device: { kind } }) => kind !== 'powerOutlet' && kind !== 'internetSocket')
+      .filter(({ device: { kind } }) => !['powerOutlet', 'fibreEntry', 'ont'].includes(kind))
       .sort((a, b) => a.y - b.y)
 
     stack.forEach((item, index) => {
@@ -90,18 +91,19 @@ describe('layoutRoom', () => {
     const connectors = (layout: typeof rack) =>
       new Set(layout.ports.map((item) => item.port.connector))
 
-    expect([...connectors(rack)]).toEqual(['rj45'])
+    expect([...connectors(rack)]).toEqual(['rj45', 'captive', 'sc'])
     expect([...connectors(rear)].sort()).toEqual(['c13', 'captive', 'inlet', 'schuko'])
 
     expect(rack.devices.map((item) => item.device.id)).toEqual([
       'panel',
       'switch',
       'router',
-      'internet',
+      'fibre',
+      'ont',
       'ups',
     ])
 
-    // Only the socket of the internet provider is missing there.
+    // Only the optical cable is missing there.
     expect(rear.devices).toHaveLength(equipment.length - 1)
   })
 

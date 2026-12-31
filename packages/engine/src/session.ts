@@ -5,7 +5,7 @@ import { observe, type VisibleState } from './observe.ts'
 import { fail, ok, type Result } from './result.ts'
 
 /** Raise this whenever the same command log could lead to a different outcome than before. */
-export const ENGINE_VERSION = 5
+export const ENGINE_VERSION = 6
 
 export interface SaveGame {
   readonly engineVersion: number

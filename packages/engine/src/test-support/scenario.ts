@@ -40,6 +40,11 @@ export const patch = (id: string, roomId: string, a: PortRef | null, b: PortRef 
   ends: [a, b],
 })
 
+export const fibre = (id: string, roomId: string, a: PortRef | null, b: PortRef | null): Cable => ({
+  ...patch(id, roomId, a, b),
+  kind: 'fibre',
+})
+
 /** In the bag when there is no room. */
 export const spareCable = (roomId?: string): Cable => ({
   id: 'spare',
@@ -102,11 +107,21 @@ export const office: Scenario = {
       },
     },
     {
-      id: 'internet',
-      kind: 'internetSocket',
+      id: 'ont',
+      kind: 'ont',
       roomId: 'rack',
-      label: 'NET',
-      ports: [{ id: 'line', label: 'NET' }],
+      label: 'ONT',
+      ports: [
+        { id: 'lan', label: 'LAN' },
+        { id: 'pon', label: 'PON', connector: 'sc' },
+      ],
+    },
+    {
+      id: 'fibre-entry',
+      kind: 'fibreEntry',
+      roomId: 'rack',
+      label: 'F1',
+      ports: [{ id: 'fibre', label: 'FIBRE', connector: 'captive' }],
     },
     workstation('pc-b', 'rack', '192.168.1.20', '192.168.1.1'),
   ],
@@ -115,7 +130,8 @@ export const office: Scenario = {
     patch('c-pc', 'office', at('pc-a', 'lan'), at('socket', 'front')),
     patch('c-panel', 'rack', at('panel', 'front'), at('switch', '1')),
     patch('c-router', 'rack', at('switch', '2'), at('router', 'lan')),
-    patch('c-wan', 'rack', at('router', 'wan'), at('internet', 'line')),
+    patch('c-wan', 'rack', at('router', 'wan'), at('ont', 'lan')),
+    fibre('c-fibre', 'rack', at('fibre-entry', 'fibre'), at('ont', 'pon')),
     patch('c-pc-b', 'rack', at('pc-b', 'lan'), at('switch', '3')),
     patch('c-spare', 'rack', null, null),
   ],
@@ -139,7 +155,7 @@ export const cord = (id: string, roomId: string, a: PortRef | null, b: PortRef |
 
 /**
  * The same office with electricity: pc-a is on a wall outlet, the switch and the router are on a power
- * strip behind a UPS. pc-b needs none.
+ * strip behind a UPS, and the ONT is on a wall outlet. pc-b needs none.
  */
 export const poweredOffice: Scenario = {
   ...office,
@@ -150,6 +166,7 @@ export const poweredOffice: Scenario = {
           return { ...device, on: true, ports: [...device.ports, inlet] }
         case 'switch':
         case 'router':
+        case 'ont':
           return { ...device, ports: [...device.ports, inlet] }
         default:
           return device
@@ -187,6 +204,7 @@ export const poweredOffice: Scenario = {
     cord('j-strip', 'rack', at('ups', '1'), at('strip', 'ac')),
     power('p-switch', 'rack', at('strip', '1'), at('switch', 'ac')),
     power('p-router', 'rack', at('strip', '2'), at('router', 'ac')),
+    power('p-ont', 'rack', at('outlet-b', '2'), at('ont', 'ac')),
   ],
 }
 

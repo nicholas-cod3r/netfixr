@@ -122,6 +122,11 @@ describe.each(locales)('messages in %s', (locale) => {
     expect(t.lamps('MASTER', none)).not.toMatch(/\d|: $/)
   })
 
+  it('list the lamps that have names', () => {
+    expect(t.namedLamps('ISP-01', ['POWER', 'LOS'])).toMatch(/ISP-01.*: POWER, LOS$/)
+    expect(t.namedLamps('ISP-01', [])).toBe(t.lamps('ISP-01', []))
+  })
+
   it('tell a loose cable end from a plugged one', () => {
     expect(t.cableEnd('c', 'end 1', 'port X')).toMatch(/^C, end 1: port X$/)
     expect(t.cableEnd('c', 'end 1', null)).not.toContain('null')
@@ -132,15 +137,15 @@ describe.each(locales)('messages in %s', (locale) => {
 
     const texts = [
       t.level(1),
-      ...(['patch', 'power', 'cord'] as const).map((kind) => t.cable(kind, 0)),
-      ...(['rj45', 'schuko', 'c13', 'inlet'] as const).map((fits) => t.end(fits, 1)),
+      ...(['patch', 'fibre', 'power', 'cord'] as const).map((kind) => t.cable(kind, 0)),
+      ...(['rj45', 'sc', 'schuko', 'c13', 'inlet'] as const).map((fits) => t.end(fits, 1)),
       t.selectedCable('c'),
       t.openTerminal('d'),
       ...(['on', 'off', 'battery', null] as const).map((light) => t.powerButton('d', light)),
       ...(['on', 'off'] as const).map((light) => t.rockerSwitch('d', light)),
       t.cableEnd('c', 'e', 'p'),
       t.cableEnd('c', 'e', null),
-      ...(['inlet', 'captive', 'schuko', 'c13', 'rj45'] as const).flatMap((connector) =>
+      ...(['inlet', 'captive', 'schuko', 'c13', 'rj45', 'sc'] as const).flatMap((connector) =>
         (['idle', 'off', null] as const).map((led) => t.port('d', { label: '1', connector, led })),
       ),
       t.bringHere('r'),

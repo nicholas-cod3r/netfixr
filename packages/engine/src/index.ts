@@ -24,6 +24,7 @@ export {
   type Goal,
   type Lease,
   type NetworkInfo,
+  type OntPhase,
   type OperatingSystem,
   type PortRef,
   type Reservation,
@@ -31,6 +32,7 @@ export {
   type TerminalEntry,
   type TesterKind,
   type ToolKind,
+  type WaitingOnt,
 } from './model.ts'
 
 export {

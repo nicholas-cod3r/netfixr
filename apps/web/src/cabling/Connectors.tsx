@@ -9,6 +9,7 @@ import {
   SchukoPlug,
 } from './PowerPlugs.tsx'
 import { Rj45Jack, Rj45Plug } from './Rj45.tsx'
+import { ScJack, ScPlug } from './Sc.tsx'
 
 interface JackProps {
   readonly port: VisiblePort
@@ -19,6 +20,8 @@ export const Jack = ({ port, index }: JackProps) => {
   switch (port.connector) {
     case 'rj45':
       return <Rj45Jack led={port.led} index={index} />
+    case 'sc':
+      return <ScJack />
     case 'inlet':
       return <C14Inlet />
     case 'captive':
@@ -40,6 +43,8 @@ export const Plug = ({ fits, pluggedIn }: PlugProps) => {
   switch (fits) {
     case 'rj45':
       return <Rj45Plug pluggedIn={pluggedIn} />
+    case 'sc':
+      return <ScPlug pluggedIn={pluggedIn} />
     case 'inlet':
       return <C13Plug pluggedIn={pluggedIn} />
     case 'schuko':

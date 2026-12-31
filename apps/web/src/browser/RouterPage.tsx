@@ -89,7 +89,9 @@ export const RouterPage = ({ label, settings, edit, onEdit, onSave }: Props) => 
           <dt>Status</dt>
           <dd className={online ? 'good' : 'bad'}>{online ? 'Connected' : 'Not connected'}</dd>
           <dt>Public IP address</dt>
-          <dd>{internetIp || 'None. Check the cable in the WAN port.'}</dd>
+          <dd>
+            {internetIp || 'None. Check the cable in the WAN port and the device of the provider.'}
+          </dd>
         </dl>
         <p>
           All devices of the local network share this one address on the internet. The router

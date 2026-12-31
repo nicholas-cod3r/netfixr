@@ -153,7 +153,11 @@ describe('the page of the router', () => {
 
   it('shows when there is no internet connection', () => {
     setup({ page: routerPage({ online: false, internetIp: '' }) })
-    expect(definitions()).toEqual(['Not connected', 'None. Check the cable in the WAN port.'])
+
+    expect(definitions()).toEqual([
+      'Not connected',
+      'None. Check the cable in the WAN port and the device of the provider.',
+    ])
   })
 
   it('lists the given addresses, and the reservations under their own title', () => {

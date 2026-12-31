@@ -42,6 +42,7 @@ const room = (...devices: VisibleDevice[]): VisibleState => ({
   devices,
   cables: [],
   tools: [],
+  waiting: [],
 })
 
 const setup = () => {

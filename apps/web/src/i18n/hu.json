@@ -31,11 +31,13 @@
       "purple": "lila kábel",
       "orange": "narancssárga kábel"
     },
+    "fibre": "optikai kábel",
     "power": "{number}. tápkábel",
     "cord": "{number}. elosztókábel"
   },
   "end": {
     "rj45": "{number}. vég",
+    "sc": "dugó",
     "schuko": "villásdugó",
     "c13": "szünetmentes felőli dugó",
     "inlet": "készülék felőli dugó"

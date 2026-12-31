@@ -25,6 +25,8 @@ const endIndex = z.union([z.literal(0), z.literal(1)])
 const address = z.string().max(50)
 const portRef = z.strictObject({ deviceId: id, portId: id })
 
+const waitingPhaseSchema = z.enum(['starting', 'registering'])
+
 export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move'), roomId: id }),
   z.strictObject({ type: z.literal('plugCable'), cableId: id, end: endIndex, port: portRef }),
@@ -55,6 +57,7 @@ export const commandSchema = z.discriminatedUnion('type', [
     last: address,
     reservations: z.array(z.strictObject({ mac: address, ip: address })).max(100),
   }),
+  z.strictObject({ type: z.literal('advanceOnt'), deviceId: id, phase: waitingPhaseSchema }),
   z.strictObject({ type: z.literal('placeTool'), toolId: id }),
   z.strictObject({ type: z.literal('packTool'), toolId: id }),
   z.strictObject({
@@ -168,7 +171,8 @@ const deviceKindSchema = z.enum([
   'patchPanel',
   'switch',
   'router',
-  'internetSocket',
+  'fibreEntry',
+  'ont',
   'printer',
   'powerOutlet',
   'powerStrip',
@@ -188,7 +192,7 @@ export const visibleStateSchema = z.strictObject({
         z.strictObject({
           id,
           label: z.string(),
-          connector: z.enum(['rj45', 'inlet', 'captive', 'schuko', 'c13']),
+          connector: z.enum(['rj45', 'sc', 'inlet', 'captive', 'schuko', 'c13']),
           led: z.enum(['off', 'idle', 'light', 'busy']).nullable(),
           occupied: z.boolean(),
         }),
@@ -206,13 +210,14 @@ export const visibleStateSchema = z.strictObject({
         })
         .optional(),
       panel: z.strictObject({ network: networkInfoSchema, starts: z.int() }).optional(),
+      ont: z.enum(['starting', 'registering', 'online', 'lost']).optional(),
       lamps: z.array(z.boolean()).length(8).optional(),
     }),
   ),
   cables: z.array(
     z.strictObject({
       id,
-      kind: z.enum(['patch', 'power', 'cord']),
+      kind: z.enum(['patch', 'fibre', 'power', 'cord']),
       spare: z.literal(true).optional(),
       ends: z.tuple([cableEndSchema, cableEndSchema]),
     }),
@@ -225,6 +230,7 @@ export const visibleStateSchema = z.strictObject({
       roomId: id.nullable(),
     }),
   ),
+  waiting: z.array(z.strictObject({ deviceId: id, phase: waitingPhaseSchema })),
 }) satisfies z.ZodType<VisibleState>
 
 export const dispatchResultSchema = z.strictObject({

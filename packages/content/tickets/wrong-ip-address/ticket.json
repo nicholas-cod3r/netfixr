@@ -1,6 +1,6 @@
 {
   "id": "wrong-ip-address",
-  "version": 3,
+  "version": 4,
   "level": 2,
   "startRoomId": "secretariat",
   "devices": [

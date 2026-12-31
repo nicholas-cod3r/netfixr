@@ -58,6 +58,8 @@ export interface Messages {
   readonly putAway: string
   /** `lamps` tells for the wires 1 to 8 whether their lamp lights up. */
   readonly lamps: (tester: string, lamps: readonly boolean[]) => string
+  /** For the lamps that have names instead of numbers. */
+  readonly namedLamps: (device: string, lit: readonly string[]) => string
   readonly callTechnician: string
   readonly whichLine: string
   readonly whichFault: string
@@ -76,6 +78,12 @@ export const cableColours = ['blue', 'yellow', 'pink', 'green', 'purple', 'orang
 /** Puts the values into the places marked as `{name}`. */
 const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
   text.replace(/\{(\w+)\}/g, (_place, name: string) => String(values[name]))
+
+const listLamps = (
+  { lit, none }: Readonly<Record<'lit' | 'none', string>>,
+  tester: string,
+  lamps: string,
+): string => fill(lamps === '' ? none : lit, { tester, lamps })
 
 /** English is the reference: every other language needs the same texts. */
 const createMessages = (texts: typeof en): Messages => ({
@@ -106,6 +114,9 @@ const createMessages = (texts: typeof en): Messages => ({
       case 'c13':
         return fill(texts.port.outlet, { device, label })
 
+      case 'sc':
+        return fill(texts.port.network.noLight, { device, label })
+
       case 'rj45': {
         const light = led === null ? 'noLight' : led === 'off' ? 'lightOff' : 'lightOn'
         return fill(texts.port.network[light], { device, label })
@@ -113,10 +124,8 @@ const createMessages = (texts: typeof en): Messages => ({
     }
   },
   bringHere: (room) => fill(texts.bringHere, { room }),
-  lamps: (tester, lamps) => {
-    const lit = litWires(lamps)
-    return fill(lit === '' ? texts.lamps.none : texts.lamps.lit, { tester, lamps: lit })
-  },
+  lamps: (tester, lamps) => listLamps(texts.lamps, tester, litWires(lamps)),
+  namedLamps: (device, lit) => listLamps(texts.lamps, device, lit.join(', ')),
 })
 
 export const messages: Readonly<Record<Locale, Messages>> = {

@@ -434,14 +434,37 @@
       }
     },
     {
-      "id": "internet-01",
-      "kind": "internetSocket",
+      "id": "fibre-01",
+      "kind": "fibreEntry",
+      "roomId": "server-room",
+      "label": "ISP-02",
+      "ports": [
+        {
+          "id": "fibre",
+          "label": "FIBRE",
+          "connector": "captive"
+        }
+      ]
+    },
+    {
+      "id": "ont-01",
+      "kind": "ont",
       "roomId": "server-room",
       "label": "ISP-01",
       "ports": [
         {
-          "id": "line",
-          "label": "INTERNET"
+          "id": "lan",
+          "label": "LAN"
+        },
+        {
+          "id": "pon",
+          "label": "PON",
+          "connector": "sc"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
         }
       ]
     },
@@ -899,8 +922,8 @@
           "portId": "wan"
         },
         {
-          "deviceId": "internet-01",
-          "portId": "line"
+          "deviceId": "ont-01",
+          "portId": "lan"
         }
       ]
     },
@@ -916,6 +939,36 @@
         {
           "deviceId": "printer-01",
           "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "power-8",
+      "kind": "power",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "strip-01",
+          "portId": "outlet-1"
+        },
+        {
+          "deviceId": "ont-01",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "fibre-1",
+      "kind": "fibre",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "fibre-01",
+          "portId": "fibre"
+        },
+        {
+          "deviceId": "ont-01",
+          "portId": "pon"
         }
       ]
     },

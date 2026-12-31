@@ -35,12 +35,16 @@ export const findLink = (state: GameState, port: PortRef): PortRef | null => {
 const isWan = (state: GameState, { deviceId, portId }: PortRef): boolean =>
   findDevice(state, deviceId)?.ports.some((port) => port.id === portId && port.wan) === true
 
-/** The router at one end of the line, if the line connects it to the internet. */
+/**
+ * The router at one end of the line, if the line connects it to the internet. The link itself does not
+ * need that: its lights are on even while the ONT is not registered with the provider.
+ */
 export const findInternetLine = (state: GameState, port: PortRef): Device | undefined => {
   const ends = [port, findLink(state, port)].filter((end) => end !== null)
-  const socket = ends.find(({ deviceId }) => findDevice(state, deviceId)?.kind === 'internetSocket')
+
+  const isOnline = ends.some(({ deviceId }) => state.onts[deviceId] === 'online')
   const wan = ends.find((end) => isWan(state, end))
-  return socket && wan && findDevice(state, wan.deviceId)
+  return isOnline && wan ? findDevice(state, wan.deviceId) : undefined
 }
 
 /**

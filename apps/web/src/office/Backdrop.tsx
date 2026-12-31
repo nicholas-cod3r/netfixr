@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** The room goes on beyond the scene, so that it fills a window of any shape. */
-const BEYOND = 4000
+export const BEYOND = 4000
 
 const holes = Array.from({ length: RACK.units }, (_, unit) =>
   RACK_HOLES.map((offset) => RACK.top + (unit + offset) * RACK_UNIT),

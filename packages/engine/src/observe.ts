@@ -7,13 +7,16 @@ import type {
   DeviceKind,
   GameState,
   NetworkInfo,
+  OntPhase,
   OperatingSystem,
   TerminalEntry,
   ToolKind,
+  WaitingOnt,
 } from './model.ts'
 import { observeBrowser, type VisibleBrowser } from './browser.ts'
 import { canWrite, listPaths, readFile } from './files.ts'
 import { describeNetwork } from './network-info.ts'
+import { findWaitingOnts } from './ont.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
 import { findLamps, isTester } from './tester.ts'
 import { promptOf, terminalOf } from './terminal.ts'
@@ -76,6 +79,8 @@ export interface VisibleDevice {
   readonly desktop?: VisibleDesktop
   /** Present only on running printers: what they show on their own small screen. */
   readonly panel?: VisiblePanel
+  /** Present only on a running ONT: what its lamps tell. */
+  readonly ont?: OntPhase
   /** Cable testers only: the lamps of the wires 1 to 8. */
   readonly lamps?: readonly boolean[]
 }
@@ -105,6 +110,8 @@ export interface VisibleState {
   readonly cables: readonly VisibleCable[]
   /** What the player carries around. Those in the current room are among the devices and cables as well. */
   readonly tools: readonly VisibleTool[]
+  /** In any room, as the time passes for all of them. */
+  readonly waiting: readonly WaitingOnt[]
 }
 
 const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
@@ -183,6 +190,7 @@ export const observe = (state: GameState): VisibleState => ({
             },
           }
         : {}),
+      ...(state.onts[device.id] ? { ont: state.onts[device.id] } : {}),
       ...(isTester(device) ? { lamps: findLamps(state, device) } : {}),
     })),
   cables: state.cables.flatMap(({ id, kind, roomId, ends, spare }) =>
@@ -203,4 +211,5 @@ export const observe = (state: GameState): VisibleState => ({
         roomId: roomId ?? null,
       })),
   ],
+  waiting: findWaitingOnts(state),
 })

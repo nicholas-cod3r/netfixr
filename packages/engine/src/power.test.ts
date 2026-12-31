@@ -160,7 +160,7 @@ describe('findPowerLight', () => {
     )
   })
 
-  it.each(['socket', 'panel', 'outlet-a'])('does not exist on %s', (id) =>
+  it.each(['socket', 'fibre-entry', 'panel', 'outlet-a'])('does not exist on %s', (id) =>
     expect(light(createInitialState(poweredOffice), id)).toBeNull(),
   )
 })

@@ -1,4 +1,5 @@
 import type { VisibleCable } from '@netfixr/engine'
+import { isNetworkCable } from '../cabling/cabling.ts'
 import powerIn1 from './power-in-1.mp3'
 import powerIn2 from './power-in-2.mp3'
 import powerIn3 from './power-in-3.mp3'
@@ -28,7 +29,7 @@ let pulledOutAt = -Infinity
  * A plug going in or coming out. The recordings take turns, as no two real plugs sound the same.
  */
 export const playPlug = async (kind: VisibleCable['kind'], action: PlugAction): Promise<void> => {
-  const recordings = (kind === 'patch' ? network : power)[action]
+  const recordings = (isNetworkCable({ kind }) ? network : power)[action]
 
   if (action === 'out') {
     pulledOutAt = performance.now()

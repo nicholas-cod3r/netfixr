@@ -36,6 +36,7 @@ describe('playPlug', () => {
   it.each([
     ['patch', 'in', 'rj45-in'],
     ['patch', 'out', 'rj45-out'],
+    ['fibre', 'in', 'rj45-in'],
     ['power', 'in', 'power-in'],
     ['cord', 'out', 'power-out'],
   ] as const)('has its own sound for a %s cable going %s', async (kind, action, name) => {

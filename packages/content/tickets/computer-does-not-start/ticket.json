@@ -1,6 +1,6 @@
 {
   "id": "computer-does-not-start",
-  "version": 4,
+  "version": 5,
   "level": 1,
   "startRoomId": "open-office",
   "cables": [

@@ -1,6 +1,12 @@
-import type { Command, GameSession, VisibleState } from '@netfixr/engine'
-import { useRef, useState } from 'react'
+import type { Command, GameSession, VisibleState, WaitingOnt } from '@netfixr/engine'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Notice } from '../i18n/messages.ts'
+
+/** How long an ONT is busy with each. A real one needs a minute or so for both together. */
+export const ONT_TIMES: Readonly<Record<WaitingOnt['phase'], number>> = {
+  starting: 5000,
+  registering: 6000,
+}
 
 export interface Game {
   readonly view: VisibleState
@@ -35,6 +41,29 @@ export const useGame = (
 
     return queue.current
   }
+
+  /** Not something that the player has done, so it neither brings nor removes a message. */
+  const advance = useEffectEvent((ont: WaitingOnt): void => {
+    queue.current = queue.current
+      .then(async () => {
+        const { view } = await session.dispatch({ type: 'advanceOnt', ...ont })
+        latest.current = view
+        setView(view)
+      })
+      .catch(() => undefined)
+  })
+
+  // As a text, so that the time does not start again with every new view.
+  const waiting = JSON.stringify(view.waiting)
+
+  useEffect(() => {
+    // Again and again, in case the connection to the server is lost just then.
+    const timers = (JSON.parse(waiting) as WaitingOnt[]).map((ont) =>
+      setInterval(() => advance(ont), ONT_TIMES[ont.phase]),
+    )
+
+    return () => timers.forEach((timer) => clearInterval(timer))
+  }, [waiting])
 
   return {
     view,

@@ -47,6 +47,7 @@ const rack: VisibleState = {
   rooms: [],
   currentRoomId: 'rack',
   tools: [],
+  waiting: [],
   devices: [
     device('panel', 'patchPanel', ['1'], null),
     device('sw', 'switch', ['1', '2', '3'], 'light'),
@@ -62,6 +63,7 @@ const office: VisibleState = {
   rooms: [],
   currentRoomId: 'office',
   tools: [],
+  waiting: [],
   devices: [device('pc', 'workstation', ['LAN'], 'off'), device('w1', 'wallSocket', ['W1'], null)],
   cables: [],
 }
@@ -427,6 +429,7 @@ const wired: VisibleState = {
   rooms: [],
   currentRoomId: 'office',
   tools: [],
+  waiting: [],
   devices: [
     powered('pc', 'workstation', { powerButton: true, powerLight: 'off' }, 'rj45', 'inlet'),
     powered('e1', 'powerOutlet', { powerLight: null }, 'schuko', 'schuko'),
@@ -438,6 +441,7 @@ const wiredRack: VisibleState = {
   rooms: [],
   currentRoomId: 'rack',
   tools: [],
+  waiting: [],
   devices: [
     ...rack.devices,
     powered('ups', 'ups', { powerButton: true }, 'inlet', 'c13'),

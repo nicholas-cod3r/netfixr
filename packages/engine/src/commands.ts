@@ -1,8 +1,17 @@
 import { findOpenRouter } from './browser.ts'
 import { dropAddress, settleAddresses } from './dhcp.ts'
 import { canWrite, readDnsServers, RESOLV_CONF } from './files.ts'
-import type { Cable, CableEnd, Device, DeviceKind, GameState, PortRef } from './model.ts'
+import type {
+  Cable,
+  CableEnd,
+  Device,
+  DeviceKind,
+  GameState,
+  PortRef,
+  WaitingOnt,
+} from './model.ts'
 import { readNetworkSettings, type NetworkInput, type SettingsError } from './network-settings.ts'
+import { advanceOnt, settleOnts } from './ont.ts'
 import {
   connectorFor,
   connectorOf,
@@ -45,6 +54,11 @@ export type Command =
   | { readonly type: 'browse'; readonly deviceId: string; readonly address: string }
   /** Saves the settings of the router whose page is open in the browser of a computer. */
   | ({ readonly type: 'configureRouter'; readonly deviceId: string } & RouterInput)
+  /**
+   * Not done by the player: the game sends it when enough time has passed for an ONT to finish what it
+   * is doing, wherever the player is. The engine itself knows no time, so that games can be replayed.
+   */
+  | ({ readonly type: 'advanceOnt' } & WaitingOnt)
   /** Puts a tool into the current room, from the bag or from where it was left. */
   | { readonly type: 'placeTool'; readonly toolId: string }
   /** Puts a tool into the bag. */
@@ -403,6 +417,11 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
     case 'configureRouter':
       return configureRouter(state, command.deviceId, command)
 
+    case 'advanceOnt': {
+      const advanced = advanceOnt(state, command)
+      return advanced ? ok(advanced) : fail('nothingHappens')
+    }
+
     case 'placeTool':
       return carryTool(state, command.toolId, state.currentRoomId)
 
@@ -428,5 +447,5 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
 
 export const apply = (state: GameState, command: Command): Result<GameState, CommandError> => {
   const result = change(state, command)
-  return result.ok ? ok(settleAddresses(result.value)) : result
+  return result.ok ? ok(settleAddresses(settleOnts(result.value))) : result
 }

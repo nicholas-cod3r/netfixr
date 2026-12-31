@@ -38,7 +38,8 @@ export const officeSchema = z.strictObject({
         'patchPanel',
         'switch',
         'router',
-        'internetSocket',
+        'fibreEntry',
+        'ont',
         'printer',
         'powerOutlet',
         'powerStrip',
@@ -52,7 +53,7 @@ export const officeSchema = z.strictObject({
         z.strictObject({
           id,
           label: z.string().min(1),
-          connector: z.enum(['rj45', 'inlet', 'captive', 'schuko', 'c13']).optional(),
+          connector: z.enum(['rj45', 'sc', 'inlet', 'captive', 'schuko', 'c13']).optional(),
           through: id.optional(),
           concealed: z.boolean().optional(),
           wan: z.boolean().optional(),
@@ -69,7 +70,7 @@ export const officeSchema = z.strictObject({
   cables: z.array(
     z.strictObject({
       id,
-      kind: z.enum(['patch', 'power', 'cord', 'fixed']),
+      kind: z.enum(['patch', 'fibre', 'power', 'cord', 'fixed']),
       roomId: id.optional(),
       spare: z.boolean().optional(),
       ends: cableEnds,

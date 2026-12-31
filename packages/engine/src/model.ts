@@ -1,4 +1,5 @@
 import { settleAddresses } from './dhcp.ts'
+import { startOnts } from './ont.ts'
 import { switchOffUnpowered } from './power.ts'
 
 /** The complete truth about the simulated office. Never hand this to the UI: see `observe`. */
@@ -15,8 +16,10 @@ export type DeviceKind =
   | 'patchPanel'
   | 'switch'
   | 'router'
-  /** Where the cable of the internet provider ends. It only talks to a router. */
-  | 'internetSocket'
+  /** Where the optical fibre of the internet provider comes into the room, out of reach. */
+  | 'fibreEntry'
+  /** The box of the internet provider, which turns light into electric signals. It only talks to a router. */
+  | 'ont'
   | 'printer'
   | 'powerOutlet'
   | 'powerStrip'
@@ -25,9 +28,10 @@ export type DeviceKind =
 
 /**
  * `schuko` and `c13` are outlets that give electricity, an `inlet` takes it. So does a `captive` one,
- * but its cable is part of the device and cannot be pulled out.
+ * but its cable is part of the device and cannot be pulled out. The fibre
+ * of the internet provider is `captive` at its far end, and has an `sc` plug at the other.
  */
-export type Connector = 'rj45' | 'inlet' | 'captive' | 'schuko' | 'c13'
+export type Connector = 'rj45' | 'sc' | 'inlet' | 'captive' | 'schuko' | 'c13'
 
 export interface Port {
   readonly id: string
@@ -126,9 +130,9 @@ export interface Cable {
   /**
    * All but the `fixed` ones, which run inside the walls, can be moved by the player. A `power` cable
    * goes from a Schuko outlet to a device. A `cord` belongs to a power strip and goes into a C13 outlet,
-   * which is what a UPS has.
+   * which is what a UPS has. A `fibre` cable carries light instead of electricity.
    */
-  readonly kind: 'patch' | 'power' | 'cord' | 'fixed'
+  readonly kind: 'patch' | 'fibre' | 'power' | 'cord' | 'fixed'
   /**
    * Movable cables only: where the cable, including a loose end, can be found. Left out while a spare
    * one is in the player's bag.
@@ -169,6 +173,18 @@ export interface Terminal {
   readonly editor?: Editor
 }
 
+/**
+ * After it has got power, an ONT starts up, then it registers with the internet provider. Only after that
+ * is there internet. `lost`: no light arrives.
+ */
+export type OntPhase = 'starting' | 'registering' | 'online' | 'lost'
+
+/** An ONT that gets on by itself after a while. */
+export interface WaitingOnt {
+  readonly deviceId: string
+  readonly phase: 'starting' | 'registering'
+}
+
 export interface GameState {
   readonly rooms: readonly Room[]
   readonly currentRoomId: string
@@ -181,6 +197,8 @@ export interface GameState {
   readonly browsers: Readonly<Record<string, string>>
   /** How many times each device has been started since the beginning of the game. */
   readonly starts: Readonly<Record<string, number>>
+  /** The ONTs that have power. */
+  readonly onts: Readonly<Record<string, OntPhase>>
 }
 
 export interface Goal {
@@ -202,17 +220,20 @@ export interface Scenario {
 
 export const createInitialState = (scenario: Scenario): GameState =>
   settleAddresses(
-    switchOffUnpowered({
-      rooms: scenario.rooms,
-      currentRoomId: scenario.startRoomId,
-      // An address comes from a router, whatever the office of the scenario has set.
-      devices: scenario.devices.map((device) =>
-        device.automatic ? { ...device, network: undefined } : device,
-      ),
-      cables: scenario.cables,
-      terminals: {},
-      files: {},
-      browsers: {},
-      starts: {},
-    }),
+    startOnts(
+      switchOffUnpowered({
+        rooms: scenario.rooms,
+        currentRoomId: scenario.startRoomId,
+        // An address comes from a router, whatever the office of the scenario has set.
+        devices: scenario.devices.map((device) =>
+          device.automatic ? { ...device, network: undefined } : device,
+        ),
+        cables: scenario.cables,
+        terminals: {},
+        files: {},
+        browsers: {},
+        starts: {},
+        onts: {},
+      }),
+    ),
   )

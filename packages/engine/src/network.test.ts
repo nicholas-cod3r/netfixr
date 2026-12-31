@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { parseIp } from './address.ts'
 import { createInitialState, type Device, type PingOutcome, type Scenario } from './model.ts'
 import { findGateway, ping } from './network.ts'
-import { at, office, patch, withCables, withDevice, workstation } from './test-support/scenario.ts'
+import {
+  at,
+  fibre,
+  office,
+  patch,
+  power,
+  poweredOffice,
+  withCables,
+  withDevice,
+  workstation,
+} from './test-support/scenario.ts'
 import { findDevice } from './topology.ts'
 
 const pingFrom = (scenario: Scenario, target: string, deviceId = 'pc-a'): PingOutcome => {
@@ -59,6 +69,18 @@ describe('ping beyond the local network', () => {
     expect(pingFrom(cut, '8.8.8.8')).toBe('timedOut')
   })
 
+  it('times out when the box of the provider has no power, while the local network works', () => {
+    const dark = withCables(poweredOffice, power('p-ont', 'rack', null, at('ont', 'ac')))
+    expect(pingFrom(poweredOffice, '8.8.8.8')).toBe('reply')
+    expect(pingFrom(dark, '8.8.8.8')).toBe('timedOut')
+    expect(pingFrom(dark, '192.168.1.1')).toBe('reply')
+  })
+
+  it('times out when the optical cable is pulled out', () => {
+    const loose = fibre('c-fibre', 'rack', at('fibre-entry', 'fibre'), null)
+    expect(pingFrom(withCables(office, loose), '8.8.8.8')).toBe('timedOut')
+  })
+
   it('times out when the cables of the router lead to the wrong places', () => {
     const toSwitch = withCables(
       office,
@@ -69,7 +91,7 @@ describe('ping beyond the local network', () => {
 
     const swapped = withCables(
       office,
-      patch('c-wan', 'rack', at('router', 'lan'), at('internet', 'line')),
+      patch('c-wan', 'rack', at('router', 'lan'), at('ont', 'lan')),
       patch('c-router', 'rack', at('switch', '2'), at('router', 'wan')),
     )
 

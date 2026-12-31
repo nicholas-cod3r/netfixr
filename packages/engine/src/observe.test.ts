@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { apply } from './commands.ts'
-import { createInitialState, type GameState, type Scenario } from './model.ts'
+import { createInitialState, type Cable, type GameState, type Scenario } from './model.ts'
 import { observe } from './observe.ts'
 import {
   at,
   cord,
+  fibre,
   office,
   patch,
+  power,
   poweredOffice,
   printer,
   spareCable,
@@ -68,6 +70,7 @@ describe('observe', () => {
       ],
       cables: [{ id: 'c-pc', kind: 'patch', ends: [at('pc-a', 'lan'), at('socket', 'front')] }],
       tools: [],
+      waiting: [],
     })
   })
 
@@ -136,6 +139,18 @@ describe('observe', () => {
     expect(strip(poweredOffice)).toMatchObject({ ...look, rocker: 'on', powerLight: 'on' })
     expect(strip(unplugged)).toMatchObject({ ...look, rocker: 'on', powerLight: 'off' })
     expect(strip(off)).toMatchObject({ ...look, rocker: 'off', powerLight: 'off' })
+  })
+
+  it('shows how far an ONT is that has power', () => {
+    const ont = (...cables: Cable[]) =>
+      observe(inRack(withCables(poweredOffice, ...cables))).devices.find(({ id }) => id === 'ont')
+
+    expect(ont()).toMatchObject({ powerLight: 'on', ont: 'online' })
+    const loose = fibre('c-fibre', 'rack', at('fibre-entry', 'fibre'), null)
+    expect(ont(loose)).toMatchObject({ powerLight: 'on', ont: 'lost' })
+    const dark = ont(power('p-ont', 'rack', null, at('ont', 'ac')))
+    expect(dark?.powerLight).toBe('off')
+    expect(dark).not.toHaveProperty('ont')
   })
 
   it('shows the tools wherever they are, but the lamps only of those in the room', () => {

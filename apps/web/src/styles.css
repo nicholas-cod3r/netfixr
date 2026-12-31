@@ -849,6 +849,23 @@ button.primary:disabled {
   stroke: #8a5a08;
 }
 
+.power.alarm {
+  fill: #f93a2f;
+  stroke: #8f1a13;
+}
+
+.power.blinking {
+  fill: #16853f;
+  stroke: #0c6b30;
+  animation: blink-power 0.5s step-end infinite;
+}
+
+@keyframes blink-power {
+  50% {
+    fill: #4ade80;
+  }
+}
+
 .power-button {
   cursor: pointer;
 }
@@ -1213,6 +1230,7 @@ button.primary:disabled {
   .led.idle,
   .led.light,
   .led.busy,
+  .power.blinking,
   .hint,
   .monitor-layer.opening,
   .opening .monitor,
@@ -1232,12 +1250,12 @@ button.primary:disabled {
   stroke: #59646e;
 }
 
-.port.internetSocket .jack-frame,
 .port.wallSocket .jack-frame {
   fill: #fff;
   stroke: #aab4bd;
 }
 
+.port.target .sc-frame,
 .port.target .jack-frame {
   fill: #ffe0b8;
   stroke: #d9730d;
@@ -1434,6 +1452,14 @@ button.primary:disabled {
   stroke-width: 9;
 }
 
+.cable-fibre {
+  --cable: #e3c21c;
+}
+
+.cable-fibre .cord {
+  stroke-width: 4;
+}
+
 .cable-0 {
   --cable: #2f7fd1;
 }
@@ -1541,6 +1567,7 @@ button.primary:disabled {
 
 .plug.selected .power-plug-body,
 .plug.selected .plug-body,
+.plug.selected .sc-body,
 .plug.selected .plug-boot {
   stroke: #d9730d;
   stroke-width: 3;
@@ -2615,14 +2642,54 @@ dl.settings-row {
   fill: #d9a93a;
 }
 
-.globe {
-  fill: none;
-  stroke: #14618f;
-  stroke-width: 1.6;
+.ont .body {
+  fill: #fbfcfc;
+  stroke: #a9b5bf;
 }
 
-.internet-socket text {
-  font-size: 11px;
+.ont text {
+  font-size: 12px;
+  fill: #1d2733;
+}
+
+.ont .lamp-name {
+  font-size: 9px;
+}
+
+.ont .model {
+  font-weight: 800;
+  fill: #14618f;
+}
+
+.ont .model-name {
+  font-size: 8px;
+  fill: #4c5862;
+}
+
+.fibre-from-ceiling {
+  stroke: #e3c21c;
+  stroke-width: 4;
+}
+
+.sc-frame {
+  fill: #e4e8eb;
+  stroke: #8d9aa5;
+}
+
+.sc-sleeve {
+  fill: #2f9e5b;
+}
+
+.sc-body,
+.sc-boot {
+  fill: #2f9e5b;
+  stroke: #1c6b3b;
+}
+
+.sc-ferrule {
+  fill: #fff;
+  stroke: #8d9aa5;
+  stroke-width: 0.6;
 }
 
 .printer .body {

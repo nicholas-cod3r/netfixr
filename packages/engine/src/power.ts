@@ -9,6 +9,10 @@ export const connectorFor = (cable: Cable['kind'], end: 0 | 1): Connector => {
     return 'rj45'
   }
 
+  if (cable === 'fibre') {
+    return end === 0 ? 'captive' : 'sc'
+  }
+
   if (cable === 'power') {
     return end === 0 ? 'schuko' : 'inlet'
   }
@@ -81,6 +85,7 @@ export type PowerLight = 'off' | 'on' | 'battery'
 
 const passiveKinds = new Set<Device['kind']>([
   'wallSocket',
+  'fibreEntry',
   'patchPanel',
   'powerOutlet',
   'testerRemote',

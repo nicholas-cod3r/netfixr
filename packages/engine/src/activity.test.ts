@@ -3,6 +3,7 @@ import { findLinkLight } from './activity.ts'
 import { createInitialState, type Scenario } from './model.ts'
 import {
   at,
+  fibre,
   office,
   patch,
   poweredOffice,
@@ -35,15 +36,17 @@ describe('findLinkLight', () => {
   })
 
   it('blinks on the line to the internet for everybody behind the router', () => {
-    expect([light(office, 'router', 'wan'), light(office, 'internet', 'line')]).toEqual([
-      'busy',
-      'busy',
-    ])
+    expect([light(office, 'router', 'wan'), light(office, 'ont', 'lan')]).toEqual(['busy', 'busy'])
 
     const alone = withCables(office, patch('c-pc-b', 'rack', null, null))
     expect(light(alone, 'router', 'wan')).toBe('light')
     const noOffice = withCables(office, patch('c-router', 'rack', null, null))
     expect(light(noOffice, 'router', 'wan')).toBe('idle')
+  })
+
+  it('stays on without traffic when the ONT has lost the signal of the provider', () => {
+    const lost = withCables(office, fibre('c-fibre', 'rack', at('fibre-entry', 'fibre'), null))
+    expect([light(lost, 'router', 'wan'), light(lost, 'ont', 'lan')]).toEqual(['idle', 'idle'])
   })
 
   it('is off for a device that does not exist', () =>

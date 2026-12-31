@@ -36,9 +36,13 @@ export type PlugSpots = readonly [Point, Point]
 /** Where a plug comes to rest that is next to a port, but not in it. */
 export const hangBelow = (port: Point): Point => ({ x: port.x + 18, y: port.y + 74 })
 
-/** Patch cables are stiff and short, a power cable reaches the floor. */
+/** For data: the others are for electricity. */
+export const isNetworkCable = ({ kind }: Pick<VisibleCable, 'kind'>): boolean =>
+  kind === 'patch' || kind === 'fibre'
+
+/** Network cables are stiff and short, a power cable reaches the floor. */
 const restBeside = (cable: VisibleCable, other: Point): Point =>
-  cable.kind === 'patch'
+  isNetworkCable(cable)
     ? hangBelow(other)
     : { x: Math.min(other.x + 110, SCENE.width - 60), y: FLOOR_Y + 50 }
 

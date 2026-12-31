@@ -1,7 +1,8 @@
 import type { PowerPhase } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
 import type { PlacedDevice, Point, RackSide } from './layout.ts'
-import { InternetSocket } from './InternetSocket.tsx'
+import { FibreEntry } from './FibreEntry.tsx'
+import { Ont } from './Ont.tsx'
 import { PowerOutlet } from './PowerOutlet.tsx'
 import { Printer } from './Printer.tsx'
 import { RackDevice } from './RackDevice.tsx'
@@ -27,8 +28,10 @@ export const DeviceShape = ({ placed, side, phase, t, onUse, onPressPower }: Pro
       return (
         <Printer placed={placed} phase={phase} t={t} onUse={onUse} onPressPower={onPressPower} />
       )
-    case 'internetSocket':
-      return <InternetSocket placed={placed} />
+    case 'ont':
+      return <Ont placed={placed} side={side} t={t} />
+    case 'fibreEntry':
+      return <FibreEntry placed={placed} />
     case 'wallSocket':
       return <WallSocket placed={placed} />
     case 'powerOutlet':

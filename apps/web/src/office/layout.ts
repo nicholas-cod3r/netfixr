@@ -83,6 +83,8 @@ export interface RoomLayout {
   readonly ports: readonly PlacedPort[]
 }
 
+const networkConnectors = new Set<Connector>(['rj45', 'sc'])
+
 const rackKinds = new Set<DeviceKind>(['patchPanel', 'switch', 'router', 'ups', 'powerStrip'])
 /** How close a dropped plug has to be to snap into a port. */
 const SNAP_DISTANCE = 24
@@ -101,6 +103,7 @@ interface Shape {
 
 const rackPorts: Shape['ports'] = {
   rj45: { x: 146, y: 46, gap: 50 },
+  sc: { x: 0, y: 0, gap: 0 },
   inlet: { x: 440, y: 38, gap: 0 },
   captive: { x: 522, y: 38, gap: 0 },
   schuko: { x: 50, y: 38, gap: 63 },
@@ -139,10 +142,21 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
     height: 100,
     ports: { ...rackPorts, rj45: { x: 37, y: 64, gap: 58 } },
   },
-  internetSocket: {
-    width: 112,
-    height: 100,
-    ports: { ...rackPorts, rj45: { x: 56, y: 66, gap: 0 } },
+  ont: {
+    width: 138,
+    height: 122,
+    // The optical cable comes from above and passes at the right edge.
+    ports: {
+      ...rackPorts,
+      rj45: { x: 26, y: 98, gap: 0 },
+      inlet: { x: 70, y: 98, gap: 0 },
+      sc: { x: 113, y: 98, gap: 0 },
+    },
+  },
+  fibreEntry: {
+    width: 20,
+    height: 40,
+    ports: { ...rackPorts, captive: { x: 10, y: 20, gap: 0 } },
   },
   printer: {
     width: 150,
@@ -164,7 +178,16 @@ export const CASE_MIDDLE = 215
 const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): PlacedDevice => {
   const mirrored = inMirrored && device.kind === 'workstation'
   const { width, height, ports } = shapes[device.kind]
-  const used: Record<Connector, number> = { rj45: 0, inlet: 0, captive: 0, schuko: 0, c13: 0 }
+
+  const used: Record<Connector, number> = {
+    rj45: 0,
+    sc: 0,
+    inlet: 0,
+    captive: 0,
+    schuko: 0,
+    c13: 0,
+  }
+
   return {
     device,
     x,
@@ -220,7 +243,9 @@ const placeTool = (
 /** On the wall. */
 const besideRack: Readonly<Partial<Record<DeviceKind, Point>>> = {
   powerOutlet: { x: 14, y: 320 },
-  internetSocket: { x: 32, y: 170 },
+  ont: { x: 12, y: 170 },
+  // At the upper edge of the scene, straight above the way to the port of the ONT.
+  fibreEntry: { x: 132, y: -76 },
 }
 
 const layoutRack = (
@@ -232,10 +257,10 @@ const layoutRack = (
   const bottomUnit = RACK.units - 1
   let nextUnit = 0
 
-  // What has to do with electricity only is out of sight at the front, and a tester at the rear.
+  // What has to do with electricity only is out of sight at the front, a tester and the fibre at the rear.
   const isShown = (device: VisibleDevice): boolean =>
     side === 'rear'
-      ? !isTesterKind(device.kind) && device.kind !== 'internetSocket'
+      ? !isTesterKind(device.kind) && device.kind !== 'fibreEntry'
       : device.kind !== 'powerOutlet' && device.kind !== 'powerStrip'
 
   const unitOf = (kind: DeviceKind): number => {
@@ -275,7 +300,11 @@ const layoutRack = (
     devices,
     ports: devices
       .flatMap((device) => device.ports)
-      .filter(({ port }) => (port.connector === 'rj45') === (side === 'front')),
+      .filter(
+        ({ port, deviceKind }) =>
+          (networkConnectors.has(port.connector) || deviceKind === 'fibreEntry') ===
+          (side === 'front'),
+      ),
   }
 }
 

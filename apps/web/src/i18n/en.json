@@ -31,11 +31,13 @@
       "purple": "purple cable",
       "orange": "orange cable"
     },
+    "fibre": "optical cable",
     "power": "power cable {number}",
     "cord": "power strip cable {number}"
   },
   "end": {
     "rj45": "end {number}",
+    "sc": "plug",
     "schuko": "wall plug",
     "c13": "UPS plug",
     "inlet": "device plug"

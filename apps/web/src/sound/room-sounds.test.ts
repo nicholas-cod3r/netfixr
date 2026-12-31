@@ -28,6 +28,7 @@ const room = (...devices: VisibleDevice[]): VisibleState => ({
     { id: 'mains', kind: 'power', ends: [null, null] },
   ],
   tools: [],
+  waiting: [],
 })
 
 const [onMains, onBattery, off] = (['on', 'battery', 'off'] as const).map((light) =>

@@ -1,6 +1,6 @@
 {
   "id": "no-internet-secretariat",
-  "version": 5,
+  "version": 6,
   "level": 1,
   "startRoomId": "secretariat",
   "cables": [

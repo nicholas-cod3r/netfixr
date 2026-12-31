@@ -324,8 +324,105 @@ describe('the command line of Linux', () => {
 
     it.each(['ip', 'ip link', 'ip a add', 'ip a show eth0'])(
       'explains its usage for "%s"',
-      (input) => expect(run(input)).toEqual(['Usage: ip address', '       ip route']),
+      (input) =>
+        expect(run(input)).toEqual([
+          'Usage: ip address',
+          '       ip address add <address>/<prefix> dev eth0',
+          '       ip route',
+          '       ip route add default via <gateway>',
+        ]),
     )
+
+    const networkAfter = (...inputs: string[]) => pcOf(type(state, ...inputs)).network
+    const add = 'sudo ip address add 192.168.1.50/24 dev eth0'
+
+    it('sets an address by hand, which has no gateway until that is set too', () => {
+      const own = { ip: '192.168.1.50', prefix: 24, dns: [gateway] }
+      expect(networkAfter(add)).toEqual(own)
+
+      for (const input of [
+        'ip route add default via 192.168.1.1',
+        'ip r add default via 192.168.1.1 dev eth0',
+      ]) {
+        expect(networkAfter(add, `sudo ${input}`)).toEqual({ ...own, gateway })
+      }
+    })
+
+    it('no longer asks for an address after that', () => {
+      const client = start({ ...linux, automatic: true })
+      expect(pcOf(type(client, add))).toMatchObject({ automatic: false, network: { prefix: 24 } })
+    })
+
+    it.each([
+      ['ip address add 192.168.1.50/24 dev eth0', 'RTNETLINK answers: Operation not permitted'],
+      ['ip route add default via 192.168.1.1', 'RTNETLINK answers: Operation not permitted'],
+      ['sudo ip route add default via 10.0.0.1', 'Error: Nexthop has invalid gateway.'],
+      [
+        'sudo ip route add default via router',
+        'Error: any valid address is expected rather than "router".',
+      ],
+      ...['192.168.1.50', '192.168.1.50/0', '192.168.1.50/33', '192.168.1.0/24', 'x/24'].map(
+        (typed) => [
+          `sudo ip address add ${typed} dev eth0`,
+          `Error: any valid prefix is expected rather than "${typed}".`,
+        ],
+      ),
+    ])('refuses "%s"', (input, line) => {
+      expect(run(input)).toEqual([line])
+      expect(networkAfter(input)).toEqual(network)
+    })
+
+    it('needs an address before a gateway', () => {
+      const none = start({ ...linux, network: undefined })
+
+      expect(outputOf(none, 'sudo ip route add default via 192.168.1.1')).toEqual([
+        'Error: Nexthop has invalid gateway.',
+      ])
+    })
+  })
+
+  describe('dhclient', () => {
+    const router = office.devices.find(({ id }) => id === 'router')!.router!
+    const dhcp = { ...router.dhcp, enabled: true }
+    const served = withDevice(office, 'router', { router: { ...router, dhcp } })
+    const discover = 'DHCPDISCOVER on eth0 to 255.255.255.255 port 67'
+
+    it('gets an address from the router in place of the one set by hand', () => {
+      const after = type(start(linux, served), 'sudo dhclient eth0')
+
+      expect(after.terminals['pc-a']!.entries[0]!.output).toEqual([
+        discover,
+        'bound to 192.168.1.100',
+      ])
+
+      expect(pcOf(after)).toMatchObject({
+        automatic: true,
+        network: { ip: '192.168.1.100', gateway },
+      })
+    })
+
+    it('replaces the DNS servers in their file, but no other file', () => {
+      const files = { '/etc/resolv.conf': 'nameserver 9.9.9.9', '/home/user/notes': 'a' }
+      const after = type({ ...start(linux, served), files: { 'pc-a': files } }, 'sudo dhclient')
+      expect(after.files).toEqual({ 'pc-a': { '/home/user/notes': 'a' } })
+      expect(outputOf(after, 'cat /etc/resolv.conf')).toContain('nameserver 192.168.1.1')
+    })
+
+    it.each([
+      ['no router gives any', office],
+      ['the cable is not connected', unplugged],
+    ])('gets nothing when %s', (_name, scenario) =>
+      expect(outputOf(start(linux, scenario), 'sudo dhclient')).toEqual([
+        discover,
+        'No DHCPOFFERS received.',
+      ]),
+    )
+
+    it.each([
+      ['dhclient', 'RTNETLINK answers: Operation not permitted'],
+      ['sudo dhclient eth1', 'Usage: dhclient [eth0]'],
+      ['sudo dhclient eth0 eth0', 'Usage: dhclient [eth0]'],
+    ])('answers "%s" with "%s"', (input, line) => expect(run(input)).toEqual([line]))
   })
 
   describe('ping', () => {

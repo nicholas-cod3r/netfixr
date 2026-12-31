@@ -12,6 +12,7 @@ describe('commandSchema', () => {
     { type: 'runTerminal', deviceId: 'pc', input: '' },
     { type: 'shutDown', deviceId: 'pc' },
     { type: 'restart', deviceId: 'pc' },
+    { type: 'startSystem', deviceId: 'pc', system: 'linux' },
     { type: 'saveFile', deviceId: 'pc', text: '' },
     { type: 'closeEditor', deviceId: 'pc' },
     {

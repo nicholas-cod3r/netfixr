@@ -10,6 +10,7 @@ export {
   type LineFault,
 } from './commands.ts'
 
+export { isComputer } from './computer.ts'
 export { complete, type Completion } from './completion.ts'
 export { isSolved } from './evaluate.ts'
 
@@ -62,6 +63,6 @@ export {
 } from './session.ts'
 
 export type { RouterInfo, RouterInput } from './router-settings.ts'
-export { isTester } from './tester.ts'
+export { isTool } from './tool.ts'
 export { findCableAt, findDevice } from './topology.ts'
 export { parseIp } from './address.ts'

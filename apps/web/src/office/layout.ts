@@ -7,8 +7,9 @@ import type {
   TesterKind,
   ToolKind,
 } from '@netfixr/engine'
-import { isTesterKind, TESTER_SIZES } from '../tools/TesterShape.tsx'
-import { TOOL_SIZES } from '../tools/tool-sizes.ts'
+import { LAPTOP_SIZE } from '../tools/LaptopShape.tsx'
+import { TESTER_SIZES } from '../tools/TesterShape.tsx'
+import { isToolKind, TOOL_SIZES, type ToolDeviceKind } from '../tools/tool-sizes.ts'
 
 /** The part of the room that is always visible. Above y = 0 there is headroom for the messages. */
 export const SCENE = { top: -56, width: 960, height: 596 }
@@ -66,6 +67,8 @@ export interface PlacedPort extends Point {
   readonly port: VisiblePort
   readonly deviceLabel: string
   readonly deviceKind: DeviceKind
+  /** Smaller than 1 for a port that is drawn smaller than the others, together with the plug in it. */
+  readonly scale: number
 }
 
 export interface PlacedDevice extends Point {
@@ -93,6 +96,7 @@ const ROOM_GAP = 40
 /** Position of the first port within the device, and the distance to the next one. */
 interface PortRow extends Point {
   readonly gap: number
+  readonly scale?: number
 }
 
 interface Shape {
@@ -119,6 +123,7 @@ const testerShape = (kind: TesterKind): Shape => {
 }
 
 const shapes: Readonly<Record<DeviceKind, Shape>> = {
+  laptop: { ...LAPTOP_SIZE, ports: { ...rackPorts, rj45: { ...LAPTOP_SIZE.jack, gap: 0 } } },
   patchPanel: rackShape,
   switch: rackShape,
   router: {
@@ -202,6 +207,7 @@ const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): Plac
         port,
         deviceLabel: device.label,
         deviceKind: device.kind,
+        scale: row.scale ?? 1,
         x: x + (mirrored ? 2 * CASE_MIDDLE - row.x : row.x) + used[port.connector]++ * row.gap,
         y: y + row.y,
       }
@@ -209,36 +215,40 @@ const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): Plac
   }
 }
 
-/** Where the tools stand on the floor until the player moves them: clear of everything else in the room, and of the tip below. */
-const toolPlaces = {
-  rack: { testerMain: 2, testerRemote: 824 },
-  office: { testerMain: 402, testerRemote: 580 },
-} as const
+/** Beside the rack, at its front. */
+export const LAPTOP_SHELF = { x: 787, y: 408, width: 172 }
 
-const TOOLS_BOTTOM = 468
+const onFloor = (kind: ToolDeviceKind, x: number): Point => ({
+  x,
+  y: 468 - TOOL_SIZES[kind].height,
+})
+
+/**
+ * Where the tools stand until the player moves them: clear of everything else in the room, and of the tip
+ * below. In an office the laptop is in front of the desk, nearer to the player than the others.
+ */
+const toolPlaces: Readonly<
+  Record<'rack' | 'office' | 'mirrored', Readonly<Record<ToolDeviceKind, Point>>>
+> = {
+  rack: {
+    testerMain: onFloor('testerMain', 2),
+    testerRemote: onFloor('testerRemote', 824),
+    laptop: { x: LAPTOP_SHELF.x, y: LAPTOP_SHELF.y - LAPTOP_SIZE.height },
+  },
+  office: {
+    testerMain: onFloor('testerMain', 402),
+    testerRemote: onFloor('testerRemote', 580),
+    laptop: { x: 60, y: 364 },
+  },
+  mirrored: {
+    testerMain: onFloor('testerMain', 404),
+    testerRemote: onFloor('testerRemote', 258),
+    laptop: { x: 580, y: 364 },
+  },
+}
 
 /** Where the player has put the tools, by device. */
 export type ToolSpots = Readonly<Record<string, Point>>
-
-const placeTool = (
-  device: VisibleDevice,
-  kind: TesterKind,
-  room: RoomLayout['kind'],
-  mirrored: boolean,
-  spot: Point | undefined,
-): PlacedDevice => {
-  if (spot) {
-    return place(device, spot)
-  }
-
-  const x = toolPlaces[room][kind]
-  const { width, height } = TESTER_SIZES[kind]
-
-  return place(device, {
-    x: mirrored ? SCENE.width - x - width : x,
-    y: TOOLS_BOTTOM - height,
-  })
-}
 
 /** On the wall. */
 const besideRack: Readonly<Partial<Record<DeviceKind, Point>>> = {
@@ -257,10 +267,10 @@ const layoutRack = (
   const bottomUnit = RACK.units - 1
   let nextUnit = 0
 
-  // What has to do with electricity only is out of sight at the front, a tester and the fibre at the rear.
+  // What has to do with electricity only is out of sight at the front, a tool and the fibre at the rear.
   const isShown = (device: VisibleDevice): boolean =>
     side === 'rear'
-      ? !isTesterKind(device.kind) && device.kind !== 'fibreEntry'
+      ? !isToolKind(device.kind) && device.kind !== 'fibreEntry'
       : device.kind !== 'powerOutlet' && device.kind !== 'powerStrip'
 
   const unitOf = (kind: DeviceKind): number => {
@@ -285,8 +295,8 @@ const layoutRack = (
   }
 
   const devices = visible.filter(isShown).map((device) => {
-    if (isTesterKind(device.kind)) {
-      return placeTool(device, device.kind, 'rack', false, toolSpots[device.id])
+    if (isToolKind(device.kind)) {
+      return place(device, toolSpots[device.id] ?? toolPlaces.rack[device.kind])
     }
 
     const spot = besideRack[device.kind]
@@ -324,8 +334,9 @@ export const layoutRoom = (
   let roomX = 70
 
   const devices = visible.map((device) => {
-    if (isTesterKind(device.kind)) {
-      return placeTool(device, device.kind, 'office', mirrored, toolSpots[device.id])
+    if (isToolKind(device.kind)) {
+      const places = toolPlaces[mirrored ? 'mirrored' : 'office']
+      return place(device, toolSpots[device.id] ?? places[device.kind])
     }
 
     if (device.kind === 'printer') {

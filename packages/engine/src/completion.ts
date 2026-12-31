@@ -35,6 +35,14 @@ const startOf = (words: readonly string[]): string =>
     return start.slice(0, length)
   })
 
+/** What can follow a word of the `ip` command. */
+const wordsAfter: ReadonlyMap<string | undefined, readonly string[]> = new Map([
+  ['ip', ['address', 'route']],
+  ['address', ['add', 'show']],
+  ['route', ['add', 'show']],
+  ['dev', ['eth0']],
+])
+
 /** What can follow the given words, and the part of the last word that is already certain. */
 const findChoices = (
   files: Files,
@@ -49,7 +57,7 @@ const findChoices = (
       return ['', commandNames.filter((name) => !isSudo || !needsShell(name))]
 
     case 'ip':
-      return ['', before.at(-1) === 'ip' ? ['address', 'route'] : []]
+      return ['', wordsAfter.get(before.at(-1)) ?? []]
 
     case 'cat':
     case 'cd':

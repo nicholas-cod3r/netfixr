@@ -1,4 +1,13 @@
-import { FLOOR_Y, GLASS, RACK, RACK_HOLES, RACK_UNIT, SCENE, type PlacedDevice } from './layout.ts'
+import {
+  FLOOR_Y,
+  GLASS,
+  LAPTOP_SHELF,
+  RACK,
+  RACK_HOLES,
+  RACK_UNIT,
+  SCENE,
+  type PlacedDevice,
+} from './layout.ts'
 import type { RoomLook } from './room-look.ts'
 
 interface Props {
@@ -55,6 +64,7 @@ const Rack = () => {
       ))}
       <rect className="rack-frame" x={RACK.left} y={bottom + 12} width={50} height={12} />
       <rect className="rack-frame" x={RACK.right - 50} y={bottom + 12} width={50} height={12} />
+      <rect className="laptop-shelf" {...LAPTOP_SHELF} height={7} rx={2} />
     </g>
   )
 }

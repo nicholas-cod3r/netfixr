@@ -1,7 +1,16 @@
 import type { Connector } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../office/layout.ts'
-import { endSpot, measureCovered, portBox, routeCable, sample, toPath } from './cable-path.ts'
+import {
+  comeOut,
+  endSpot,
+  measureCovered,
+  portBox,
+  routeCable,
+  sample,
+  toLine,
+  toPath,
+} from './cable-path.ts'
 
 const [upper, below, right] = [
   { x: 200, y: 100 },
@@ -46,6 +55,18 @@ describe('routeCable', () => {
     expect(Math.max(...points.map(({ y }) => y))).toBeGreaterThan(150)
   })
 
+  it('stays in sight near the bottom of the room', () => {
+    const { points } = route({ x: 100, y: 515 }, { x: 600, y: 515 })
+    expect(Math.max(...points.map(({ y }) => y))).toBeLessThan(540)
+  })
+
+  it('runs along the floor from a port that is near it, before it rises', () => {
+    const { points } = route({ x: 88, y: 520 }, { x: 505, y: 354 })
+    const beside = points.filter(({ x }) => x < 230)
+    expect(beside.length).toBeGreaterThan(5)
+    expect(Math.min(...beside.map(({ y }) => y))).toBeGreaterThan(514)
+  })
+
   it('hangs lower to get below a port', () => {
     const free = route(upper, right)
     const obstructed = route(upper, right, [{ x: 350, y: 158 }])
@@ -73,6 +94,26 @@ describe('routeCable', () => {
     expect(covered).toBe(0)
     expect(Math.max(...xs)).toBeGreaterThan(215)
   })
+})
+
+describe('comeOut', () => {
+  const line = [0, 1, 2, 3].map((x) => ({ x, y: 0 }))
+  const around = (left: number, right: number) => ({ left, right, top: -1, bottom: 1 })
+
+  it('leaves out what is behind something, from either end', () => {
+    expect(comeOut(line, line[0]!, [around(-1, 1.5)])).toEqual(line.slice(2))
+    expect(comeOut(line, line[3]!, [around(2.5, 4), around(1.5, 3)])).toEqual([line[1], line[0]])
+  })
+
+  it('leaves nothing when all of it is behind', () => {
+    expect(comeOut(line, line[0]!, [around(-1, 4)])).toEqual([])
+    expect(comeOut([], line[0]!, [around(-1, 4)])).toEqual([])
+  })
+})
+
+it('toLine prints a line for a drawing', () => {
+  expect(toLine([upper, right])).toBe('M 200 100 L 500 100')
+  expect(toLine([])).toBe('')
 })
 
 it('toPath prints curves for a drawing', () => {

@@ -776,6 +776,59 @@ button.primary:disabled {
   font-weight: 700;
 }
 
+.laptop-lid {
+  fill: #39424a;
+  fill-rule: evenodd;
+  stroke: #15191d;
+}
+
+.laptop-hinge {
+  fill: #232b32;
+}
+
+.laptop-base {
+  fill: #b9c2c9;
+  stroke: #5f6b75;
+}
+
+.laptop-front {
+  fill: #87939d;
+  stroke: #5f6b75;
+}
+
+.laptop-keyboard {
+  fill: #7f8b95;
+}
+
+.laptop-keys {
+  fill: #232b32;
+}
+
+.laptop-touchpad {
+  fill: #a7b1b9;
+  stroke: #7f8b95;
+}
+
+.laptop .laptop-name {
+  fill: #1d2733;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.laptop-screen {
+  cursor: pointer;
+}
+
+.laptop-screen:hover .laptop-lid {
+  fill: #5b6872;
+  stroke: #d9730d;
+}
+
+.laptop-shelf {
+  fill: #a9825a;
+  stroke: #6f5335;
+}
+
 .lamp {
   fill: #3d4850;
   stroke: #0b0f13;
@@ -1550,6 +1603,10 @@ button.primary:disabled {
   stroke: #7d93a3;
 }
 
+.plug-grip {
+  fill: transparent;
+}
+
 .plug-latch {
   fill: #cfe2ec;
   stroke: #7d93a3;
@@ -1718,6 +1775,109 @@ button.primary:disabled {
   margin: 0 auto;
   background: #4c5862;
   clip-path: polygon(22% 0, 78% 0, 84% 78%, 100% 78%, 100% 100%, 0 100%, 0 78%, 16% 78%);
+}
+
+/* A laptop is a little larger than a monitor, as the player sits closer to it. */
+.monitor.laptop {
+  width: min(1140px, 94vw);
+}
+
+.laptop .monitor-screen {
+  height: min(640px, 100cqh - 120px);
+}
+
+.laptop .monitor-frame {
+  padding: 12px 12px 0;
+  border-radius: 14px 14px 0 0;
+}
+
+.laptop .monitor-chin {
+  height: 24px;
+}
+
+/* There is no room left below it. */
+.laptop .monitor-notice {
+  bottom: 8px;
+}
+
+/* The front of the lower half of the laptop. */
+.laptop-deck {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 0 0 10px 10px;
+  background: #b9c2c9;
+}
+
+.deck-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.deck-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #4c5862;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.deck-button.on svg {
+  stroke: #16a34a;
+}
+
+/* Unlike a monitor, it is not on standby but off. */
+.monitor.laptop .monitor-power.standby {
+  background: #4a545d;
+}
+
+.boot-menu {
+  outline: 0;
+  cursor: default;
+  user-select: none;
+  display: grid;
+  align-content: center;
+  gap: 1.4rem;
+  padding: 0 clamp(1rem, 8%, 6rem);
+  background: #000;
+  color: #c5ced6;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.boot-menu h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.boot-menu ul {
+  min-height: 9rem;
+  margin: 0;
+  padding: 0.3rem;
+  border: 2px solid #c5ced6;
+  list-style: none;
+}
+
+.boot-menu li {
+  padding: 0.35rem 0.7rem;
+}
+
+.boot-menu li[aria-selected='true'] {
+  background: #c5ced6;
+  color: #000;
+}
+
+.boot-menu p {
+  margin: 0;
+  line-height: 1.6;
 }
 
 .monitor-notice {

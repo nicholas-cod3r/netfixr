@@ -164,6 +164,18 @@ it('takes a small movement for a click, which goes on to the room', () => {
   expect(latest().spots).toEqual({ t: inRoom })
 })
 
+it('starts with a movement that is so quick that it leaves the tool at once', () => {
+  const { inHand } = setup()
+  const capture = vi.spyOn(Element.prototype, 'setPointerCapture')
+  fireEvent.pointerLeave(item('in the room'))
+  pointer('pointerDown', item('in the room'), { x: 410, y: 310 })
+  expect(capture).not.toHaveBeenCalled()
+  fireEvent.pointerLeave(item('in the room'))
+  expect(capture).toHaveBeenCalledTimes(1)
+  expect(inHand()).toBe(false)
+  capture.mockRestore()
+})
+
 it('lays the spare cable down where it is dropped, coiled up as it was', async () => {
   setup()
   press(item('spare cable'), { x: 10, y: 100 }, { x: 500, y: 200 })

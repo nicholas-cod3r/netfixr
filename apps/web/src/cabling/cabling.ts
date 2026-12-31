@@ -1,5 +1,12 @@
 import type { Command, EndIndex, PortRef, VisibleCable } from '@netfixr/engine'
-import { FLOOR_Y, isSamePort, SCENE, type Point, type RoomLayout } from '../office/layout.ts'
+import {
+  FLOOR_Y,
+  isSamePort,
+  keepInScene,
+  SCENE,
+  type Point,
+  type RoomLayout,
+} from '../office/layout.ts'
 
 export interface PlugRef {
   readonly cableId: string
@@ -34,7 +41,12 @@ export const planMove = (cable: VisibleCable, end: EndIndex, target: PortRef | n
 export type PlugSpots = readonly [Point, Point]
 
 /** Where a plug comes to rest that is next to a port, but not in it. */
-export const hangBelow = (port: Point): Point => ({ x: port.x + 18, y: port.y + 74 })
+export const hangBelow = (port: Point): Point => {
+  const spot = { x: port.x + 18, y: port.y + 74 }
+  const visible = keepInScene(spot)
+  // Without room below the port, the plug lies beside it, so that it does not cover it.
+  return visible.y < spot.y ? keepInScene({ x: port.x + 36, y: spot.y }) : spot
+}
 
 /** For data: the others are for electricity. */
 export const isNetworkCable = ({ kind }: Pick<VisibleCable, 'kind'>): boolean =>

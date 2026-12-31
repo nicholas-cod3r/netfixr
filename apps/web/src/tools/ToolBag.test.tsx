@@ -21,6 +21,7 @@ const idle: Carry = {
   handlersFor: () => ({
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
+    onPointerLeave: vi.fn(),
     onPointerUp: vi.fn(),
     onPointerCancel: vi.fn(),
   }),
@@ -28,6 +29,7 @@ const idle: Carry = {
   cable: { hold: vi.fn(), drop: vi.fn(), letGo: vi.fn() },
 }
 
+const laptop: VisibleTool = { id: 'nb', kind: 'laptop', label: 'NB', roomId: null }
 const spare: VisibleTool = { id: 'spare', kind: 'patchCable', label: null, roomId: null }
 
 it('offers for every tool what can be done with it, and tells where it is', async () => {
@@ -36,7 +38,7 @@ it('offers for every tool what can be done with it, and tells where it is', asyn
 
   const { container } = render(
     <ToolBag
-      tools={[tool('here', 'office'), tool('bag', null), tool('away', 'rack'), spare]}
+      tools={[tool('here', 'office'), tool('bag', null), tool('away', 'rack'), laptop, spare]}
       currentRoomId="office"
       roomNames={{ office: 'Office', rack: 'Server room' }}
       t={messages.en}
@@ -56,6 +58,7 @@ it('offers for every tool what can be done with it, and tells where it is', asyn
     ['Cable tester, HERE: put away', 'tool taken'],
     ['Cable tester, BAG: take out', 'tool'],
     ['Cable tester, AWAY: bring here from: Server room', 'tool taken'],
+    ['Admin laptop, NB: take out', 'tool'],
     ['Spare UTP cable: take out', 'tool'],
   ])
 
@@ -64,7 +67,7 @@ it('offers for every tool what can be done with it, and tells where it is', asyn
   }
 
   expect(onPack.mock.calls).toEqual([['here']])
-  expect(onPlace.mock.calls).toEqual([['bag'], ['away'], ['spare']])
+  expect(onPlace.mock.calls).toEqual([['bag'], ['away'], ['nb'], ['spare']])
   await user.click(toggle)
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
 })

@@ -1,5 +1,6 @@
 import { macOf } from './mac.ts'
-import { formatIp, parseIp } from './address.ts'
+import { formatIp, isHostAddress, parseIp, sameSubnet } from './address.ts'
+import { dropAddress, isSelfAssigned, settleAddresses } from './dhcp.ts'
 import {
   findPath,
   HOME,
@@ -7,13 +8,17 @@ import {
   isDirectory,
   listDirectory,
   parentOf,
+  readDnsServers,
   readFile,
+  RESOLV_CONF,
   USER,
 } from './files.ts'
 import type { Device, PingOutcome } from './model.ts'
 import { askServer, resolve } from './names.ts'
 import { hasConflict, hasLink, ping } from './network.ts'
+import { readAddress } from './network-settings.ts'
 import { PACKETS, print, type Outcome, type Shell, type ShellCommand } from './shell.ts'
+import { findDevice, withDevice } from './topology.ts'
 
 /** The command line of the Linux computers. */
 
@@ -87,7 +92,83 @@ const runNano: ShellCommand = ({ directory, asRoot }, args) => {
     : print(`nano: directory ${parentOf(path)} does not exist`)
 }
 
-const runIp: ShellCommand = ({ state, device }, [object = '', action = 'show', ...others]) => {
+const NOT_PERMITTED = 'RTNETLINK answers: Operation not permitted'
+
+/**
+ * Simplification: a computer has one address, so a new one takes the place of the old one. It is also
+ * still there after a restart, which would need a file on a real computer.
+ */
+const addAddress = ({ state, device, asRoot }: Shell, typed: string): Outcome => {
+  const [address = '', length = ''] = typed.split('/')
+  const ip = readAddress(address)
+  const prefix = /^\d{1,2}$/.test(length) ? Number(length) : 0
+
+  if (ip === null || prefix < 1 || prefix > 32 || !isHostAddress(ip, prefix)) {
+    return print(`Error: any valid prefix is expected rather than "${typed}".`)
+  }
+
+  if (!asRoot) {
+    return print(NOT_PERMITTED)
+  }
+
+  const dns = readDnsServers(readFile(state, device, RESOLV_CONF)!)
+  const network = { ip: formatIp(ip), prefix, dns }
+  return {
+    output: [],
+    state: withDevice(state, device, { ...device, automatic: false, network }),
+  }
+}
+
+/** Simplification: it replaces the gateway that there was. */
+const addGateway = ({ state, device, asRoot }: Shell, typed: string): Outcome => {
+  const { network } = device
+  const gateway = readAddress(typed)
+
+  if (gateway === null) {
+    return print(`Error: any valid address is expected rather than "${typed}".`)
+  }
+
+  if (!asRoot) {
+    return print(NOT_PERMITTED)
+  }
+
+  if (!network || !sameSubnet(gateway, parseIp(network.ip) as number, network.prefix)) {
+    return print('Error: Nexthop has invalid gateway.')
+  }
+
+  return {
+    output: [],
+    state: withDevice(state, device, {
+      ...device,
+      network: { ...network, gateway: formatIp(gateway) },
+    }),
+  }
+}
+
+/** Asks the router for an address, also instead of one that was set by hand. */
+const runDhclient: ShellCommand = ({ state, device, asRoot }, args) => {
+  if (args.length > 1 || (args[0] ?? 'eth0') !== 'eth0') {
+    return print('Usage: dhclient [eth0]')
+  }
+
+  if (!asRoot) {
+    return print(NOT_PERMITTED)
+  }
+
+  const automatic = { ...device, automatic: true }
+  const next = settleAddresses(dropAddress(withDevice(state, device, automatic), automatic))
+  const network = findDevice(next, device.id)?.network
+  return {
+    state: next,
+    output: [
+      'DHCPDISCOVER on eth0 to 255.255.255.255 port 67',
+      network && !isSelfAssigned(network) ? `bound to ${network.ip}` : 'No DHCPOFFERS received.',
+    ],
+  }
+}
+
+const runIp: ShellCommand = (shell, [object = '', action = 'show', ...others]) => {
+  const { state, device } = shell
   const { network } = device
   const isUp = hasLink(state, device)
 
@@ -115,7 +196,24 @@ const runIp: ShellCommand = ({ state, device }, [object = '', action = 'show', .
     }
   }
 
-  return print('Usage: ip address', '       ip route')
+  const line = [action, ...others].join(' ')
+  const [, address] = /^add (\S+) dev eth0$/.exec(line) ?? []
+  const [, gateway] = /^add default via (\S+)(?: dev eth0)?$/.exec(line) ?? []
+
+  if (/^a(ddr(ess)?)?$/.test(object) && address !== undefined) {
+    return addAddress(shell, address)
+  }
+
+  if (/^r(oute)?$/.test(object) && gateway !== undefined) {
+    return addGateway(shell, gateway)
+  }
+
+  return print(
+    'Usage: ip address',
+    '       ip address add <address>/<prefix> dev eth0',
+    '       ip route',
+    '       ip route add default via <gateway>',
+  )
 }
 
 const networkOf = (ip: string, prefix: number): string => {
@@ -217,6 +315,7 @@ const commands: ReadonlyMap<string, ShellCommand> = new Map<string, ShellCommand
   ['cat', runCat],
   ['cd', runCd],
   ['clear', () => ({ output: [], clear: true })],
+  ['dhclient', runDhclient],
   ['exit', () => ({ output: [], exit: true })],
   [
     'help',
@@ -225,11 +324,12 @@ const commands: ReadonlyMap<string, ShellCommand> = new Map<string, ShellCommand
         'cat <file>                Shows what is in a file.',
         'cd <directory>            Goes to another directory.',
         'clear                     Clears the screen.',
+        'dhclient                  Asks the router for an address again.',
         'exit                      Closes the terminal.',
         'help                      Lists the available commands.',
         'hostname                  Shows the name of this computer.',
-        'ip address                Shows the IP address of this computer.',
-        'ip route                  Shows the gateway of this computer.',
+        'ip address [add ...]      Shows the IP address of this computer, or sets it.',
+        'ip route [add ...]        Shows the gateway of this computer, or sets it.',
         'ls [directory]            Lists the files.',
         'nano <file>               Opens a file for editing.',
         'nslookup <name> [server]  Asks a DNS server for the address of a name.',

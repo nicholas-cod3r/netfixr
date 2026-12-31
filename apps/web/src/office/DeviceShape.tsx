@@ -2,6 +2,7 @@ import type { PowerPhase } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
 import type { PlacedDevice, Point, RackSide } from './layout.ts'
 import { FibreEntry } from './FibreEntry.tsx'
+import { Laptop } from './Laptop.tsx'
 import { Ont } from './Ont.tsx'
 import { PowerOutlet } from './PowerOutlet.tsx'
 import { Printer } from './Printer.tsx'
@@ -24,6 +25,8 @@ export const DeviceShape = ({ placed, side, phase, t, onUse, onPressPower }: Pro
   switch (placed.device.kind) {
     case 'workstation':
       return <Workstation placed={placed} t={t} onUse={onUse} onPressPower={onPressPower} />
+    case 'laptop':
+      return <Laptop placed={placed} t={t} onUse={onUse} onPressPower={onPressPower} />
     case 'printer':
       return (
         <Printer placed={placed} phase={phase} t={t} onUse={onUse} onPressPower={onPressPower} />

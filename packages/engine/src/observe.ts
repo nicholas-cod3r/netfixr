@@ -13,6 +13,7 @@ import type {
   ToolKind,
   WaitingOnt,
 } from './model.ts'
+import { isComputer, systemOf } from './computer.ts'
 import { observeBrowser, type VisibleBrowser } from './browser.ts'
 import { canWrite, listPaths, readFile } from './files.ts'
 import { describeNetwork } from './network-info.ts'
@@ -20,6 +21,7 @@ import { findWaitingOnts } from './ont.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
 import { findLamps, isTester } from './tester.ts'
 import { promptOf, terminalOf } from './terminal.ts'
+import { isTool } from './tool.ts'
 import { findCableAt } from './topology.ts'
 
 export interface VisiblePort {
@@ -51,6 +53,8 @@ export interface VisibleTerminal {
 
 export interface VisibleDesktop {
   readonly system: OperatingSystem
+  /** The one that can be chosen instead while the computer starts. */
+  readonly otherSystem?: OperatingSystem
   readonly terminal: VisibleTerminal
   readonly network: NetworkInfo
   /** Left out until something is opened in it. */
@@ -120,7 +124,8 @@ const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
   const browser = observeBrowser(state, device)
 
   return {
-    system: device.system ?? 'windows',
+    system: systemOf(device),
+    ...(device.otherSystem ? { otherSystem: device.otherSystem.system } : {}),
     terminal: observeTerminal(state, device),
     network: describeNetwork(state, device),
     ...(browser ? { browser } : {}),
@@ -182,7 +187,7 @@ export const observe = (state: GameState): VisibleState => ({
       powerLight: findPowerLight(state, device),
       powerButton: device.on !== undefined && !hasRocker(device),
       rocker: hasRocker(device) ? (device.on ? 'on' : 'off') : null,
-      ...(device.kind === 'workstation' && isRunning(state, device)
+      ...(isComputer(device) && isRunning(state, device)
         ? { desktop: observeDesktop(state, device) }
         : {}),
       ...(device.kind === 'printer' && isRunning(state, device)
@@ -203,7 +208,7 @@ export const observe = (state: GameState): VisibleState => ({
   ),
   tools: [
     ...state.devices
-      .filter(isTester)
+      .filter(isTool)
       .map(({ id, kind, label, roomId }) => ({ id, kind, label, roomId: roomId ?? null })),
     ...state.cables
       .filter((cable) => cable.spare)

@@ -1,7 +1,9 @@
 import { formatIp, parseIp } from './address.ts'
+import { RESOLV_CONF } from './files.ts'
 import { macOf } from './mac.ts'
 import type { Device, GameState, NetworkConfig, Router } from './model.ts'
 import { hasLink } from './network.ts'
+import { withoutKeys } from './power.ts'
 import { findSegment } from './segment.ts'
 import { findDevice, withDevice } from './topology.ts'
 
@@ -54,6 +56,15 @@ const assignToSelf = ({ id }: Device): NetworkConfig => {
   return { ip: `${SELF_ASSIGNED}${1 + Math.floor(hash / 254)}.${1 + (hash % 254)}`, prefix: 16 }
 }
 
+/** On Linux the DNS servers that come with an address replace what is in their file. */
+const forgetDnsFile = (state: GameState, { id }: Device): GameState => {
+  const files = state.files[id]
+
+  return files?.[RESOLV_CONF] === undefined
+    ? state
+    : { ...state, files: { ...state.files, [id]: withoutKeys(files, new Set([RESOLV_CONF])) } }
+}
+
 /** Simplification: when there are more servers, the same one is always the fastest to answer. */
 const requestAddress = (state: GameState, client: Device): GameState => {
   for (const server of findSegment(state, client).filter(isServer)) {
@@ -69,7 +80,7 @@ const requestAddress = (state: GameState, client: Device): GameState => {
         network: { ip, prefix, gateway, dns: [gateway] },
       })
 
-      return withDevice(connected, server, {
+      return withDevice(forgetDnsFile(connected, client), server, {
         ...server,
         router: {
           ...router,

@@ -55,13 +55,16 @@ describe('findReferenceErrors', () => {
   it('accepts a consistent scenario', () => expect(findReferenceErrors(valid)).toEqual([]))
 
   it('accepts a tool in the bag, but not in an unknown room', () => {
-    const tool = (roomId?: string): Device => ({ ...pc('tool'), kind: 'testerMain', roomId })
+    const errors = (kind: Device['kind'], roomId?: string) =>
+      findReferenceErrors({
+        ...valid,
+        devices: [...valid.devices, { ...pc('tool-3'), kind, roomId }],
+      })
 
-    const errors = (device: Device) =>
-      findReferenceErrors({ ...valid, devices: [...valid.devices, device] })
-
-    expect(errors(tool())).toEqual([])
-    expect(errors(tool('x'))).toEqual(['tool: unknown room x'])
+    for (const kind of ['testerMain', 'laptop'] as const) {
+      expect(errors(kind)).toEqual([])
+      expect(errors(kind, 'x')).toEqual(['tool-3: unknown room x'])
+    }
   })
 
   it('accepts a spare cable in the bag, but not in an unknown room', () => {
@@ -102,11 +105,6 @@ describe('findReferenceErrors', () => {
       'device without a room',
       { devices: [...valid.devices, { ...pc('pc-3'), roomId: undefined }] },
       'pc-3: unknown room undefined',
-    ],
-    [
-      'automatic address on Linux',
-      { devices: [...valid.devices, { ...pc('pc-3'), system: 'linux', automatic: true }] },
-      'pc-3: automatic addresses are not simulated on Linux',
     ],
     [
       'computer without a MAC address',

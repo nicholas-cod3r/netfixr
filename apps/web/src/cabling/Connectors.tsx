@@ -14,12 +14,13 @@ import { ScJack, ScPlug } from './Sc.tsx'
 interface JackProps {
   readonly port: VisiblePort
   readonly index: number
+  readonly low?: boolean
 }
 
-export const Jack = ({ port, index }: JackProps) => {
+export const Jack = ({ port, index, low }: JackProps) => {
   switch (port.connector) {
     case 'rj45':
-      return <Rj45Jack led={port.led} index={index} />
+      return <Rj45Jack led={port.led} index={index} low={low} />
     case 'sc':
       return <ScJack />
     case 'inlet':

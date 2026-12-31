@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "rooms": [
     {
       "id": "secretariat"
@@ -587,6 +587,25 @@
           "label": "RJ45"
         }
       ]
+    },
+    {
+      "id": "nb-01",
+      "kind": "laptop",
+      "label": "NB-01",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        }
+      ],
+      "mac": "02:93:6B:F7:14:5C",
+      "system": "windows",
+      "automatic": true,
+      "otherSystem": {
+        "system": "linux",
+        "automatic": true
+      },
+      "on": false
     }
   ],
   "cables": [

@@ -52,6 +52,8 @@ export interface Messages {
   readonly port: (device: string, port: Pick<VisiblePort, 'label' | 'connector' | 'led'>) => string
   readonly tools: string
   readonly cableTester: string
+  /** The player's own computer. */
+  readonly adminLaptop: string
   readonly spareCable: string
   readonly takeOut: string
   readonly bringHere: (from: string) => string

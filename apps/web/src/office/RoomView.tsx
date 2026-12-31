@@ -7,7 +7,16 @@ import {
   type VisibleState,
 } from '@netfixr/engine'
 import { useState, type PointerEvent, type ReactNode } from 'react'
-import { endSpot, portBox, routeCable, toPath } from '../cabling/cable-path.ts'
+import {
+  comeOut,
+  endSpot,
+  isInside,
+  portBox,
+  routeCable,
+  sample,
+  toLine,
+  toPath,
+} from '../cabling/cable-path.ts'
 import {
   hangBelow,
   isNetworkCable,
@@ -20,10 +29,11 @@ import {
 } from '../cabling/cabling.ts'
 import { Jack, Plug } from '../cabling/Connectors.tsx'
 import { cableColours, type Messages } from '../i18n/messages.ts'
-import { isTesterKind } from '../tools/TesterShape.tsx'
+import { LAPTOP_SIZE } from '../tools/LaptopShape.tsx'
+import { isToolKind } from '../tools/tool-sizes.ts'
 import type { Carry, DragHandlers } from '../tools/use-carry.ts'
 import { onActivate } from './activate.ts'
-import { Backdrop } from './Backdrop.tsx'
+import { BEYOND, Backdrop } from './Backdrop.tsx'
 import type { PowerPhase } from '../desktop/use-power.ts'
 import { DeviceShape } from './DeviceShape.tsx'
 import { MonitorPictures } from './MonitorPictures.tsx'
@@ -50,7 +60,7 @@ interface Props {
   /** Where the player left the plugs, by cable. */
   readonly spots: Readonly<Record<string, PlugSpots>>
   /** Moves the tools, and tells where they are. */
-  readonly carry: Pick<Carry, 'spots' | 'handlersFor' | 'cable'>
+  readonly carry: Pick<Carry, 'spots' | 'handlersFor' | 'wasDragged' | 'cable'>
   /** What the monitor of a computer shows, or null when it is dark. */
   readonly renderScreen: (device: VisibleDevice) => ReactNode
   readonly onPlace: (cableId: string, spots: PlugSpots) => void
@@ -75,8 +85,23 @@ interface Drag extends HeldPlug {
   readonly moved: boolean
 }
 
+const isTester = ({ device: { kind } }: PlacedDevice): boolean =>
+  isToolKind(kind) && kind !== 'laptop'
+
 const scenePoint = (event: PointerEvent<SVGSVGElement>): Point =>
   toScenePoint(event.currentTarget.getBoundingClientRect(), { x: event.clientX, y: event.clientY })
+
+/** The whole room without the glass of these laptops. */
+const aroundScreens = (laptops: readonly PlacedDevice[]): string => {
+  const { glass } = LAPTOP_SIZE
+  return [
+    `M ${-BEYOND} ${-BEYOND} H ${2 * BEYOND} V ${2 * BEYOND} H ${-BEYOND} Z`,
+    ...laptops.map(
+      ({ x, y }) =>
+        `M ${x + glass.x} ${y + glass.y} h ${glass.width} v ${glass.height} h ${-glass.width} Z`,
+    ),
+  ].join(' ')
+}
 
 export const RoomView = ({
   view,
@@ -100,6 +125,9 @@ export const RoomView = ({
   const layout = layoutRoom(view.devices, look.mirrored, side, carry.spots)
 
   const computers = layout.devices.filter(({ device }) => device.kind === 'workstation')
+  const laptops = layout.devices.filter(({ device }) => device.kind === 'laptop')
+  // Laptops first, because their pictures are seen through a hole in everything that is behind them.
+  const tools = [...laptops, ...layout.devices.filter(isTester)]
 
   const cables = view.cables.filter(
     (cable) => layout.kind === 'office' || isNetworkCable(cable) === (side === 'front'),
@@ -246,8 +274,14 @@ export const RoomView = ({
       />
     )
 
-    return isTesterKind(kind) ? (
-      <g key={id} className="grabbable" {...toolHandlers(id)}>
+    return isToolKind(kind) ? (
+      <g
+        key={id}
+        className="grabbable"
+        {...toolHandlers(id)}
+        // Otherwise putting a laptop down could press what is under the pointer.
+        onClickCapture={(event) => carry.wasDragged() && event.stopPropagation()}
+      >
         {shape}
       </g>
     ) : (
@@ -266,7 +300,7 @@ export const RoomView = ({
     const className = `port ${placed.deviceKind}${port.connector === fitting ? ' target' : ''}`
 
     const common = {
-      transform: `translate(${placed.x} ${placed.y})`,
+      transform: `translate(${placed.x} ${placed.y}) scale(${placed.scale})`,
       'aria-label': describePort(placed),
     }
 
@@ -281,17 +315,24 @@ export const RoomView = ({
         role="button"
         tabIndex={selected ? 0 : -1}
         onKeyDown={onActivate(() => selected && movePlug(selected, placed))}
-        {...(isTesterKind(placed.deviceKind) ? toolHandlers(ref.deviceId) : {})}
+        {...(isToolKind(placed.deviceKind) ? toolHandlers(ref.deviceId) : {})}
         {...common}
       >
-        <Jack port={port} index={index} />
+        <Jack port={port} index={index} low={placed.deviceKind === 'laptop'} />
       </g>
     )
   }
 
-  const obstacles = layout.ports.map(({ ref, port, ...centre }) => ({
+  const obstacles = layout.ports.map(({ ref, port, scale, ...centre }) => ({
     ref,
-    box: portBox(centre, port.connector),
+    box: portBox(centre, port.connector, scale),
+  }))
+
+  const toolBoxes = tools.map(({ x, y, width, height }) => ({
+    left: x,
+    right: x + width,
+    top: y,
+    bottom: y + height,
   }))
 
   /** What there is to draw of a cable. */
@@ -315,14 +356,19 @@ export const RoomView = ({
         isHeld,
         isInPort,
         placed,
+        scale: isInPort ? placed?.scale : undefined,
         // The jack of a tester lies in front of the power cables, so its plug has to do so too.
         isBehind:
-          isInPort && placed !== undefined && placed !== null && !isTesterKind(placed.deviceKind),
+          isInPort && placed !== undefined && placed !== null && !isToolKind(placed.deviceKind),
       }
     }
 
     const ends = [describeEnd(0), describeEnd(1)] as const
-    const [a, b] = ends.map(({ point, fits, isInPort }) => endSpot(point, fits, isInPort))
+
+    const [a, b] = ends.map(({ point, fits, isInPort, scale }) =>
+      endSpot(point, fits, isInPort, scale),
+    )
+
     const isNetwork = isNetworkCable(cable)
 
     const colour =
@@ -337,17 +383,32 @@ export const RoomView = ({
       ? []
       : obstacles.filter(({ ref }) => !cable.ends.some((end) => isSamePort(end, ref)))
 
+    const curves = routeCable(
+      a!,
+      b!,
+      others.map(({ box }) => box),
+      isNetwork ? 6 : 9,
+    )
+
+    /** The ends that are behind a tool, which stands in front of the port. */
+    const hidden = [a!, b!].flatMap((spot, index) => {
+      const covers = ends[index]!.isBehind ? toolBoxes.filter((box) => isInside(spot, box)) : []
+      return covers.length ? [{ spot, covers }] : []
+    })
+
     return {
       cable,
       ends,
-      path: toPath(
-        routeCable(
-          a!,
-          b!,
-          others.map(({ box }) => box),
-          isNetwork ? 6 : 9,
-        ),
-      ),
+      path: toPath(curves),
+      /** What of it is in front of the tools, if not all. */
+      front: hidden.length
+        ? toLine(
+            hidden.reduce(
+              (points, { spot, covers }) => comeOut(points, spot, covers),
+              sample(curves),
+            ),
+          )
+        : null,
       isNetwork,
       className: `cable cable-${cable.spare ? 'spare' : colour}`,
     }
@@ -357,7 +418,7 @@ export const RoomView = ({
 
   const drawPlug = (
     cable: VisibleCable,
-    { plug, fits, point, isInPort, placed }: DrawnCable['ends'][EndIndex],
+    { plug, fits, point, isInPort, placed, scale = 1 }: DrawnCable['ends'][EndIndex],
   ) =>
     fits !== 'captive' && (
       <g
@@ -373,9 +434,11 @@ export const RoomView = ({
           t.end(fits, plug.end + 1),
           placed ? describePort(placed) : null,
         )}
-        transform={`translate(${point.x} ${point.y})`}
+        transform={`translate(${point.x} ${point.y}) scale(${scale})`}
         onKeyDown={onActivate(() => toggle(plug))}
       >
+        {/* A small plug would be hard to take hold of. */}
+        {scale < 1 && <rect className="plug-grip" x={-28} y={-26} width={56} height={56} />}
         <Plug fits={fits} pluggedIn={isInPort} />
       </g>
     )
@@ -389,16 +452,25 @@ export const RoomView = ({
     </g>
   )
 
-  const drawCable = ({ cable, ends, path, className }: DrawnCable) => (
+  /** Of a network cable, which is otherwise in front of the tools. */
+  const drawCordBehind = ({ cable, path, front, isNetwork, className }: DrawnCable) =>
+    isNetwork &&
+    front !== null && (
+      <g key={cable.id} className={className}>
+        <path className="cord" d={path} />
+      </g>
+    )
+
+  const drawCable = ({ cable, ends, path, front, isNetwork, className }: DrawnCable) => (
     <g key={cable.id} className={className}>
-      <path className="cord" d={path} />
+      <path className="cord" d={isNetwork ? (front ?? path) : path} />
       {ends.map((end) => !end.isBehind && drawPlug(cable, end))}
     </g>
   )
 
   return (
     <div className="room">
-      <MonitorPictures devices={computers} renderScreen={renderScreen} />
+      <MonitorPictures devices={[...computers, ...laptops]} renderScreen={renderScreen} />
       <svg
         className="scene"
         viewBox={`0 ${SCENE.top} ${SCENE.width} ${SCENE.height}`}
@@ -407,17 +479,23 @@ export const RoomView = ({
         onPointerUp={pointerUp}
         onPointerCancel={pointerCancel}
       >
-        <Backdrop kind={layout.kind} look={look} computers={computers} />
-        {layout.devices.map((placed) => !isTesterKind(placed.device.kind) && drawDevice(placed))}
-        {layout.ports.map(
-          (placed, index) => !isTesterKind(placed.deviceKind) && drawPort(placed, index),
-        )}
-        {drawn.map(drawPlugsBehind)}
-        {drawn.map((item) => !item.isNetwork && drawCable(item))}
+        <clipPath id="behind-laptops">
+          <path clipRule="evenodd" d={aroundScreens(laptops)} />
+        </clipPath>
+        <g clipPath="url(#behind-laptops)">
+          <Backdrop kind={layout.kind} look={look} computers={computers} />
+          {layout.devices.map((placed) => !isToolKind(placed.device.kind) && drawDevice(placed))}
+          {layout.ports.map(
+            (placed, index) => !isToolKind(placed.deviceKind) && drawPort(placed, index),
+          )}
+          {drawn.map(drawPlugsBehind)}
+          {drawn.map((item) => !item.isNetwork && drawCable(item))}
+          {drawn.map(drawCordBehind)}
+        </g>
         {/* The tools stand in front of the power cables, which would hang over their lamps. */}
-        {layout.devices.map((placed) => isTesterKind(placed.device.kind) && drawDevice(placed))}
+        {tools.map(drawDevice)}
         {layout.ports.map(
-          (placed, index) => isTesterKind(placed.deviceKind) && drawPort(placed, index),
+          (placed, index) => isToolKind(placed.deviceKind) && drawPort(placed, index),
         )}
         {drawn.map((item) => item.isNetwork && drawCable(item))}
         {layout.kind === 'rack' && (

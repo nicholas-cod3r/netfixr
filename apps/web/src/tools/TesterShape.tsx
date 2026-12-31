@@ -1,8 +1,5 @@
-import type { DeviceKind, TesterKind } from '@netfixr/engine'
+import type { TesterKind } from '@netfixr/engine'
 import type { CSSProperties } from 'react'
-
-export const isTesterKind = (kind: DeviceKind): kind is TesterKind =>
-  kind === 'testerMain' || kind === 'testerRemote'
 
 /** The main half has the battery and the switch, so it is the larger one. `jack` is its middle. */
 export const TESTER_SIZES: Readonly<

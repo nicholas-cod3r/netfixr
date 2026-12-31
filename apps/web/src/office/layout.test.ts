@@ -1,4 +1,4 @@
-import type { Connector, VisibleDevice } from '@netfixr/engine'
+import type { Connector, ToolKind, VisibleDevice } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import {
   findPortNear,
@@ -204,8 +204,16 @@ it('keeps the outlets of the UPS clear of the cable that comes down from the pow
 })
 
 describe('tools', () => {
-  const tools = [device('main', 'testerMain', 'rj45'), device('remote', 'testerRemote', 'rj45')]
-  const isTool = ({ device: { id } }: PlacedDevice) => id === 'main' || id === 'remote'
+  const tools = [
+    device('main', 'testerMain', 'rj45'),
+    device('remote', 'testerRemote', 'rj45'),
+    device('laptop', 'laptop', 'rj45'),
+  ]
+
+  const isTool = ({ device }: PlacedDevice) => tools.includes(device)
+
+  const overlap = (a: PlacedDevice, b: PlacedDevice): boolean =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
   it.each([
     ['an office', layoutRoom([...furniture, ...tools], false), office],
@@ -215,10 +223,22 @@ describe('tools', () => {
     const placed = layout.devices.filter(isTool)
     expect(layout.devices.filter((item) => !isTool(item))).toEqual(before.devices)
 
-    const [first, second] = placed.toSorted((a, b) => a.x - b.x) as [PlacedDevice, PlacedDevice]
-    expect(first.x).toBeGreaterThanOrEqual(0)
-    expect(first.x + first.width).toBeLessThan(second.x)
-    expect(second.x + second.width).toBeLessThanOrEqual(SCENE.width)
+    expect(placed).toHaveLength(tools.length)
+
+    for (const tool of placed) {
+      expect(keepToolInScene(tool.device.kind as ToolKind, tool)).toEqual({ x: tool.x, y: tool.y })
+      expect(placed.filter((other) => other !== tool && overlap(tool, other))).toEqual([])
+
+      const covered = before.ports.filter(
+        ({ x, y }) =>
+          x > tool.x - 17 &&
+          x < tool.x + tool.width + 17 &&
+          y > tool.y - 18 &&
+          y < tool.y + tool.height + 18,
+      )
+
+      expect(covered).toEqual([])
+    }
   })
 
   it.each([

@@ -6,6 +6,9 @@ import { TOOL_SIZES } from './tool-sizes.ts'
 import { ToolPicture } from './ToolPicture.tsx'
 import { TOOL_BAG_ID, type Carry } from './use-carry.ts'
 
+/** Of a tool in the bag, in pixels. */
+const MAX_HEIGHT = 56
+
 interface Props {
   readonly tools: readonly VisibleTool[]
   readonly currentRoomId: string
@@ -45,7 +48,8 @@ export const ToolBag = ({ tools, currentRoomId, roomNames, t, carry, onPlace, on
             ? t.takeOut
             : t.bringHere(roomNames[roomId]!)
 
-        const name = `${label === null ? t.spareCable : `${t.cableTester}, ${label}`}: ${action}`
+        const what = kind === 'laptop' ? t.adminLaptop : t.cableTester
+        const name = `${label === null ? t.spareCable : `${what}, ${label}`}: ${action}`
         return (
           <button
             key={id}
@@ -59,8 +63,11 @@ export const ToolBag = ({ tools, currentRoomId, roomNames, t, carry, onPlace, on
             }}
             {...(isHere ? {} : handlersFor(tool, null))}
           >
-            {/* All at the same scale, so that the larger tool looks larger here too. */}
-            <svg viewBox={`-2 -2 ${width + 4} ${height + 4}`} width={width * 0.62}>
+            {/* At the same scale, so that a larger tool looks larger here too, as long as it fits. */}
+            <svg
+              viewBox={`-2 -2 ${width + 4} ${height + 4}`}
+              width={width * Math.min(0.62, MAX_HEIGHT / height)}
+            >
               <ToolPicture kind={kind} name="" />
             </svg>
             {!carried && (

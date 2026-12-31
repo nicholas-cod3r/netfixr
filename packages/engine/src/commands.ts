@@ -1,12 +1,13 @@
 import { findOpenRouter } from './browser.ts'
+import { isComputer, withDefaultSystem, withOtherSystem } from './computer.ts'
 import { dropAddress, settleAddresses } from './dhcp.ts'
 import { canWrite, readDnsServers, RESOLV_CONF } from './files.ts'
 import type {
   Cable,
   CableEnd,
   Device,
-  DeviceKind,
   GameState,
+  OperatingSystem,
   PortRef,
   WaitingOnt,
 } from './model.ts'
@@ -23,7 +24,7 @@ import {
 import { fail, ok, type Result } from './result.ts'
 import { readRouterSettings, type RouterInput } from './router-settings.ts'
 import { execute, terminalOf, withTerminal } from './terminal.ts'
-import { isTester } from './tester.ts'
+import { isTool } from './tool.ts'
 import { findCableAt, findDevice, withDevice } from './topology.ts'
 
 export type EndIndex = 0 | 1
@@ -48,6 +49,15 @@ export type Command =
   | { readonly type: 'closeEditor'; readonly deviceId: string }
   /** What a computer can do by itself, and a printer when its button is pressed. */
   | { readonly type: 'shutDown' | 'restart'; readonly deviceId: string }
+  /**
+   * Chooses the system that a computer does not start by itself. The engine knows no time, so this comes
+   * after the start, and the computer starts again with the other one.
+   */
+  | {
+      readonly type: 'startSystem'
+      readonly deviceId: string
+      readonly system: OperatingSystem
+    }
   /** Replaces the network settings of a Windows computer or a printer. */
   | ({ readonly type: 'configureNetwork'; readonly deviceId: string } & NetworkInput)
   /** Opens an address in the browser of a computer. */
@@ -104,7 +114,7 @@ const findDeviceHere = (state: GameState, deviceId: string): Device | undefined 
 const findRunning = (
   state: GameState,
   deviceId: string,
-  kinds: readonly DeviceKind[],
+  isRight: (device: Device) => boolean,
 ): Result<Device, CommandError> => {
   const device = findDeviceHere(state, deviceId)
 
@@ -112,7 +122,7 @@ const findRunning = (
     return fail('notHere')
   }
 
-  if (!kinds.includes(device.kind)) {
+  if (!isRight(device)) {
     return fail('notAComputer')
   }
 
@@ -120,7 +130,10 @@ const findRunning = (
 }
 
 const findRunningComputer = (state: GameState, deviceId: string): Result<Device, CommandError> =>
-  findRunning(state, deviceId, ['workstation'])
+  findRunning(state, deviceId, isComputer)
+
+const hasNetworkSettings = (device: Device): boolean =>
+  isComputer(device) || device.kind === 'printer'
 
 const configureRouter = (
   state: GameState,
@@ -186,6 +199,19 @@ const countStart = (state: GameState, { id }: Device): GameState => ({
   starts: { ...state.starts, [id]: (state.starts[id] ?? 0) + 1 },
 })
 
+/** The computer starts again as `changed`, with an empty screen. */
+const startAgain = (state: GameState, device: Device, changed: Device): GameState => {
+  const ids = new Set([device.id])
+
+  const cleared: GameState = {
+    ...state,
+    terminals: withoutKeys(state.terminals, ids),
+    browsers: withoutKeys(state.browsers, ids),
+  }
+
+  return countStart(dropAddress(withDevice(cleared, device, changed), changed), changed)
+}
+
 const findCableHere = (state: GameState, cableId: string): Cable | undefined =>
   state.cables.find(
     (cable) =>
@@ -235,7 +261,7 @@ const carryTool = (
 
   const tool = findDevice(state, toolId)
 
-  if (!tool || !isTester(tool)) {
+  if (!tool || !isTool(tool)) {
     return fail('notHere')
   }
 
@@ -312,7 +338,7 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
         return fail('noPowerButton')
       }
 
-      const pressed = { ...device, on: !device.on }
+      const pressed = { ...withDefaultSystem(device), on: !device.on }
 
       if (pressed.on && !hasRocker(device) && !isRunning(state, pressed)) {
         return fail('nothingHappens')
@@ -323,7 +349,7 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
     }
 
     case 'shutDown': {
-      const running = findRunning(state, command.deviceId, ['workstation', 'printer'])
+      const running = findRunning(state, command.deviceId, hasNetworkSettings)
 
       return running.ok
         ? ok(switchOffUnpowered(withDevice(state, running.value, { ...running.value, on: false })))
@@ -333,20 +359,21 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
     case 'restart': {
       const computer = findRunningComputer(state, command.deviceId)
 
+      return computer.ok
+        ? ok(startAgain(state, computer.value, withDefaultSystem(computer.value)))
+        : computer
+    }
+
+    case 'startSystem': {
+      const computer = findRunningComputer(state, command.deviceId)
+
       if (!computer.ok) {
         return computer
       }
 
-      const device = computer.value
-      const ids = new Set([device.id])
-
-      const cleared: GameState = {
-        ...state,
-        terminals: withoutKeys(state.terminals, ids),
-        browsers: withoutKeys(state.browsers, ids),
-      }
-
-      return ok(countStart(dropAddress(cleared, device), device))
+      return computer.value.otherSystem?.system === command.system
+        ? ok(startAgain(state, computer.value, withOtherSystem(computer.value)))
+        : fail('notHere')
     }
 
     case 'runTerminal': {
@@ -379,7 +406,7 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
     }
 
     case 'configureNetwork': {
-      const running = findRunning(state, command.deviceId, ['workstation', 'printer'])
+      const running = findRunning(state, command.deviceId, hasNetworkSettings)
 
       if (!running.ok) {
         return running

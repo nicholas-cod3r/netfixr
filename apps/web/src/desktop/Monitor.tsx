@@ -3,13 +3,15 @@ import type { Messages, Notice } from '../i18n/messages.ts'
 import type { Point } from '../office/layout.ts'
 
 interface Props {
-  /** A computer has a monitor on a stand, and a printer a small screen of its own. */
-  readonly kind: 'monitor' | 'panel'
+  /** A computer has a monitor on a stand or is a laptop, and a printer has a small screen of its own. */
+  readonly kind: 'monitor' | 'laptop' | 'panel'
   readonly label: string
   /** The point on the page from which the window grows as it opens. Null if it was already open. */
   readonly origin: Point | null
   /** The computer gives no picture. */
   readonly standby: boolean
+  /** The lower half of a laptop. */
+  readonly deck?: ReactNode
   readonly notice: Notice | null
   readonly t: Messages
   readonly onLeave: () => void
@@ -20,7 +22,17 @@ interface Props {
  * The screen of the computer the player is sitting at, or that of a printer. It covers the room, but not the bar above it,
  * from where the player can go to another room and come back.
  */
-export const Monitor = ({ kind, label, origin, standby, notice, t, onLeave, children }: Props) => {
+export const Monitor = ({
+  kind,
+  label,
+  origin,
+  standby,
+  deck,
+  notice,
+  t,
+  onLeave,
+  children,
+}: Props) => {
   const layer = useRef<HTMLDivElement>(null)
   const monitor = useRef<HTMLDivElement>(null)
   /** Selecting text and letting go outside must not count as a click outside. */
@@ -80,6 +92,7 @@ export const Monitor = ({ kind, label, origin, standby, notice, t, onLeave, chil
           </div>
         </div>
         {kind === 'monitor' && <div className="monitor-stand" aria-hidden="true" />}
+        {kind === 'laptop' && deck}
         {notice && (
           <p role="status" className="monitor-notice">
             {t.notices[notice]}

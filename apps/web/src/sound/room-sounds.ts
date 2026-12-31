@@ -108,6 +108,7 @@ export const createRoomSounds = (): RoomSounds => {
         case 'advanceOnt':
         case 'shutDown':
         case 'restart':
+        case 'startSystem':
         case 'placeTool':
         case 'packTool':
         case 'callTechnician':

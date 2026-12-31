@@ -1,4 +1,4 @@
-import { connectorFor, connectorOf, isTester, type Scenario } from '@netfixr/engine'
+import { connectorFor, connectorOf, isComputer, isTool, type Scenario } from '@netfixr/engine'
 import { z } from 'zod'
 
 const id = z.string().min(1)
@@ -13,6 +13,8 @@ const networkSchema = z.strictObject({
   gateway: z.ipv4().optional(),
   dns: z.array(z.ipv4()).optional(),
 })
+
+const systemSchema = z.enum(['windows', 'linux'])
 
 const macSchema = z.string().regex(/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/)
 
@@ -36,6 +38,7 @@ export const officeSchema = z.strictObject({
       id,
       kind: z.enum([
         'workstation',
+        'laptop',
         'wallSocket',
         'patchPanel',
         'switch',
@@ -62,7 +65,14 @@ export const officeSchema = z.strictObject({
           wan: z.boolean().optional(),
         }),
       ),
-      system: z.enum(['windows', 'linux']).optional(),
+      system: systemSchema.optional(),
+      otherSystem: z
+        .strictObject({
+          system: systemSchema,
+          network: networkSchema.optional(),
+          automatic: z.boolean().optional(),
+        })
+        .optional(),
       network: networkSchema.optional(),
       mac: macSchema.optional(),
       automatic: z.boolean().optional(),
@@ -157,15 +167,11 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
 
   for (const device of scenario.devices) {
     // Tools without a room are in the player's bag.
-    if (device.roomId !== undefined || !isTester(device)) {
+    if (device.roomId !== undefined || !isTool(device)) {
       requireRoom(device.roomId, device.id)
     }
 
-    if (device.automatic && device.system === 'linux') {
-      errors.push(`${device.id}: automatic addresses are not simulated on Linux`)
-    }
-
-    if (device.mac === undefined && (device.kind === 'workstation' || device.kind === 'printer')) {
+    if (device.mac === undefined && (isComputer(device) || device.kind === 'printer')) {
       errors.push(`${device.id}: a MAC address is missing`)
     }
 

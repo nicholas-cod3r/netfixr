@@ -181,6 +181,17 @@ test('the player tries the tester on the spare cable, then has the wall repaired
   await expect(page.getByRole('status')).toContainText('Fixed!')
 })
 
+/** Of the only computer in the room. */
+const expectPictureInGlass = async (page: Page): Promise<void> => {
+  const [picture, glass] = await Promise.all(
+    ['.monitor-pictures > div', '.room .glass'].map((name) => page.locator(name).boundingBox()),
+  )
+
+  for (const side of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(picture![side] - glass![side])).toBeLessThan(1)
+  }
+}
+
 test('the player corrects the network settings of a computer', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const field = (name: string) => page.getByRole('textbox', { name })
@@ -248,13 +259,7 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   await button('Back to the room').click()
 
   // The picture behind the drawing is exactly where the glass of the monitor is.
-  const [picture, glass] = await Promise.all(
-    ['.monitor-pictures > div', '.glass'].map((name) => page.locator(name).boundingBox()),
-  )
-
-  for (const side of ['x', 'y', 'width', 'height'] as const) {
-    expect(Math.abs(picture![side] - glass![side])).toBeLessThan(1)
-  }
+  await expectPictureInGlass(page)
 
   await button('Close ticket').click()
   await expect(page.getByRole('status')).toContainText('Fixed!')
@@ -492,4 +497,82 @@ test('the game can be switched to Hungarian', async ({ page }) => {
   await page.getByRole('button', { name: /^Nincs internet a titkárságon/ }).click()
   await expect(page.getByRole('heading', { name: 'Nincs internet a titkárságon' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hibajegy lezárása' })).toBeVisible()
+})
+
+test('the player connects a laptop to the switch, first with Windows and then with Linux', async ({
+  page,
+}) => {
+  // The laptop starts twice, each time as slowly as the player sees it.
+  test.setTimeout(45_000)
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+  const field = (name: string) => page.getByRole('textbox', { name, exact: true })
+  const laptop = page.getByRole('dialog', { name: 'NB-01' })
+  await page.getByRole('button', { name: /computer was brought back/ }).click()
+  await button('Server room').click()
+  await button('Ticket').click()
+  await button('Tools').click()
+  await button('Admin laptop, NB-01: take out').click()
+  await button('Spare UTP cable: take out').click()
+  await button('Tools').click()
+
+  // It can be moved by its screen, which is not pressed by that.
+  const screen = button('Use NB-01')
+  const before = await centre(screen)
+  await page.mouse.move(before.x, before.y)
+  await page.mouse.down()
+  await page.mouse.move(before.x - 40, before.y - 60, { steps: 4 })
+  await page.mouse.up()
+  await expect(laptop).toBeHidden()
+  const after = await centre(screen)
+  expect(Math.abs(after.x - before.x + 40)).toBeLessThan(2)
+  expect(Math.abs(after.y - before.y + 60)).toBeLessThan(2)
+  await expectPictureInGlass(page)
+
+  const plug = (end: number) => page.getByRole('button', { name: `Spare UTP cable, end ${end}` })
+  await drag(page, plug(1), page.getByRole('button', { name: /^Port LAN of NB-01/ }))
+  await drag(page, plug(2), page.getByRole('button', { name: /^Port 6 of IT-012/ }))
+  await button('Power button of NB-01, light off').click()
+  await expect(button('Port 6 of IT-012, link light on')).toBeVisible()
+
+  await screen.click()
+  await expect(laptop).toContainText(/Windows will be started automatically in \d+ seconds/)
+  const selected = laptop.getByRole('option', { selected: true })
+  await expect(selected).toHaveText('Windows')
+  // A click does nothing, and the keyboard still works after it.
+  await laptop.getByRole('option', { name: 'Linux' }).click()
+  await expect(selected).toHaveText('Windows')
+  await page.keyboard.press('ArrowDown')
+  await expect(selected).toHaveText('Linux')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+
+  // The router of this office gives no addresses.
+  await button('Network: No internet access').click()
+  await button('Network and internet settings').click()
+  await page.getByRole('button', { name: /^Ethernet/ }).click()
+  await expect(laptop).toContainText('169.254.')
+  await button('Edit IP assignment').click()
+  await page.getByRole('combobox', { name: 'IP assignment' }).selectOption('Manual')
+  await field('IP address').fill('192.168.1.50')
+  await field('Subnet mask').fill('255.255.255.0')
+  await field('Gateway').fill('192.168.1.1')
+  await button('Save').click()
+  await button('Start').click()
+  await button('Web Browser').click()
+  await page.keyboard.type('192.168.1.1')
+  await page.keyboard.press('Enter')
+  await expect(field('Last address')).toBeVisible()
+
+  await button('Start').click()
+  await button('Power').click()
+  await button('Restart').click()
+  await expect(selected).toHaveText('Windows')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await button('Terminal').click()
+  await page.keyboard.type('sudo ip address add 192.168.1.51/24 dev eth0')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('ping 192.168.1.1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('log')).toContainText('4 packets transmitted, 4 received')
 })

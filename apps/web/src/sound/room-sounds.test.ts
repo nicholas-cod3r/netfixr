@@ -105,6 +105,7 @@ describe('room sounds', () => {
       last: '',
       reservations: [],
     },
+    { type: 'startSystem', deviceId: 'pc', system: 'linux' },
     { type: 'placeTool', toolId: 'tester' },
     { type: 'packTool', toolId: 'tester' },
     { type: 'callTechnician', port: { deviceId: 'wall', portId: '1' }, fault: 'brokenWire' },

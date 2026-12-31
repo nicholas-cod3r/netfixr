@@ -1,7 +1,20 @@
-import type { NetworkInfo, VisibleDevice, VisibleState } from '@netfixr/engine'
+import type {
+  Command,
+  NetworkInfo,
+  OperatingSystem,
+  VisibleDevice,
+  VisibleState,
+} from '@netfixr/engine'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLOSING_TIME, DARK_TIME, STARTING_TIME, usePower, WARM_UP_TIME } from './use-power.ts'
+import {
+  CLOSING_TIME,
+  DARK_TIME,
+  MENU_SECONDS,
+  STARTING_TIME,
+  usePower,
+  WARM_UP_TIME,
+} from './use-power.ts'
 
 const network: NetworkInfo = {
   mac: '',
@@ -45,6 +58,14 @@ const room = (...devices: VisibleDevice[]): VisibleState => ({
   waiting: [],
 })
 
+/** A computer with two systems. */
+const laptop = (starts: number, system: OperatingSystem = 'windows'): VisibleDevice => ({
+  ...pc(starts),
+  desktop: { ...pc(starts).desktop!, system, otherSystem: 'linux' },
+})
+
+const press: Command = { type: 'pressPower', deviceId: 'pc' }
+
 const setup = () => {
   const { result, unmount } = renderHook(() => usePower())
   const complete = vi.fn<() => Promise<unknown>>(async () => true)
@@ -52,9 +73,14 @@ const setup = () => {
     unmount,
     complete,
     phaseOf: (device: VisibleDevice) => result.current.phaseOf(device),
-    watch: (before: VisibleState, after: VisibleState) =>
+    secondsLeft: (device: VisibleDevice) => result.current.secondsLeft(device),
+    leaveMenu: (device: VisibleDevice) =>
       act(() => {
-        result.current.watch(before, after)
+        result.current.leaveMenu(device)
+      }),
+    watch: (before: VisibleState, after: VisibleState, command: Command = press) =>
+      act(() => {
+        result.current.watch(command, before, after)
       }),
     close: (phase: 'shutDown' | 'restart') =>
       act(() => {
@@ -124,6 +150,50 @@ describe('turning on', () => {
     watch(room(pc(null)), room(pc(2)))
     await wait(200)
     expect([phaseOf(pc(1)), phaseOf(pc(2))]).toEqual([undefined, 'dark'])
+  })
+})
+
+describe('two systems', () => {
+  const choose: Command = { type: 'startSystem', deviceId: 'pc', system: 'linux' }
+
+  /** With the menu on the screen of the computer. */
+  const setupMenu = async () => {
+    const result = setup()
+    result.watch(room(pc(null)), room(laptop(1)))
+    expect(result.phaseOf(laptop(1))).toBe('dark')
+    await wait(DARK_TIME)
+    return result
+  }
+
+  it('are offered for a while, then the usual one starts', async () => {
+    const { phaseOf, secondsLeft } = await setupMenu()
+    expect([phaseOf(laptop(1)), secondsLeft(laptop(1))]).toEqual(['menu', MENU_SECONDS])
+    await wait(1000)
+    expect(secondsLeft(laptop(1))).toBe(MENU_SECONDS - 1)
+    await wait((MENU_SECONDS - 1) * 1000 - 1)
+    expect([phaseOf(laptop(1)), secondsLeft(laptop(1))]).toEqual(['menu', 1])
+    await wait(1)
+    expect(phaseOf(laptop(1))).toBe('starting')
+    await wait(STARTING_TIME)
+    expect([phaseOf(laptop(1)), secondsLeft(laptop(1))]).toEqual([undefined, 0])
+  })
+
+  it('do not wait when the usual one is chosen', async () => {
+    const { phaseOf, leaveMenu } = await setupMenu()
+    leaveMenu(laptop(1))
+    expect(phaseOf(laptop(1))).toBe('starting')
+    await wait(STARTING_TIME)
+    expect(phaseOf(laptop(1))).toBeUndefined()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('are not offered again when the other one is chosen', async () => {
+    const { phaseOf, watch } = await setupMenu()
+    watch(room(laptop(1)), room(laptop(2, 'linux')), choose)
+    expect([phaseOf(laptop(1)), phaseOf(laptop(2))]).toEqual([undefined, 'starting'])
+    await wait(STARTING_TIME)
+    expect(phaseOf(laptop(2))).toBeUndefined()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 

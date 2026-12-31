@@ -16,7 +16,7 @@ interface Props {
 
 /** The lines on the small screen, none of them while it is dark. */
 const readScreen = ({ panel }: VisibleDevice, phase: PowerPhase | undefined): readonly string[] => {
-  if (!panel || phase === 'dark') {
+  if (!panel || phase === 'dark' || phase === 'menu') {
     return []
   }
 

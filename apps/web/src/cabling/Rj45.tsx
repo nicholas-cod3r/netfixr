@@ -21,19 +21,26 @@ interface JackProps {
   readonly led: LinkLight | null
   /** Shifts the blinking, so that neighbouring lights do not blink together. */
   readonly index: number
+  /** For a thin device: the light is beside the opening and not above it. */
+  readonly low?: boolean
 }
 
-export const Rj45Jack = ({ led, index }: JackProps) => (
+export const Rj45Jack = ({ led, index, low = false }: JackProps) => (
   <>
-    <rect className="jack-frame" x={-17} y={-18} width={34} height={32} rx={2} />
+    <rect
+      className="jack-frame"
+      {...(low
+        ? { x: -16, y: -11, width: 40, height: 24 }
+        : { x: -17, y: -18, width: 34, height: 32 })}
+      rx={2}
+    />
     {led !== null && (
       <rect
         className={`led ${led}`}
         style={{ '--shift': `${(index % 7) * 0.19}s` } as CSSProperties}
-        x={-14}
-        y={-16}
-        width={11}
-        height={5}
+        {...(low
+          ? { x: 15.5, y: -7, width: 6, height: 15 }
+          : { x: -14, y: -16, width: 11, height: 5 })}
         rx={1}
       />
     )}

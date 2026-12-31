@@ -8,10 +8,16 @@ import { switchOffUnpowered } from './power.ts'
 export type TesterKind = 'testerMain' | 'testerRemote'
 
 /** Carried around by the player. */
-export type ToolKind = TesterKind | 'patchCable'
+export type ToolKind = TesterKind | 'laptop' | 'patchCable'
 
 export type DeviceKind =
   | 'workstation'
+  /**
+   * Belongs to the player, who carries it around.
+   *
+   * Simplification: its battery never runs down, so it needs no electricity.
+   */
+  | 'laptop'
   | 'wallSocket'
   | 'patchPanel'
   | 'switch'
@@ -95,10 +101,17 @@ export interface NetworkInfo {
 
 export type OperatingSystem = 'windows' | 'linux'
 
+/** Installed beside the system that is running, with settings of its own. */
+export interface OtherSystem {
+  readonly system: OperatingSystem
+  readonly network?: NetworkConfig
+  readonly automatic?: boolean
+}
+
 export interface Device {
   readonly id: string
   readonly kind: DeviceKind
-  /** Testers only: left out while they are in the player's bag. */
+  /** Tools only: left out while they are in the player's bag. */
   readonly roomId?: string
   readonly label: string
   /** Routers only: the address printed on it. It stays the same when the settings are changed. */
@@ -111,6 +124,8 @@ export interface Device {
   readonly automatic?: boolean
   /** Computers only. Windows when left out. */
   readonly system?: OperatingSystem
+  /** Computers with two systems only. The player chooses between them when the computer starts. */
+  readonly otherSystem?: OtherSystem
   /** Routers only. A router also answers questions about names. */
   readonly router?: RouterSettings
   /** Devices with a power button or switch only: whether it is on. The others run on their own. */

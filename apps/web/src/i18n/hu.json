@@ -74,6 +74,7 @@
   },
   "tools": "Eszközök",
   "cableTester": "Kábelteszter",
+  "adminLaptop": "Admin laptop",
   "spareCable": "Tartalék UTP kábel",
   "takeOut": "elővesz",
   "bringHere": "idehoz innen: {room}",

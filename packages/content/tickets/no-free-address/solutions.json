@@ -74,5 +74,145 @@
       "preferredDns": "192.168.1.1",
       "alternateDns": ""
     }
+  ],
+  "from-the-laptop": [
+    {
+      "type": "move",
+      "roomId": "server-room"
+    },
+    {
+      "type": "placeTool",
+      "toolId": "nb-01"
+    },
+    {
+      "type": "placeTool",
+      "toolId": "patch-spare"
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-spare",
+      "end": 0,
+      "port": {
+        "deviceId": "nb-01",
+        "portId": "lan"
+      }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-spare",
+      "end": 1,
+      "port": {
+        "deviceId": "switch-01",
+        "portId": "port-6"
+      }
+    },
+    {
+      "type": "pressPower",
+      "deviceId": "nb-01"
+    },
+    {
+      "type": "configureNetwork",
+      "deviceId": "nb-01",
+      "automatic": false,
+      "ip": "192.168.1.50",
+      "mask": "255.255.255.0",
+      "gateway": "",
+      "preferredDns": "",
+      "alternateDns": ""
+    },
+    {
+      "type": "browse",
+      "deviceId": "nb-01",
+      "address": "192.168.1.1"
+    },
+    {
+      "type": "configureRouter",
+      "deviceId": "nb-01",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.199",
+      "reservations": []
+    },
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-02",
+      "input": "ipconfig /renew"
+    }
+  ],
+  "from-the-laptop-on-linux": [
+    {
+      "type": "move",
+      "roomId": "server-room"
+    },
+    {
+      "type": "placeTool",
+      "toolId": "nb-01"
+    },
+    {
+      "type": "placeTool",
+      "toolId": "patch-spare"
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-spare",
+      "end": 0,
+      "port": {
+        "deviceId": "nb-01",
+        "portId": "lan"
+      }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-spare",
+      "end": 1,
+      "port": {
+        "deviceId": "switch-01",
+        "portId": "port-6"
+      }
+    },
+    {
+      "type": "pressPower",
+      "deviceId": "nb-01"
+    },
+    {
+      "type": "startSystem",
+      "deviceId": "nb-01",
+      "system": "linux"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "nb-01",
+      "input": "sudo ip address add 192.168.1.50/24 dev eth0"
+    },
+    {
+      "type": "browse",
+      "deviceId": "nb-01",
+      "address": "192.168.1.1"
+    },
+    {
+      "type": "configureRouter",
+      "deviceId": "nb-01",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.199",
+      "reservations": []
+    },
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-02",
+      "input": "ipconfig /renew"
+    }
   ]
 }

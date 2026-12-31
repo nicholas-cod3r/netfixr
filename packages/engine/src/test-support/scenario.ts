@@ -33,6 +33,20 @@ export const tester = (kind: DeviceKind, roomId?: string): Device => ({
   ports: [{ id: 'rj45', label: 'RJ45' }],
 })
 
+/** The player's own computer with two systems, switched off; in the bag when there is no room. */
+export const laptop = (roomId?: string): Device => ({
+  id: 'laptop',
+  kind: 'laptop',
+  roomId,
+  label: 'NB',
+  ports: [{ id: 'lan', label: 'LAN' }],
+  mac: '02:00:00:00:00:77',
+  system: 'windows',
+  automatic: true,
+  otherSystem: { system: 'linux', automatic: true },
+  on: false,
+})
+
 export const patch = (id: string, roomId: string, a: PortRef | null, b: PortRef | null): Cable => ({
   id,
   kind: 'patch',

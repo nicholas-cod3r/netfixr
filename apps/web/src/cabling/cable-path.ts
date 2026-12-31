@@ -1,5 +1,5 @@
 import type { Connector } from '@netfixr/engine'
-import type { Point } from '../office/layout.ts'
+import { SCENE, type Point } from '../office/layout.ts'
 
 export interface Box {
   readonly left: number
@@ -35,28 +35,48 @@ const looseSizes: Readonly<Record<Connector, Size>> = {
   captive: portSizes.captive,
 }
 
-const boxAround = ({ x, y }: Point, [halfWidth, up, down]: Size): Box => ({
-  left: x - halfWidth,
-  right: x + halfWidth,
-  top: y - up,
-  bottom: y + down,
+const boxAround = ({ x, y }: Point, [halfWidth, up, down]: Size, scale = 1): Box => ({
+  left: x - halfWidth * scale,
+  right: x + halfWidth * scale,
+  top: y - up * scale,
+  bottom: y + down * scale,
 })
 
-export const portBox = (centre: Point, connector: Connector): Box =>
-  boxAround(centre, portSizes[connector])
+export const portBox = (centre: Point, connector: Connector, scale?: number): Box =>
+  boxAround(centre, portSizes[connector], scale)
 
-export const endSpot = (centre: Point, fits: Connector, pluggedIn: boolean): CableEndSpot => {
-  const box = boxAround(centre, (pluggedIn ? portSizes : looseSizes)[fits])
+/** `scale` is that of the port. */
+export const endSpot = (
+  centre: Point,
+  fits: Connector,
+  pluggedIn: boolean,
+  scale?: number,
+): CableEndSpot => {
+  const box = boxAround(centre, (pluggedIn ? portSizes : looseSizes)[fits], scale)
   return { x: centre.x, y: box.bottom, box }
 }
 
 /** A start, followed by curves of three points each: two that pull the curve, and its end. */
 type Curves = readonly Point[]
 
+/** What is lower than this may be outside of the window. */
+const LOWEST = SCENE.top + SCENE.height - 4
+
+/** Pulls a curve down, but not out of sight: a cable that is that low lies on the floor. */
+const below = (y: number, distance: number): number => Math.max(y, Math.min(y + distance, LOWEST))
+
 /** Hangs through between the two ends. */
 const hang = (a: Point, b: Point, slack: number): Curves => {
   const sag = (30 + Math.hypot(a.x - b.x, a.y - b.y) * 0.15) * slack
-  return [a, { x: a.x, y: a.y + sag }, { x: b.x, y: b.y + sag }, b]
+
+  /** What cannot hang down runs along the floor instead, towards the other end. */
+  const pull = (from: Point, to: Point): Point => {
+    const y = below(from.y, sag)
+    const onFloor = 1 - (y - from.y) / sag
+    return { x: from.x + ((to.x - from.x) / 2) * onFloor, y }
+  }
+
+  return [a, pull(a, b), pull(b, a), b]
 }
 
 /** How much room a cable needs to turn back up to a plug. */
@@ -81,8 +101,8 @@ const passBeside = (upper: Point, lower: CableEndSpot, side: number, thickness: 
     top,
     bottom,
     bottom,
-    { x, y: lower.y + TURN },
-    { x: lower.x, y: lower.y + TURN },
+    { x, y: below(lower.y, TURN) },
+    { x: lower.x, y: below(lower.y, TURN) },
     lower,
   ]
 }
@@ -104,6 +124,9 @@ export const sample = (curves: Curves): Point[] =>
       return { x: mix('x'), y: mix('y') }
     })
   }).flat()
+
+export const isInside = ({ x, y }: Point, { left, right, top, bottom }: Box): boolean =>
+  x > left && x < right && y > top && y < bottom
 
 /** How long a cable of this thickness is in front of any of the boxes. */
 export const measureCovered = (
@@ -145,6 +168,20 @@ export const routeCable = (
   const rated = ways.map((way) => ({ way, covered: measureCovered(sample(way), boxes, thickness) }))
   return rated.reduce((best, item) => (item.covered < best.covered ? item : best)).way
 }
+
+/**
+ * The part of a cable that is in front of the tools, when one of its ends is in a port that they cover: it
+ * begins where the cable comes out from behind them.
+ */
+export const comeOut = (points: readonly Point[], end: Point, covers: readonly Box[]): Point[] => {
+  const [first] = points
+  const fromEnd = first?.x === end.x && first.y === end.y ? [...points] : points.toReversed()
+  const out = fromEnd.findIndex((point) => !covers.some((cover) => isInside(point, cover)))
+  return out < 0 ? [] : fromEnd.slice(out)
+}
+
+export const toLine = (points: readonly Point[]): string =>
+  points.map(({ x, y }, index) => `${index ? 'L' : 'M'} ${x} ${y}`).join(' ')
 
 export const toPath = ([start, ...rest]: Curves): string => {
   const print = ({ x, y }: Point): string => `${x} ${y}`

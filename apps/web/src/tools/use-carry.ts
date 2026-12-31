@@ -24,6 +24,7 @@ export interface Carried {
 export interface DragHandlers {
   readonly onPointerDown: (event: PointerEvent) => void
   readonly onPointerMove: (event: PointerEvent) => void
+  readonly onPointerLeave: (event: PointerEvent) => void
   readonly onPointerUp: (event: PointerEvent) => void
   readonly onPointerCancel: () => void
 }
@@ -136,9 +137,13 @@ export const useCarry = ({ scene, roomId, onLayDown, onPlace, onPack }: Options)
   }
 
   const handlersFor = (tool: VisibleTool, spot: Point | null): DragHandlers => {
+    /** From here on the tool gets everything that the pointer does, also a click. */
+    const capture = ({ currentTarget, pointerId }: PointerEvent): void =>
+      currentTarget.setPointerCapture(pointerId)
+
     return {
+      // Not captured yet: a tool may have buttons of its own, which have to get their clicks.
       onPointerDown: (event) => {
-        event.currentTarget.setPointerCapture(event.pointerId)
         dragged.current = false
         const { x, y } = scenePoint(event)
 
@@ -158,9 +163,16 @@ export const useCarry = ({ scene, roomId, onLayDown, onPlace, onPack }: Options)
         const distance = Math.hypot(event.clientX - from.x, event.clientY - from.y)
 
         if (grab.current.moved || distance >= DRAG_THRESHOLD) {
+          capture(event)
           grab.current = { ...grab.current, moved: true }
           dragged.current = true
           setCarried(follow(tool, event, grab.current.offset, spot === null))
+        }
+      },
+      // A quick movement may leave the tool before anything else is reported.
+      onPointerLeave: (event) => {
+        if (grab.current) {
+          capture(event)
         }
       },
       onPointerUp: (event) => {

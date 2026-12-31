@@ -1,7 +1,7 @@
 import type { CableEnd, VisibleCable } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import { FLOOR_Y, SCENE, type RoomLayout } from '../office/layout.ts'
-import { isSamePlug, numberOf, placePlugs, planMove } from './cabling.ts'
+import { hangBelow, isSamePlug, numberOf, placePlugs, planMove } from './cabling.ts'
 
 const p1 = { deviceId: 'switch', portId: '1' }
 const p2 = { deviceId: 'switch', portId: '2' }
@@ -18,6 +18,7 @@ const placed = (ref: typeof p1, x: number) => ({
   y: 100,
   deviceLabel: 'SW',
   deviceKind: 'switch' as const,
+  scale: 1,
   port: {
     id: ref.portId,
     label: ref.portId,
@@ -62,6 +63,15 @@ describe('numberOf', () => {
     // A spare cable does not change the colours of the others.
     const spare = { ...cable(null, null), spare: true } as const
     expect(numberOf(cables[2]!, [spare, ...cables])).toBe(1)
+  })
+})
+
+describe('hangBelow', () => {
+  it('is beside a port that has no room below it', () => {
+    expect(hangBelow({ x: 100, y: 100 })).toEqual({ x: 118, y: 174 })
+    const low = hangBelow({ x: 100, y: 520 })
+    expect(low.x).toBe(136)
+    expect(low.y).toBeLessThan(SCENE.top + SCENE.height - 23)
   })
 })
 

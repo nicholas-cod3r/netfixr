@@ -1,10 +1,11 @@
 import type { VisibleDevice } from '@netfixr/engine'
 import type { ReactNode } from 'react'
+import { LAPTOP_SIZE } from '../tools/LaptopShape.tsx'
 import { GLASS, SCENE, type PlacedDevice } from './layout.ts'
 
 /** How wide a picture is before it is scaled down: about as wide as in front of the player. */
-const PICTURE_WIDTH = 1048
-const SCALE = GLASS.width / PICTURE_WIDTH
+const monitor = { glass: GLASS, pictureWidth: 1048 }
+const laptop = { glass: LAPTOP_SIZE.glass, pictureWidth: 1116 }
 
 interface Props {
   readonly devices: readonly PlacedDevice[]
@@ -19,19 +20,23 @@ interface Props {
  */
 export const MonitorPictures = ({ devices, renderScreen }: Props) => (
   <div className="monitor-pictures" aria-hidden="true" inert>
-    {devices.map(({ device, x, y }) => (
-      <div
-        key={device.id}
-        style={{
-          left: x + GLASS.x,
-          top: y + GLASS.y - SCENE.top,
-          width: PICTURE_WIDTH,
-          height: GLASS.height / SCALE,
-          transform: `scale(${SCALE})`,
-        }}
-      >
-        {renderScreen(device)}
-      </div>
-    ))}
+    {devices.map(({ device, x, y }) => {
+      const { glass, pictureWidth } = device.kind === 'laptop' ? laptop : monitor
+      const scale = glass.width / pictureWidth
+      return (
+        <div
+          key={device.id}
+          style={{
+            left: x + glass.x,
+            top: y + glass.y - SCENE.top,
+            width: pictureWidth,
+            height: glass.height / scale,
+            transform: `scale(${scale})`,
+          }}
+        >
+          {renderScreen(device)}
+        </div>
+      )
+    })}
   </div>
 )

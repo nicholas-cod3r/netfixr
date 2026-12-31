@@ -29,7 +29,8 @@ export type SettingsError =
   | 'invalidMac'
   | 'invalidReservation'
 
-const readAddress = (text: string): number | null => {
+/** Returns null for what no computer can have. */
+export const readAddress = (text: string): number | null => {
   const address = parseIp(text.trim())
 
   if (address === null) {

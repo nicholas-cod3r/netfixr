@@ -25,6 +25,7 @@ const show = (view: VisibleState): Element =>
       spots={{}}
       carry={{
         spots: {},
+        wasDragged: () => false,
         handlersFor: vi.fn(),
         cable: { hold: vi.fn(), drop: vi.fn(), letGo: vi.fn() },
       }}

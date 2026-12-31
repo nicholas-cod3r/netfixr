@@ -25,6 +25,7 @@ const endIndex = z.union([z.literal(0), z.literal(1)])
 const address = z.string().max(50)
 const portRef = z.strictObject({ deviceId: id, portId: id })
 
+const systemSchema = z.enum(['windows', 'linux'])
 const waitingPhaseSchema = z.enum(['starting', 'registering'])
 
 export const commandSchema = z.discriminatedUnion('type', [
@@ -33,6 +34,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('unplugCable'), cableId: id, end: endIndex }),
   z.strictObject({ type: z.literal('pressPower'), deviceId: id }),
   z.strictObject({ type: z.enum(['shutDown', 'restart']), deviceId: id }),
+  z.strictObject({ type: z.literal('startSystem'), deviceId: id, system: systemSchema }),
   z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
   z.strictObject({ type: z.literal('saveFile'), deviceId: id, text: z.string().max(5000) }),
   z.strictObject({ type: z.literal('closeEditor'), deviceId: id }),
@@ -162,11 +164,13 @@ const testerKindSchema = z.enum(['testerMain', 'testerRemote']) satisfies z.ZodT
 
 const toolKindSchema = z.enum([
   ...testerKindSchema.options,
+  'laptop',
   'patchCable',
 ]) satisfies z.ZodType<ToolKind>
 
 const deviceKindSchema = z.enum([
   'workstation',
+  'laptop',
   'wallSocket',
   'patchPanel',
   'switch',
@@ -203,7 +207,8 @@ export const visibleStateSchema = z.strictObject({
       rocker: z.enum(['on', 'off']).nullable(),
       desktop: z
         .strictObject({
-          system: z.enum(['windows', 'linux']),
+          system: systemSchema,
+          otherSystem: systemSchema.optional(),
           terminal: terminalSchema,
           network: networkInfoSchema,
           browser: browserSchema.optional(),

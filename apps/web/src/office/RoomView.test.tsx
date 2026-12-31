@@ -1,8 +1,17 @@
-import type { Connector, LinkLight, PortRef, VisibleDevice, VisibleState } from '@netfixr/engine'
+import type {
+  Connector,
+  LinkLight,
+  NetworkInfo,
+  OperatingSystem,
+  PortRef,
+  VisibleDevice,
+  VisibleState,
+} from '@netfixr/engine'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState, type ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hangBelow, placePlugs, type PlugSpots } from '../cabling/cabling.ts'
+import type { PowerPhase } from '../desktop/use-power.ts'
 import { messages } from '../i18n/messages.ts'
 import { pointer, sizeScene } from '../test-support/render-room.ts'
 import type { Carry } from '../tools/use-carry.ts'
@@ -68,7 +77,12 @@ const office: VisibleState = {
   cables: [],
 }
 
-const setup = (view: VisibleState) => {
+const setup = (
+  view: VisibleState,
+  phase?: PowerPhase,
+  wasDragged = false,
+  toolSpots: Record<string, Point> = {},
+) => {
   const onCommands = vi.fn(() => Promise.resolve())
   const onUseDevice = vi.fn()
   const onPressPower = vi.fn<(device: VisibleDevice) => void>()
@@ -82,13 +96,15 @@ const setup = (view: VisibleState) => {
   }
 
   const carry: ComponentProps<typeof RoomView>['carry'] = {
-    spots: { remote: { x: 300, y: 200 } },
+    spots: { remote: { x: 300, y: 200 }, ...toolSpots },
     handlersFor: (tool, spot) => ({
       onPointerDown: () => down(tool.id, spot),
       onPointerMove: vi.fn(),
+      onPointerLeave: vi.fn(),
       onPointerUp: vi.fn(),
       onPointerCancel: vi.fn(),
     }),
+    wasDragged: () => wasDragged,
     cable,
   }
 
@@ -101,7 +117,7 @@ const setup = (view: VisibleState) => {
         t={messages.en}
         renderScreen={({ label, powerLight }) => (powerLight === 'on' ? <b>{label}</b> : null)}
         {...{ spots, carry, onPlace, onCommands, onPressPower, onUseDevice }}
-        phaseOf={() => undefined}
+        phaseOf={() => phase}
       />
     )
   }
@@ -134,7 +150,7 @@ const portAt = (deviceId: string, portId: string): Point =>
 
 const looseEnd = placePlugs(rack.cables[0]!, 0, layout)[1]
 const nowhere = { x: 40, y: 40 }
-const at = ({ x, y }: Point) => `translate(${x} ${y})`
+const at = ({ x, y }: Point) => `translate(${x} ${y}) scale(1)`
 const placeOf = (cable: 'c1' | 'c2', end: number) => plug(cable, end).getAttribute('transform')
 
 const withFirstCable = (...ends: VisibleState['cables'][number]['ends']): VisibleState => ({
@@ -252,7 +268,7 @@ describe('dragging a plug', () => {
     pointer('pointerMove', svg, { x: looseEnd.x + 2, y: looseEnd.y })
     expect(element.getAttribute('transform')).toBe(resting)
     pointer('pointerMove', svg, { x: 400, y: 300 })
-    expect(element.getAttribute('transform')).toBe('translate(400 300)')
+    expect(element.getAttribute('transform')).toBe('translate(400 300) scale(1)')
   })
 
   it('shows the whole connector as soon as the plug has left its port', () => {
@@ -664,6 +680,119 @@ describe('the spare cable', () => {
     const { svg, cable } = setup(withSpare())
     drag(svg, plug('c1', 2), looseEnd, nowhere)
     expect([cable.hold, cable.drop].map((item) => item.mock.calls.length)).toEqual([0, 0])
+  })
+})
+
+describe('laptop', () => {
+  const network: NetworkInfo = {
+    mac: '',
+    automatic: true,
+    ip: '',
+    mask: '',
+    gateway: '',
+    dns: [],
+    status: 'disconnected',
+  }
+
+  const withLaptop = (system: OperatingSystem | null): VisibleState => ({
+    ...office,
+    tools: [{ id: 'nb', kind: 'laptop', label: 'NB', roomId: 'office' }],
+    devices: [
+      ...office.devices,
+      {
+        ...device('nb', 'laptop', ['LAN'], 'off'),
+        powerButton: true,
+        ...(system && {
+          desktop: { system, terminal: { entries: [], prompt: '' }, network, starts: 1 },
+        }),
+      },
+    ],
+  })
+
+  const screenButton = () => screen.getByRole('button', { name: 'Use NB' })
+  const powerButton = () => screen.getByRole('button', { name: /^Power button of NB/ })
+
+  it('shows its picture through a hole in all that is behind it, but not while it is off', () => {
+    const { svg, rerender } = setup(withLaptop('windows'))
+    const pictures = () => [...document.querySelectorAll('.monitor-pictures > div')]
+
+    expect(pictures().map(({ textContent }) => textContent)).toEqual(['PC', 'NB'])
+
+    expect(svg.querySelector('#behind-laptops path')!.getAttribute('d')!.match(/M/g)).toHaveLength(
+      2,
+    )
+
+    expect(svg.querySelector('[clip-path] .laptop')).toBeNull()
+    expect(svg.querySelector('[clip-path] .workstation')).not.toBeNull()
+    expect(screenButton().querySelector('.glass.dark')).toBeNull()
+    const off = withLaptop(null)
+    rerender({ ...off, devices: off.devices.map((item) => ({ ...item, powerLight: 'off' })) })
+    expect(screenButton().querySelector('.glass.dark')).not.toBeNull()
+  })
+
+  it('hides the beginning of a cable whose port it stands in front of', () => {
+    const view = withLaptop('windows')
+    const wall = layoutRoom(view.devices, false).ports.find(({ ref }) => ref.deviceId === 'w1')!
+
+    const cordsAt = (spot: Point) => {
+      const { svg } = setup(
+        {
+          ...view,
+          cables: [{ id: 'c', kind: 'patch', ends: [port('w1', 'W1'), port('pc', 'LAN')] }],
+        },
+        undefined,
+        false,
+        { nb: spot },
+      )
+
+      const cords = [...svg.querySelectorAll('.cord')].map((cord) => [
+        cord.closest('[clip-path]') !== null,
+        cord.getAttribute('d')!.includes('L'),
+      ])
+
+      cleanup()
+      return cords
+    }
+
+    expect(cordsAt({ x: 700, y: 0 })).toEqual([[false, false]])
+
+    // All of it is drawn behind the laptop, and in front of it only what has come out.
+    expect(cordsAt({ x: wall.x - 80, y: wall.y - 60 })).toEqual([
+      [true, false],
+      [false, true],
+    ])
+  })
+
+  it('has a smaller port, and so is the plug in it', () => {
+    const view = withLaptop('windows')
+
+    const { svg } = setup({
+      ...view,
+      cables: [{ id: 'c', kind: 'patch', ends: [port('nb', 'LAN'), null] }],
+    })
+
+    const drawn = [svg.querySelector('.port.laptop')!, ...svg.querySelectorAll('.plug')]
+    const scales = drawn.map((item) => item.getAttribute('transform')!.split(' ').at(-1))
+    expect(scales).toEqual(['scale(0.42)', 'scale(0.42)', 'scale(1)'])
+  })
+
+  it('can be used, turned on and taken hold of', () => {
+    const { onUseDevice, pressed, down } = setup(withLaptop('windows'))
+    fireEvent.click(screenButton())
+    fireEvent.keyDown(screenButton(), { key: 'Enter' })
+    fireEvent.keyDown(screenButton(), { key: 'a' })
+    expect(onUseDevice.mock.calls.map(([id]) => id as string)).toEqual(['nb', 'nb'])
+    fireEvent.click(powerButton())
+    expect(pressed()).toEqual(['nb'])
+    fireEvent.pointerDown(screenButton())
+    expect(down.mock.calls.map(([id]) => id)).toEqual(['nb'])
+  })
+
+  it('is not used by putting it down', () => {
+    const { onUseDevice, pressed } = setup(withLaptop('windows'), undefined, true)
+    fireEvent.click(screenButton())
+    fireEvent.click(powerButton())
+    expect([onUseDevice.mock.calls, pressed()]).toEqual([[], []])
   })
 })
 

@@ -373,7 +373,7 @@ describe('playing', () => {
     await screen.findByRole('button', { name: 'Use PC-02' })
     await user.click(button('Server room'))
     const found = await screen.findByRole('button', { name: /end 2: loose/ })
-    expect(found.getAttribute('transform')).toBe('translate(600 460)')
+    expect(found.getAttribute('transform')).toBe('translate(600 460) scale(1)')
   })
 
   it('makes a sound when a cable is pulled out', async () => {

@@ -1,8 +1,16 @@
 import type { TicketText } from '@netfixr/content'
-import type { GameSession, VisibleDevice, VisibleState } from '@netfixr/engine'
+import type {
+  DeviceKind,
+  GameSession,
+  OperatingSystem,
+  VisibleDevice,
+  VisibleState,
+} from '@netfixr/engine'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
+import { BootMenu } from '../desktop/BootMenu.tsx'
 import { newDesktop, type DesktopState } from '../desktop/desktop-state.ts'
+import { LaptopDeck } from '../desktop/LaptopDeck.tsx'
 import { Monitor } from '../desktop/Monitor.tsx'
 import { PowerScreen } from '../desktop/PowerScreen.tsx'
 import { systems } from '../desktop/systems.ts'
@@ -21,6 +29,11 @@ import { TicketDrawer } from '../tickets/TicketDrawer.tsx'
 import { Hint } from './Hint.tsx'
 import { Technician } from './Technician.tsx'
 import { useGame } from './use-game.ts'
+
+const monitorKinds: Readonly<Partial<Record<DeviceKind, 'laptop' | 'panel'>>> = {
+  laptop: 'laptop',
+  printer: 'panel',
+}
 
 interface Props {
   readonly ticketId: string
@@ -60,7 +73,7 @@ export const GameScreen = ({
     initialView,
     (command, before, after) => {
       sounds.play(command, before, after)
-      power.watch(before, after)
+      power.watch(command, before, after)
     },
     () => {
       setClosed(true)
@@ -80,6 +93,9 @@ export const GameScreen = ({
 
   /** By screen, so that everything is found as it was left, but nothing outlives a restart. */
   const [desktops, setDesktops] = useState<Readonly<Record<string, DesktopState>>>({})
+
+  /** What is selected in the boot menu, by screen, as it is seen on the computer in the room too. */
+  const [selections, setSelections] = useState<Readonly<Record<string, OperatingSystem>>>({})
 
   /** By room and cable. Kept here, so that loose cables are found where they were left. */
   const [spots, setSpots] = useState<Readonly<Record<string, Readonly<Record<string, PlugSpots>>>>>(
@@ -133,8 +149,20 @@ export const GameScreen = ({
   }, [usedId])
 
   const office = useRef<HTMLDivElement>(null)
-  const placeTool = (toolId: string) => game.run({ type: 'placeTool', toolId })
-  const packTool = (toolId: string) => game.run({ type: 'packTool', toolId })
+
+  /** Nobody sits at a laptop any more that is carried away, also when it comes back later. */
+  const moveTool = (type: 'placeTool' | 'packTool', toolId: string): Promise<boolean> => {
+    power.completeAll()
+
+    setUsedIds((current) =>
+      Object.fromEntries(Object.entries(current).filter(([, usedId]) => usedId !== toolId)),
+    )
+
+    return game.run({ type, toolId })
+  }
+
+  const placeTool = (toolId: string) => moveTool('placeTool', toolId)
+  const packTool = (toolId: string) => moveTool('packTool', toolId)
 
   const layCable = (cableId: string, placed: PlugSpots): void =>
     setSpots((current) => ({
@@ -157,7 +185,9 @@ export const GameScreen = ({
   const pressPower = (device: VisibleDevice): void => {
     const phase = power.phaseOf(device)
 
-    if (!(device.desktop ?? device.panel) || phase === 'dark' || phase === 'starting') {
+    const isUp = phase === undefined || phase === 'shutDown' || phase === 'restart'
+
+    if (!(device.desktop ?? device.panel) || !isUp) {
       void game.run({ type: 'pressPower', deviceId: device.id })
       return
     }
@@ -175,16 +205,36 @@ export const GameScreen = ({
       return null
     }
 
-    const { system } = device.desktop
+    const { system, otherSystem } = device.desktop
     const { Desktop, Icon } = systems[system]
     const phase = power.phaseOf(device)
+    const key = screenKey(device)
+
+    if (phase === 'menu') {
+      return (
+        <BootMenu
+          preset={system}
+          other={otherSystem!}
+          selected={selections[key] ?? system}
+          secondsLeft={power.secondsLeft(device)}
+          live={live}
+          onSelect={(selected) => setSelections((current) => ({ ...current, [key]: selected }))}
+          onChoose={(chosen) => {
+            if (chosen === system) {
+              power.leaveMenu(device)
+            } else {
+              void game.run({ type: 'startSystem', deviceId: device.id, system: chosen })
+            }
+          }}
+        />
+      )
+    }
 
     if (phase) {
       return <PowerScreen system={system} icon={<Icon />} phase={phase} />
     }
 
     const { id: deviceId } = device
-    const key = screenKey(device)
     return (
       <Desktop
         shown={device.desktop}
@@ -211,7 +261,7 @@ export const GameScreen = ({
     if (device.panel) {
       const phase = power.phaseOf(device)
 
-      return phase ? (
+      return phase && phase !== 'menu' ? (
         <PowerScreen system="printer" phase={phase} />
       ) : (
         <PrinterPanel
@@ -223,7 +273,7 @@ export const GameScreen = ({
       )
     }
 
-    // The screen of a printer without power stays dark.
+    // The screen of a printer or a laptop that is off stays dark.
     return device.desktop
       ? renderScreen(device, true)
       : device.kind === 'workstation' && <p className="no-signal">{t.noSignal}</p>
@@ -324,7 +374,8 @@ export const GameScreen = ({
             key={used.id}
             label={used.label}
             origin={origin}
-            kind={used.kind === 'printer' ? 'panel' : 'monitor'}
+            kind={monitorKinds[used.kind] ?? 'monitor'}
+            deck={<LaptopDeck device={used} t={t} onPressPower={() => pressPower(used)} />}
             standby={!used.desktop && !used.panel}
             notice={game.notice}
             t={t}

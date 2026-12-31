@@ -1,3 +1,4 @@
+import { isComputer } from './computer.ts'
 import type { GameState, PortRef } from './model.ts'
 import { findGateway } from './network.ts'
 import { findInternetLine, findLink, findSegment } from './segment.ts'
@@ -23,7 +24,7 @@ export const findLinkLight = (state: GameState, port: PortRef): LinkLight => {
   const router = findInternetLine(state, port)
 
   const talking = state.devices.filter((device) => {
-    if (device.kind !== 'workstation') {
+    if (!isComputer(device)) {
       return false
     }
 

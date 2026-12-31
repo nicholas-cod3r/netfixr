@@ -74,6 +74,7 @@
   },
   "tools": "Tools",
   "cableTester": "Cable tester",
+  "adminLaptop": "Admin laptop",
   "spareCable": "Spare UTP cable",
   "takeOut": "take out",
   "bringHere": "bring here from: {room}",

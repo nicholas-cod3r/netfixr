@@ -7,6 +7,7 @@ import { StartIcon } from './windows/StartIcon.tsx'
 import { WindowsDesktop } from './windows/WindowsDesktop.tsx'
 
 interface SystemLook {
+  readonly name: string
   readonly Desktop: ComponentType<DesktopProps>
   /** Its sign, shown while the computer starts. */
   readonly Icon: ComponentType
@@ -14,6 +15,6 @@ interface SystemLook {
 
 /** The only place that knows every system. What they have in common must not depend on any of them. */
 export const systems: Readonly<Record<OperatingSystem, SystemLook>> = {
-  windows: { Desktop: WindowsDesktop, Icon: StartIcon },
-  linux: { Desktop: LinuxDesktop, Icon: LinuxIcon },
+  windows: { name: 'Windows', Desktop: WindowsDesktop, Icon: StartIcon },
+  linux: { name: 'Linux', Desktop: LinuxDesktop, Icon: LinuxIcon },
 }

@@ -1,11 +1,21 @@
+import { findOpenRouter } from './browser.ts'
+import { dropAddress, settleAddresses } from './dhcp.ts'
 import { canWrite, readDnsServers, RESOLV_CONF } from './files.ts'
-import type { Cable, CableEnd, Device, GameState, PortRef, Terminal } from './model.ts'
+import type { Cable, CableEnd, Device, DeviceKind, GameState, PortRef } from './model.ts'
 import { readNetworkSettings, type NetworkInput, type SettingsError } from './network-settings.ts'
-import { connectorFor, connectorOf, hasRocker, isRunning, switchOffUnpowered } from './power.ts'
+import {
+  connectorFor,
+  connectorOf,
+  hasRocker,
+  isRunning,
+  switchOffUnpowered,
+  withoutKeys,
+} from './power.ts'
 import { fail, ok, type Result } from './result.ts'
-import { execute, terminalOf } from './terminal.ts'
+import { readRouterSettings, type RouterInput } from './router-settings.ts'
+import { execute, terminalOf, withTerminal } from './terminal.ts'
 import { isTester } from './tester.ts'
-import { findCableAt, findDevice } from './topology.ts'
+import { findCableAt, findDevice, withDevice } from './topology.ts'
 
 export type EndIndex = 0 | 1
 
@@ -27,10 +37,14 @@ export type Command =
   /** Saves the file that is open in the editor of a computer. */
   | { readonly type: 'saveFile'; readonly deviceId: string; readonly text: string }
   | { readonly type: 'closeEditor'; readonly deviceId: string }
-  /** What a computer can do by itself. It is turned on again with its button. */
+  /** What a computer can do by itself, and a printer when its button is pressed. */
   | { readonly type: 'shutDown' | 'restart'; readonly deviceId: string }
-  /** Replaces the network settings of a Windows computer with what the player has typed. */
+  /** Replaces the network settings of a Windows computer or a printer. */
   | ({ readonly type: 'configureNetwork'; readonly deviceId: string } & NetworkInput)
+  /** Opens an address in the browser of a computer. */
+  | { readonly type: 'browse'; readonly deviceId: string; readonly address: string }
+  /** Saves the settings of the router whose page is open in the browser of a computer. */
+  | ({ readonly type: 'configureRouter'; readonly deviceId: string } & RouterInput)
   /** Puts a tool into the current room, from the bag or from where it was left. */
   | { readonly type: 'placeTool'; readonly toolId: string }
   /** Puts a tool into the bag. */
@@ -73,32 +87,47 @@ const findDeviceHere = (state: GameState, deviceId: string): Device | undefined 
   return device?.roomId === state.currentRoomId ? device : undefined
 }
 
-const findRunningComputer = (state: GameState, deviceId: string): Result<Device, CommandError> => {
+const findRunning = (
+  state: GameState,
+  deviceId: string,
+  kinds: readonly DeviceKind[],
+): Result<Device, CommandError> => {
   const device = findDeviceHere(state, deviceId)
 
   if (!device) {
     return fail('notHere')
   }
 
-  if (device.kind !== 'workstation') {
+  if (!kinds.includes(device.kind)) {
     return fail('notAComputer')
   }
 
   return isRunning(state, device) ? ok(device) : fail('poweredOff')
 }
 
-const withDevice = (state: GameState, device: Device, changed: Device): GameState => ({
-  ...state,
-  devices: state.devices.map((item) => (item === device ? changed : item)),
-})
+const findRunningComputer = (state: GameState, deviceId: string): Result<Device, CommandError> =>
+  findRunning(state, deviceId, ['workstation'])
 
-const withTerminal = (state: GameState, { id }: Device, terminal: Terminal): GameState => ({
-  ...state,
-  terminals: { ...state.terminals, [id]: terminal },
-})
+const configureRouter = (
+  state: GameState,
+  deviceId: string,
+  input: RouterInput,
+): Result<GameState, CommandError> => {
+  const computer = findRunningComputer(state, deviceId)
 
-const withoutKey = <T>(record: Readonly<Record<string, T>>, key: string) =>
-  Object.fromEntries(Object.entries(record).filter(([other]) => other !== key))
+  if (!computer.ok) {
+    return computer
+  }
+
+  const router = findOpenRouter(state, computer.value)
+
+  if (!router) {
+    return fail('notHere')
+  }
+
+  const settings = readRouterSettings(input, router.router)
+  return settings.ok ? ok(withDevice(state, router, { ...router, ...settings.value })) : settings
+}
 
 /** Some files are also settings, which take effect at once. */
 const saveFile = (
@@ -203,7 +232,7 @@ const carryTool = (
   return ok(withDevice(state, tool, { ...tool, roomId }))
 }
 
-export const apply = (state: GameState, command: Command): Result<GameState, CommandError> => {
+const change = (state: GameState, command: Command): Result<GameState, CommandError> => {
   switch (command.type) {
     case 'move': {
       if (!state.rooms.some((room) => room.id === command.roomId)) {
@@ -280,13 +309,11 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
     }
 
     case 'shutDown': {
-      const computer = findRunningComputer(state, command.deviceId)
+      const running = findRunning(state, command.deviceId, ['workstation', 'printer'])
 
-      return computer.ok
-        ? ok(
-            switchOffUnpowered(withDevice(state, computer.value, { ...computer.value, on: false })),
-          )
-        : computer
+      return running.ok
+        ? ok(switchOffUnpowered(withDevice(state, running.value, { ...running.value, on: false })))
+        : running
     }
 
     case 'restart': {
@@ -296,10 +323,16 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
         return computer
       }
 
-      const { id } = computer.value
-      return ok(
-        countStart({ ...state, terminals: withoutKey(state.terminals, id) }, computer.value),
-      )
+      const device = computer.value
+      const ids = new Set([device.id])
+
+      const cleared: GameState = {
+        ...state,
+        terminals: withoutKeys(state.terminals, ids),
+        browsers: withoutKeys(state.browsers, ids),
+      }
+
+      return ok(countStart(dropAddress(cleared, device), device))
     }
 
     case 'runTerminal': {
@@ -314,7 +347,7 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
       }
 
       const device = computer.value
-      return ok(withTerminal(state, device, execute(state, device, command.input)))
+      return ok(execute(state, device, command.input))
     }
 
     case 'saveFile':
@@ -332,24 +365,43 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
     }
 
     case 'configureNetwork': {
-      const computer = findRunningComputer(state, command.deviceId)
+      const running = findRunning(state, command.deviceId, ['workstation', 'printer'])
 
-      if (!computer.ok) {
-        return computer
+      if (!running.ok) {
+        return running
       }
 
-      const device = computer.value
+      const device = running.value
 
       // It has no such window: there the settings are in files.
       if (device.system === 'linux') {
         return fail('notHere')
       }
 
+      if (command.automatic) {
+        return ok(withDevice(state, device, { ...device, automatic: true, network: undefined }))
+      }
+
       const network = readNetworkSettings(command)
       return network.ok
-        ? ok(withDevice(state, device, { ...device, network: network.value }))
+        ? ok(withDevice(state, device, { ...device, automatic: false, network: network.value }))
         : network
     }
+
+    case 'browse': {
+      const computer = findRunningComputer(state, command.deviceId)
+
+      if (!computer.ok) {
+        return computer
+      }
+
+      return command.address.trim() === ''
+        ? fail('emptyInput')
+        : ok({ ...state, browsers: { ...state.browsers, [command.deviceId]: command.address } })
+    }
+
+    case 'configureRouter':
+      return configureRouter(state, command.deviceId, command)
 
     case 'placeTool':
       return carryTool(state, command.toolId, state.currentRoomId)
@@ -372,4 +424,9 @@ export const apply = (state: GameState, command: Command): Result<GameState, Com
       return ok(withCable(state, cable, { ...cable, brokenWires: [] }))
     }
   }
+}
+
+export const apply = (state: GameState, command: Command): Result<GameState, CommandError> => {
+  const result = change(state, command)
+  return result.ok ? ok(settleAddresses(result.value)) : result
 }

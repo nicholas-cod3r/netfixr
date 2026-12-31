@@ -7,6 +7,7 @@ const pc = (id: string, roomId = 'a'): Device => ({
   kind: 'workstation',
   roomId,
   label: id,
+  mac: `02:00:00:00:00:0${id.at(-1)}`,
   ports: [
     { id: 'lan', label: 'LAN' },
     { id: 'ac', label: 'AC', connector: 'inlet' },
@@ -80,7 +81,11 @@ describe('findReferenceErrors', () => {
       'c-1: only a patch cable can be spare',
     ],
     ['duplicate room', { rooms: [{ id: 'a' }, { id: 'b' }, { id: 'b' }] }, 'duplicate room b'],
-    ['duplicate device', { devices: [...valid.devices, pc('pc-1')] }, 'duplicate device pc-1'],
+    [
+      'duplicate device',
+      { devices: [...valid.devices, { ...pc('pc-1'), mac: '02:00:00:00:00:09' }] },
+      'duplicate device pc-1',
+    ],
     [
       'duplicate cable',
       { cables: [cable('c-1'), cable('c-1', { ends: [null, null] })] },
@@ -96,6 +101,26 @@ describe('findReferenceErrors', () => {
       'device without a room',
       { devices: [...valid.devices, { ...pc('pc-3'), roomId: undefined }] },
       'pc-3: unknown room undefined',
+    ],
+    [
+      'automatic address on Linux',
+      { devices: [...valid.devices, { ...pc('pc-3'), system: 'linux', automatic: true }] },
+      'pc-3: automatic addresses are not simulated on Linux',
+    ],
+    [
+      'computer without a MAC address',
+      { devices: [...valid.devices, { ...pc('pc-3'), mac: undefined }] },
+      'pc-3: a MAC address is missing',
+    ],
+    [
+      'printer without a MAC address',
+      { devices: [...valid.devices, { ...pc('pc-3'), kind: 'printer', mac: undefined }] },
+      'pc-3: a MAC address is missing',
+    ],
+    [
+      'duplicate MAC address',
+      { devices: [...valid.devices, { ...pc('pc-3'), mac: '02:00:00:00:00:01' }] },
+      'duplicate MAC address 02:00:00:00:00:01',
     ],
     [
       'duplicate port',

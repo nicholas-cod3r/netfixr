@@ -29,6 +29,13 @@ const pictures: Readonly<Record<Program, ReactNode>> = {
       <circle cx={20} cy={20} r={9.5} fill="none" stroke="#5c6f80" strokeWidth={6} />
     </g>
   ),
+  browser: (
+    <g fill="none" stroke="#fff" strokeWidth={2}>
+      <circle cx={20} cy={20} r={17} fill="#1f86c4" stroke="none" />
+      <circle cx={20} cy={20} r={12} />
+      <path d="M 8 20 H 32 M 20 8 C 12 14 12 26 20 32 M 20 8 C 28 14 28 26 20 32" />
+    </g>
+  ),
   terminal: (
     <>
       <rect x={2} y={5} width={36} height={30} rx={4} fill="#1a2027" stroke="#aeb9c3" />

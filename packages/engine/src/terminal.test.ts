@@ -18,13 +18,7 @@ const pcOf = (state: GameState) => findDevice(state, 'pc-a') as Device
 
 /** Runs the commands one after the other, and returns the terminal as it is after the last one. */
 const type = (state: GameState, ...inputs: string[]) =>
-  inputs.reduce<GameState>(
-    (current, input) => ({
-      ...current,
-      terminals: { 'pc-a': execute(current, pcOf(current), input) },
-    }),
-    state,
-  )
+  inputs.reduce<GameState>((current, input) => execute(current, pcOf(current), input), state)
 
 const outputOf = (state: GameState, ...inputs: string[]): readonly string[] =>
   type(state, ...inputs).terminals['pc-a']!.entries.at(-1)!.output
@@ -104,7 +98,10 @@ describe('the command prompt of Windows', () => {
       const dns = ['192.168.1.1', '9.9.9.9']
 
       expect(run('ipconfig /ALL', { network: { ...network, dns } })).toEqual([
-        ...lines,
+        ...lines.slice(0, 2),
+        '   Physical Address . . . . . . . . : 02-00-00-00-00-10',
+        '   DHCP Enabled . . . . . . . . . . : No',
+        ...lines.slice(2),
         `${server}192.168.1.1`,
         `${' '.repeat(server.length)}9.9.9.9`,
       ])
@@ -122,9 +119,65 @@ describe('the command prompt of Windows', () => {
         '   Media State . . . . . . . . . . .: Media disconnected',
       ]))
 
-    it.each(['ipconfig /renew', 'ipconfig /all x'])('explains its usage for "%s"', (input) =>
-      expect(run(input)).toEqual(['Usage: ipconfig [/all]']),
+    it('prints the physical address without a cable too', () =>
+      expect(run('ipconfig /all', {}, unplugged).slice(2)).toEqual([
+        '   Media State . . . . . . . . . . .: Media disconnected',
+        '   Physical Address . . . . . . . . : 02-00-00-00-00-10',
+        '   DHCP Enabled . . . . . . . . . . : No',
+      ]))
+
+    it.each(['ipconfig /release', 'ipconfig /all x', 'ipconfig /renew x'])(
+      'explains its usage for "%s"',
+      (input) => expect(run(input)).toEqual(['Usage: ipconfig [/all | /renew]']),
     )
+
+    describe('with an automatic address', () => {
+      const automatic: Change = { automatic: true, network: undefined }
+
+      const giving = (enabled: boolean, first = '192.168.1.100', scenario = office) =>
+        withDevice(scenario, 'router', {
+          router: {
+            internetIp: '198.51.100.24',
+            dhcp: { enabled, first, last: '192.168.1.199' },
+            reservations: [],
+            leases: [],
+          },
+        })
+
+      it('tells where it comes from', () => {
+        expect(run('ipconfig /all', automatic, giving(true))[3]).toMatch(/DHCP Enabled .*: Yes$/)
+        const madeUp = run('ipconfig', automatic, giving(false))[2]
+        expect(madeUp).toMatch(/Autoconfiguration IPv4 Address .*: 169\.254\./)
+      })
+
+      it('gets another one when the router gives others by now', () => {
+        const before = start(automatic, giving(true))
+        const router = giving(true, '192.168.1.150').devices.find(({ id }) => id === 'router')!
+
+        const changed = {
+          ...before,
+          devices: before.devices.map((device) => (device.id === 'router' ? router : device)),
+        }
+
+        expect(outputOf(changed, 'ipconfig')[2]).toContain('192.168.1.100')
+        expect(outputOf(changed, 'ipconfig /RENEW')[2]).toContain('192.168.1.150')
+        expect(outputOf(changed, 'ipconfig /renew', 'ipconfig')[2]).toContain('192.168.1.150')
+      })
+
+      it('gets none when nobody gives any', () =>
+        expect(run('ipconfig /renew', automatic, giving(false)).join(' ')).toContain(
+          'unable to contact your DHCP server',
+        ))
+
+      it.each([
+        ['without a cable', automatic, unplugged],
+        ['with settings made by hand', {}, office],
+      ])('cannot ask for one %s', (_name, change, scenario) =>
+        expect(run('ipconfig /renew', change, scenario)).toEqual([
+          'The operation failed as no adapter is in the state permissible for this operation.',
+        ]),
+      )
+    })
   })
 
   describe('nslookup', () => {
@@ -243,6 +296,7 @@ describe('the command line of Linux', () => {
         '1: lo: <LOOPBACK,UP,LOWER_UP> state UNKNOWN',
         '    inet 127.0.0.1/8 scope host lo',
         `2: eth0: ${wires.up}`,
+        '    link/ether 02:00:00:00:00:10 brd ff:ff:ff:ff:ff:ff',
         '    inet 192.168.1.10/24 scope global eth0',
       ]),
     )
@@ -262,7 +316,7 @@ describe('the command line of Linux', () => {
 
     it('shows only what there is', () => {
       const without = start({ ...linux, network: undefined })
-      expect(outputOf(without, 'ip a')).toHaveLength(3)
+      expect(outputOf(without, 'ip a')).toHaveLength(4)
       expect(outputOf(without, 'ip r')).toEqual([])
       const isolated = start({ ...linux, network: { ip: address, prefix: 24 } })
       expect(outputOf(isolated, 'ip r')).toHaveLength(1)

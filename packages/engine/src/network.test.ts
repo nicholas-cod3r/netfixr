@@ -55,9 +55,25 @@ describe('ping beyond the local network', () => {
     expect(pingFrom(office, '10.0.0.5')).toBe('timedOut'))
 
   it('times out when the router has no uplink', () => {
-    expect(pingFrom(withDevice(office, 'router', { internetUplink: false }), '8.8.8.8')).toBe(
-      'timedOut',
+    const cut = withCables(office, patch('c-wan', 'rack', at('router', 'wan'), null))
+    expect(pingFrom(cut, '8.8.8.8')).toBe('timedOut')
+  })
+
+  it('times out when the cables of the router lead to the wrong places', () => {
+    const toSwitch = withCables(
+      office,
+      patch('c-wan', 'rack', at('router', 'wan'), at('switch', '4')),
     )
+
+    expect(pingFrom(toSwitch, '8.8.8.8')).toBe('timedOut')
+
+    const swapped = withCables(
+      office,
+      patch('c-wan', 'rack', at('router', 'lan'), at('internet', 'line')),
+      patch('c-router', 'rack', at('switch', '2'), at('router', 'wan')),
+    )
+
+    expect(pingFrom(swapped, '8.8.8.8')).toBe('hostUnreachable')
   })
 
   it('fails without a gateway', () => {

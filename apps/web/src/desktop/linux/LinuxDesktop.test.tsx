@@ -16,7 +16,7 @@ interface Options {
 
 const setup = ({ editor, open = false, live = true }: Options = {}) => {
   const [onRun, onSaveFile, onCloseEditor] = [vi.fn(), vi.fn(async () => true), vi.fn()]
-  const [onShutDown, onRestart] = [vi.fn(), vi.fn()]
+  const [onShutDown, onRestart, onBrowse] = [vi.fn(), vi.fn(), vi.fn()]
 
   const Owner = () => {
     const [state, setState] = useState(open ? show('terminal')(newDesktop) : newDesktop)
@@ -29,7 +29,15 @@ const setup = ({ editor, open = false, live = true }: Options = {}) => {
         files: { directory: '/home/user', paths: [] },
         ...(editor ? { editor } : {}),
       },
-      network: { ip: '', mask: '', gateway: '', dns: [], status: 'noInternet' },
+      network: {
+        mac: '',
+        automatic: false,
+        ip: '',
+        mask: '',
+        gateway: '',
+        dns: [],
+        status: 'noInternet',
+      },
       starts: 0,
     }
 
@@ -43,6 +51,8 @@ const setup = ({ editor, open = false, live = true }: Options = {}) => {
           onChange={setState}
           onRun={onRun}
           onConfigure={async () => true}
+          onBrowse={onBrowse}
+          onConfigureRouter={async () => true}
           onSaveFile={onSaveFile}
           onCloseEditor={onCloseEditor}
           onShutDown={onShutDown}
@@ -56,6 +66,7 @@ const setup = ({ editor, open = false, live = true }: Options = {}) => {
   render(<Owner />)
   return {
     onRun,
+    onBrowse,
     onSaveFile,
     onCloseEditor,
     onShutDown,
@@ -111,6 +122,19 @@ describe('the terminal', () => {
     expect(onCloseEditor).toHaveBeenCalledOnce()
     // The next file begins anew.
     expect(nano()).toBe('null')
+  })
+})
+
+describe('the web browser', () => {
+  it('is another program, which can be used beside the terminal', async () => {
+    const { user, onBrowse, onRun } = setup({ open: true })
+    await user.click(button('Web Browser'))
+    await user.keyboard('192.168.1.1{Enter}')
+    expect([onBrowse.mock.calls, onRun.mock.calls]).toEqual([[['192.168.1.1']], []])
+    expect(screen.getAllByRole('region')).toHaveLength(2)
+    await user.click(button('Terminal'))
+    await user.keyboard('ls{Enter}')
+    expect(onRun.mock.calls).toEqual([['ls']])
   })
 })
 

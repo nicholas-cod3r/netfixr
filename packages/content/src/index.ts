@@ -4,6 +4,9 @@ import officeHu from '../offices/small-office/hu.json' with { type: 'json' }
 import brokenCableEn from '../tickets/broken-wall-cable/en.json' with { type: 'json' }
 import brokenCableHu from '../tickets/broken-wall-cable/hu.json' with { type: 'json' }
 import brokenCableTicket from '../tickets/broken-wall-cable/ticket.json' with { type: 'json' }
+import noAddressEn from '../tickets/no-free-address/en.json' with { type: 'json' }
+import noAddressHu from '../tickets/no-free-address/hu.json' with { type: 'json' }
+import noAddressTicket from '../tickets/no-free-address/ticket.json' with { type: 'json' }
 import noInternetEn from '../tickets/no-internet-secretariat/en.json' with { type: 'json' }
 import noInternetHu from '../tickets/no-internet-secretariat/hu.json' with { type: 'json' }
 import noInternetTicket from '../tickets/no-internet-secretariat/ticket.json' with { type: 'json' }
@@ -56,6 +59,7 @@ export const tickets: readonly Ticket[] = [
   load(brokenCableTicket, { en: brokenCableEn, hu: brokenCableHu }),
   load(wrongIpTicket, { en: wrongIpEn, hu: wrongIpHu }),
   load(noNamesTicket, { en: noNamesEn, hu: noNamesHu }),
+  load(noAddressTicket, { en: noAddressEn, hu: noAddressHu }),
 ]
 
 export const findTicket = (scenarioId: string): Ticket | undefined =>

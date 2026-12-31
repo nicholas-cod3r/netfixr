@@ -1,27 +1,39 @@
-import type { VisibleDevice, VisibleState } from '@netfixr/engine'
+import type { NetworkInfo, VisibleDevice, VisibleState } from '@netfixr/engine'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLOSING_TIME, DARK_TIME, STARTING_TIME, usePower } from './use-power.ts'
+import { CLOSING_TIME, DARK_TIME, STARTING_TIME, usePower, WARM_UP_TIME } from './use-power.ts'
+
+const network: NetworkInfo = {
+  mac: '',
+  automatic: false,
+  ip: '',
+  mask: '',
+  gateway: '',
+  dns: [],
+  status: 'connected',
+}
+
+const device = (kind: 'workstation' | 'printer', id: string, isOn: boolean): VisibleDevice => ({
+  id,
+  kind,
+  label: id,
+  ports: [],
+  powerLight: isOn ? 'on' : 'off',
+  powerButton: true,
+  rocker: null,
+})
 
 /** A computer that has been started so many times, or that is off. */
 const pc = (starts: number | null, id = 'pc'): VisibleDevice => ({
-  id,
-  kind: 'workstation',
-  label: id,
-  ports: [],
-  powerLight: starts === null ? 'off' : 'on',
-  powerButton: true,
-  rocker: null,
-  ...(starts === null
-    ? {}
-    : {
-        desktop: {
-          system: 'windows',
-          terminal: { entries: [], prompt: '' },
-          network: { ip: '', mask: '', gateway: '', dns: [], status: 'connected' },
-          starts,
-        },
-      }),
+  ...device('workstation', id, starts !== null),
+  ...(starts !== null && {
+    desktop: { system: 'windows', terminal: { entries: [], prompt: '' }, network, starts },
+  }),
+})
+
+const printer = (starts: number | null): VisibleDevice => ({
+  ...device('printer', 'printer', starts !== null),
+  ...(starts !== null && { panel: { network, starts } }),
 })
 
 const room = (...devices: VisibleDevice[]): VisibleState => ({
@@ -78,6 +90,17 @@ describe('turning on', () => {
     expect(phaseOf(pc(1))).toBe('starting')
     await wait(1)
     expect(phaseOf(pc(1))).toBeUndefined()
+  })
+
+  it('takes a printer longer, because it has to warm up', async () => {
+    const { watch, phaseOf } = setup()
+    watch(room(printer(null)), room(printer(1)))
+    expect(phaseOf(printer(1))).toBe('dark')
+    await wait(DARK_TIME)
+    await wait(WARM_UP_TIME - 1)
+    expect(phaseOf(printer(1))).toBe('starting')
+    await wait(1)
+    expect(phaseOf(printer(1))).toBeUndefined()
   })
 
   it('leaves the others alone', () => {

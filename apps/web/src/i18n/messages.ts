@@ -71,7 +71,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 const litWires = (lamps: readonly boolean[]): string =>
   lamps.flatMap((lit, index) => (lit ? [index + 1] : [])).join(', ')
 
-const cableColours = ['blue', 'yellow', 'pink', 'green', 'purple'] as const
+export const cableColours = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'] as const
 
 /** Puts the values into the places marked as `{name}`. */
 const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>

@@ -1,0 +1,78 @@
+{
+  "more-addresses": [
+    {
+      "type": "move",
+      "roomId": "open-office"
+    },
+    {
+      "type": "browse",
+      "deviceId": "pc-01",
+      "address": "192.168.1.1"
+    },
+    {
+      "type": "configureRouter",
+      "deviceId": "pc-01",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.199",
+      "reservations": []
+    },
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-02",
+      "input": "ipconfig /renew"
+    }
+  ],
+  "reserved-address": [
+    {
+      "type": "move",
+      "roomId": "open-office"
+    },
+    {
+      "type": "browse",
+      "deviceId": "pc-01",
+      "address": "192.168.1.1"
+    },
+    {
+      "type": "configureRouter",
+      "deviceId": "pc-01",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.109",
+      "reservations": [
+        {
+          "mac": "02-4c-9a-31-62-b8",
+          "ip": "192.168.1.50"
+        }
+      ]
+    },
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
+      "type": "restart",
+      "deviceId": "pc-02"
+    }
+  ],
+  "address-set-by-hand": [
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-02",
+      "automatic": false,
+      "ip": "192.168.1.22",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "preferredDns": "192.168.1.1",
+      "alternateDns": ""
+    }
+  ]
+}

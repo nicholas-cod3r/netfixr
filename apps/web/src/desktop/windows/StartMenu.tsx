@@ -20,6 +20,13 @@ const entries: readonly Entry[] = [
     open: showSettings('network'),
   },
   {
+    program: 'browser',
+    title: 'Web Browser',
+    kind: 'App',
+    keywords: 'internet www website http chrome edge firefox router',
+    open: show('browser'),
+  },
+  {
     program: 'terminal',
     title: 'Command Prompt',
     kind: 'App',
@@ -37,7 +44,8 @@ const entries: readonly Entry[] = [
     program: 'settings',
     title: 'Ethernet settings',
     kind: 'System settings',
-    keywords: 'ip address ipv4 subnet mask default gateway static network adapter dns server',
+    keywords:
+      'ip address ipv4 subnet mask default gateway static automatic dhcp network adapter dns server',
     open: showSettings('ethernet'),
   },
 ]

@@ -1,13 +1,6 @@
 import type { NetworkInput } from '@netfixr/engine'
 import { useEffect, useRef, type SubmitEvent } from 'react'
-
-const fields = [
-  ['ip', 'IP address'],
-  ['mask', 'Subnet mask'],
-  ['gateway', 'Gateway'],
-  ['preferredDns', 'Preferred DNS'],
-  ['alternateDns', 'Alternate DNS'],
-] as const
+import { IpFields } from '../../network/IpFields.tsx'
 
 interface Props {
   readonly typed: NetworkInput
@@ -25,7 +18,10 @@ export const EditIpSettings = ({ typed, live, onType, onSave, onClose }: Props) 
 
   useEffect(() => {
     if (live) {
-      form.current!.querySelector('input')!.focus()
+      // There is only something to type when the settings are made by hand.
+      const { current } = form
+      const field = current!.querySelector('input') ?? current!.querySelector('select')!
+      field.focus()
     }
   }, [live])
 
@@ -53,18 +49,7 @@ export const EditIpSettings = ({ typed, live, onType, onSave, onClose }: Props) 
         }}
       >
         <h4>Edit IP settings</h4>
-        {fields.map(([name, label]) => (
-          <label key={name}>
-            {label}
-            <input
-              autoComplete="off"
-              maxLength={50}
-              spellCheck={false}
-              value={typed[name]}
-              onChange={(event) => onType({ ...typed, [name]: event.target.value })}
-            />
-          </label>
-        ))}
+        <IpFields typed={typed} onType={onType} />
         <div className="edit-buttons">
           <button type="submit" className="primary">
             Save

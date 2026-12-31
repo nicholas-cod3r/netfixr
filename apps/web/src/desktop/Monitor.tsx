@@ -3,6 +3,8 @@ import type { Messages, Notice } from '../i18n/messages.ts'
 import type { Point } from '../office/layout.ts'
 
 interface Props {
+  /** A computer has a monitor on a stand, and a printer a small screen of its own. */
+  readonly kind: 'monitor' | 'panel'
   readonly label: string
   /** The point on the page from which the window grows as it opens. Null if it was already open. */
   readonly origin: Point | null
@@ -15,10 +17,10 @@ interface Props {
 }
 
 /**
- * The screen of the computer the player is sitting at. It covers the room, but not the bar above it,
+ * The screen of the computer the player is sitting at, or that of a printer. It covers the room, but not the bar above it,
  * from where the player can go to another room and come back.
  */
-export const Monitor = ({ label, origin, standby, notice, t, onLeave, children }: Props) => {
+export const Monitor = ({ kind, label, origin, standby, notice, t, onLeave, children }: Props) => {
   const layer = useRef<HTMLDivElement>(null)
   const monitor = useRef<HTMLDivElement>(null)
   /** Selecting text and letting go outside must not count as a click outside. */
@@ -60,7 +62,13 @@ export const Monitor = ({ label, origin, standby, notice, t, onLeave, children }
         }
       }}
     >
-      <div ref={monitor} className="monitor" role="dialog" aria-label={label} tabIndex={-1}>
+      <div
+        ref={monitor}
+        className={`monitor ${kind}`}
+        role="dialog"
+        aria-label={label}
+        tabIndex={-1}
+      >
         <div className="monitor-frame">
           <div className={standby ? 'monitor-screen standby' : 'monitor-screen'}>{children}</div>
           <div className="monitor-chin">
@@ -71,7 +79,7 @@ export const Monitor = ({ label, origin, standby, notice, t, onLeave, children }
             />
           </div>
         </div>
-        <div className="monitor-stand" aria-hidden="true" />
+        {kind === 'monitor' && <div className="monitor-stand" aria-hidden="true" />}
         {notice && (
           <p role="status" className="monitor-notice">
             {t.notices[notice]}

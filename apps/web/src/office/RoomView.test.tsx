@@ -99,6 +99,7 @@ const setup = (view: VisibleState) => {
         t={messages.en}
         renderScreen={({ label, powerLight }) => (powerLight === 'on' ? <b>{label}</b> : null)}
         {...{ spots, carry, onPlace, onCommands, onPressPower, onUseDevice }}
+        phaseOf={() => undefined}
       />
     )
   }

@@ -10,6 +10,7 @@ import { screenKey, usePower } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
 import { enterRoom, sitDown, standUp, useSteps } from '../navigation/places.ts'
 import type { Point } from '../office/layout.ts'
+import { PrinterPanel } from '../printer/PrinterPanel.tsx'
 import { RoomView } from '../office/RoomView.tsx'
 import { createRoomSounds } from '../sound/room-sounds.ts'
 import { playButton } from '../sound/switch-sounds.ts'
@@ -152,11 +153,11 @@ export const GameScreen = ({
   const turnOff = (device: VisibleDevice, type: 'shutDown' | 'restart'): void =>
     power.close(device, type, () => game.run({ type, deviceId: device.id }))
 
-  /** On a computer in use, the power button only asks the system to shut down. */
+  /** On a computer or a printer in use, the power button only asks the system to shut down. */
   const pressPower = (device: VisibleDevice): void => {
     const phase = power.phaseOf(device)
 
-    if (!device.desktop || phase === 'dark' || phase === 'starting') {
+    if (!(device.desktop ?? device.panel) || phase === 'dark' || phase === 'starting') {
       void game.run({ type: 'pressPower', deviceId: device.id })
       return
     }
@@ -195,12 +196,37 @@ export const GameScreen = ({
         }
         onRun={(input) => void game.run({ type: 'runTerminal', deviceId, input })}
         onConfigure={(input) => game.run({ type: 'configureNetwork', deviceId, ...input })}
+        onBrowse={(address) => void game.run({ type: 'browse', deviceId, address })}
+        onConfigureRouter={(input) => game.run({ type: 'configureRouter', deviceId, ...input })}
         onSaveFile={(text) => game.run({ type: 'saveFile', deviceId, text })}
         onCloseEditor={() => void game.run({ type: 'closeEditor', deviceId })}
         onShutDown={() => turnOff(device, 'shutDown')}
         onRestart={() => turnOff(device, 'restart')}
       />
     )
+  }
+
+  /** What the device in front of the player shows. */
+  const renderUsed = (device: VisibleDevice): ReactNode => {
+    if (device.panel) {
+      const phase = power.phaseOf(device)
+
+      return phase ? (
+        <PowerScreen system="printer" phase={phase} />
+      ) : (
+        <PrinterPanel
+          network={device.panel.network}
+          onConfigure={(input) =>
+            game.run({ type: 'configureNetwork', deviceId: device.id, ...input })
+          }
+        />
+      )
+    }
+
+    // The screen of a printer without power stays dark.
+    return device.desktop
+      ? renderScreen(device, true)
+      : device.kind === 'workstation' && <p className="no-signal">{t.noSignal}</p>
   }
 
   const isGood = game.notice === 'solved' || game.notice === 'repaired'
@@ -260,6 +286,7 @@ export const GameScreen = ({
               spots={spots[view.currentRoomId] ?? {}}
               carry={carry}
               renderScreen={(device) => renderScreen(device, false)}
+              phaseOf={power.phaseOf}
               onPlace={layCable}
               onCommands={(commands) => game.run(...commands)}
               onPressPower={pressPower}
@@ -297,7 +324,8 @@ export const GameScreen = ({
             key={used.id}
             label={used.label}
             origin={origin}
-            standby={!used.desktop}
+            kind={used.kind === 'printer' ? 'panel' : 'monitor'}
+            standby={!used.desktop && !used.panel}
             notice={game.notice}
             t={t}
             onLeave={() => {
@@ -305,7 +333,7 @@ export const GameScreen = ({
               standUp()
             }}
           >
-            {used.desktop ? renderScreen(used, true) : <p className="no-signal">{t.noSignal}</p>}
+            {renderUsed(used)}
           </Monitor>
         )}
       </main>

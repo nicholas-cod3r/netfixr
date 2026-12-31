@@ -116,7 +116,14 @@ const testerShape = (kind: TesterKind): Shape => {
 const shapes: Readonly<Record<DeviceKind, Shape>> = {
   patchPanel: rackShape,
   switch: rackShape,
-  router: { ...rackShape, ports: { ...rackPorts, inlet: { x: 300, y: 42, gap: 0 } } },
+  router: {
+    ...rackShape,
+    ports: {
+      ...rackPorts,
+      rj45: { x: 146, y: 46, gap: 90 },
+      inlet: { x: 300, y: 42, gap: 0 },
+    },
+  },
   ups: { ...rackShape, ports: { ...rackPorts, inlet: { x: 60, y: 38, gap: 0 } } },
   powerStrip: rackShape,
   workstation: {
@@ -128,6 +135,16 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
     width: 132,
     height: 100,
     ports: { ...rackPorts, rj45: { x: 37, y: 64, gap: 58 } },
+  },
+  internetSocket: {
+    width: 112,
+    height: 100,
+    ports: { ...rackPorts, rj45: { x: 56, y: 66, gap: 0 } },
+  },
+  printer: {
+    width: 150,
+    height: 100,
+    ports: { ...rackPorts, rj45: { x: 77, y: 74, gap: 0 }, inlet: { x: 122, y: 74, gap: 0 } },
   },
   powerOutlet: {
     width: 128,
@@ -192,6 +209,12 @@ const placeTool = (
   })
 }
 
+/** On the wall. */
+const besideRack: Readonly<Partial<Record<DeviceKind, Point>>> = {
+  powerOutlet: { x: 14, y: 320 },
+  internetSocket: { x: 32, y: 170 },
+}
+
 const layoutRack = (
   visible: readonly VisibleDevice[],
   side: RackSide,
@@ -204,7 +227,7 @@ const layoutRack = (
   // What has to do with electricity only is out of sight at the front, and a tester at the rear.
   const isShown = (device: VisibleDevice): boolean =>
     side === 'rear'
-      ? !isTesterKind(device.kind)
+      ? !isTesterKind(device.kind) && device.kind !== 'internetSocket'
       : device.kind !== 'powerOutlet' && device.kind !== 'powerStrip'
 
   const unitOf = (kind: DeviceKind): number => {
@@ -233,9 +256,9 @@ const layoutRack = (
       return placeTool(device, device.kind, 'rack', false, toolSpots[device.id])
     }
 
-    return device.kind === 'powerOutlet'
-      ? // On the wall beside the rack.
-        place(device, { x: 14, y: 320 })
+    const spot = besideRack[device.kind]
+    return spot
+      ? place(device, spot)
       : place(device, { x: RACK.left + 13, y: RACK.top + unitOf(device.kind) * RACK_UNIT })
   })
 
@@ -247,6 +270,9 @@ const layoutRack = (
       .filter(({ port }) => (port.connector === 'rj45') === (side === 'front')),
   }
 }
+
+/** Rooms with a printer have to have a filing cabinet, see room-look.ts. */
+const onCabinet: Point = { x: 735, y: 200 }
 
 export const layoutRoom = (
   visible: readonly VisibleDevice[],
@@ -263,6 +289,10 @@ export const layoutRoom = (
   const devices = visible.map((device) => {
     if (isTesterKind(device.kind)) {
       return placeTool(device, device.kind, 'office', mirrored, toolSpots[device.id])
+    }
+
+    if (device.kind === 'printer') {
+      return place(device, onCabinet)
     }
 
     const { width } = shapes[device.kind]

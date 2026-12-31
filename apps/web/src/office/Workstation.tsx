@@ -1,4 +1,5 @@
 import type { Messages } from '../i18n/messages.ts'
+import { middleOf } from './activate.ts'
 import { GLASS, type PlacedDevice, type Point } from './layout.ts'
 import { PowerButton } from './PowerButton.tsx'
 
@@ -13,11 +14,6 @@ interface Props {
 const BEZEL =
   'M 27 0 H 183 Q 190 0 190 7 V 101 Q 190 108 183 108 H 27 Q 20 108 20 101 V 7 Q 20 0 27 0 Z ' +
   `M ${GLASS.x} ${GLASS.y} v ${GLASS.height} h ${GLASS.width} v ${-GLASS.height} Z`
-
-const middleOf = (element: Element): Point => {
-  const box = element.getBoundingClientRect()
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-}
 
 /** A desk with a monitor. The computer stands below with its back to the player, where the ports are. */
 export const Workstation = ({ placed: { device, x, y }, t, onUse, onPressPower }: Props) => (

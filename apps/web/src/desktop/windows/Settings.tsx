@@ -1,4 +1,5 @@
 import type { NetworkInfo, NetworkInput } from '@netfixr/engine'
+import { toInput } from '../../network/IpFields.tsx'
 import type { SettingsPage } from '../desktop-state.ts'
 import { EditIpSettings } from './EditIpSettings.tsx'
 import { NetworkIcon, networkStatuses } from '../programs.tsx'
@@ -24,8 +25,7 @@ const details: Readonly<Record<NetworkInfo['status'], string>> = {
 
 /** The content of the settings window. There are only as many pages as the tickets need. */
 export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: Props) => {
-  const { ip, mask, gateway, dns, status } = network
-  const [preferredDns = '', alternateDns = ''] = dns
+  const { automatic, ip, mask, gateway, dns, mac, status } = network
 
   const summary = (
     <div className={`settings-status ${status}`}>
@@ -64,12 +64,12 @@ export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: 
       {summary}
       <div className="settings-row">
         <span>
-          IP assignment: <strong>Manual</strong>
+          IP assignment: <strong>{automatic ? 'Automatic (DHCP)' : 'Manual'}</strong>
         </span>
         <button
           type="button"
           aria-label="Edit IP assignment"
-          onClick={() => onEdit({ ip, mask, gateway, preferredDns, alternateDns })}
+          onClick={() => onEdit(toInput(network))}
         >
           Edit
         </button>
@@ -83,6 +83,8 @@ export const Settings = ({ network, page, edit, live, onEdit, onPage, onSave }: 
         <dd>{gateway}</dd>
         <dt>IPv4 DNS servers:</dt>
         <dd>{dns.join(', ')}</dd>
+        <dt>Physical address (MAC):</dt>
+        <dd>{mac}</dd>
       </dl>
       {edit && (
         <EditIpSettings

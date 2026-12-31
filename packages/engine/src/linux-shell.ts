@@ -1,3 +1,4 @@
+import { macOf } from './mac.ts'
 import { formatIp, parseIp } from './address.ts'
 import {
   findPath,
@@ -96,6 +97,7 @@ const runIp: ShellCommand = ({ state, device }, [object = '', action = 'show', .
         '1: lo: <LOOPBACK,UP,LOWER_UP> state UNKNOWN',
         '    inet 127.0.0.1/8 scope host lo',
         `2: eth0: ${isUp ? '<BROADCAST,MULTICAST,UP,LOWER_UP> state UP' : '<NO-CARRIER,BROADCAST,MULTICAST,UP> state DOWN'}`,
+        `    link/ether ${macOf(device).toLowerCase()} brd ff:ff:ff:ff:ff:ff`,
         ...(network ? [`    inet ${network.ip}/${network.prefix} scope global eth0`] : []),
       )
     }

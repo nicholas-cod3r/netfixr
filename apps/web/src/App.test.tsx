@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
-import { CLOSING_TIME, DARK_TIME, STARTING_TIME } from './desktop/use-power.ts'
+import { CLOSING_TIME, DARK_TIME, STARTING_TIME, WARM_UP_TIME } from './desktop/use-power.ts'
 import { playPlug } from './sound/plug-sounds.ts'
 import { playButton } from './sound/switch-sounds.ts'
 import { pointer, sizeScene } from './test-support/render-room.ts'
@@ -231,6 +231,69 @@ describe('playing', () => {
     await user.click(button('Use PC-02'))
     expect(screen.getByRole('dialog').textContent).toContain('No signal')
     expect(screen.queryByRole('log')).toBeNull()
+  })
+
+  it('sets up the printer on its own screen, which stays dark without power', async () => {
+    const { user } = await play()
+    const printer = await screen.findByRole('button', { name: 'Use PRN-01' })
+    expect(printer.textContent).toBe('Ready192.168.1.30')
+    fireEvent.keyDown(printer, { key: 'a' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(printer, { key: 'Enter' })
+    await user.click(button('Network settings'))
+    const field = screen.getByRole('textbox', { name: 'IP address' })
+    await user.type(field, '9')
+    await user.click(button('Save'))
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('status').at(-1)?.textContent).toMatch(/IP address is not valid/),
+    )
+
+    await user.clear(field)
+    await user.type(field, '192.168.1.31')
+    await user.click(button('Save'))
+    await waitFor(() => expect(printer.textContent).toBe('Ready192.168.1.31'))
+    await user.click(button('Back to the room'))
+    stopTime()
+    fireEvent.click(button('Power button of PRN-01, light on'))
+    expect(printer.textContent).toBe('Shutting down')
+    await wait(CLOSING_TIME)
+    expect(printer.textContent).toBe('')
+    fireEvent.click(printer)
+    expect(screen.getByRole('dialog', { name: 'PRN-01' }).textContent).toBe('PRN-01')
+  })
+
+  it('lets the printer warm up before it can be used', async () => {
+    await play()
+    const printer = await screen.findByRole('button', { name: 'Use PRN-01' })
+    stopTime()
+    fireEvent.click(button('Power button of PRN-01, light on'))
+    await wait(CLOSING_TIME)
+    fireEvent.click(button('Power button of PRN-01, light off'))
+    await wait(0)
+    fireEvent.click(printer)
+    const dialog = screen.getByRole('dialog', { name: 'PRN-01' })
+    expect([dialog.textContent, printer.textContent]).toEqual(['PRN-01', ''])
+    await wait(DARK_TIME)
+    expect([dialog.textContent, printer.textContent]).toEqual(['Starting…PRN-01', 'Starting…'])
+    await wait(WARM_UP_TIME)
+    expect(printer.textContent).toBe('Ready192.168.1.30')
+    expect(button('Network settings')).toBeTruthy()
+  })
+
+  it('sets up the router in the browser of a computer', async () => {
+    const { user } = await play()
+    await screen.findByRole('navigation')
+    await user.click(button('Open-plan office'))
+    await user.click(await screen.findByRole('button', { name: 'Use PC-01' }))
+    await user.click(button('Start'))
+    await user.click(button('Web Browser'))
+    await user.keyboard('192.168.1.1{Enter}')
+    const monitor = within(screen.getByRole('dialog', { name: 'PC-01' }))
+    await user.click(await monitor.findByRole('checkbox'))
+    await user.click(monitor.getByRole('button', { name: 'Save' }))
+    await monitor.findByText('The settings have been saved.')
+    expect(monitor.getByRole<HTMLInputElement>('checkbox').checked).toBe(true)
   })
 
   it('returns the focus to the prompt when the output is clicked', async () => {

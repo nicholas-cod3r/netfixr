@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import { Browser } from '../../browser/Browser.tsx'
 import { Terminal } from '../../terminal/Terminal.tsx'
 import { Clock } from '../Clock.tsx'
 import type { DesktopProps } from '../desktop-props.ts'
-import { findFront, leaveTerminal, minimize, show } from '../desktop-state.ts'
-import { DesktopWindow } from '../DesktopWindow.tsx'
+import { findFront, leaveTerminal, minimize, show, type Program } from '../desktop-state.ts'
+import { DesktopWindows } from '../DesktopWindows.tsx'
 import { NetworkIcon, networkStatuses, PowerIcon, ProgramIcon, SoundIcon } from '../programs.tsx'
 import { Nano } from './Nano.tsx'
 
-const title = 'Terminal'
+const titles = { browser: 'Web Browser', terminal: 'Terminal' } as const
 
 /**
  * The desktop of a simulated Linux computer, with a bar at the top and the programs on the left, as
- * on many of them. Everything is set on the command line.
+ * on many of them. Its own settings are made on the command line.
  */
 export const LinuxDesktop = ({
   shown,
@@ -20,6 +21,8 @@ export const LinuxDesktop = ({
   t,
   onChange,
   onRun,
+  onBrowse,
+  onConfigureRouter,
   onSaveFile,
   onCloseEditor,
   onShutDown,
@@ -28,10 +31,48 @@ export const LinuxDesktop = ({
   const [menuOpen, setMenuOpen] = useState(false)
   const { status } = shown.network
   const { editor } = shown.terminal
-  const [window] = state.windows
-  const isFront = findFront(state) === 'terminal'
-  const active = live && isFront && !menuOpen
+  const front = findFront(state)
+  const isActive = (program: Program): boolean => live && front === program && !menuOpen
   const menuTitle = `System menu, network: ${networkStatuses[status]}`
+
+  const contents = {
+    browser: (
+      <Browser
+        shown={shown.browser}
+        state={state.browser}
+        active={isActive('browser')}
+        onChange={(browser) => onChange((current) => ({ ...current, browser }))}
+        onBrowse={onBrowse}
+        onConfigureRouter={onConfigureRouter}
+      />
+    ),
+    terminal: editor ? (
+      <Nano
+        file={editor}
+        state={state.nano}
+        active={isActive('terminal')}
+        onChange={(nano) => onChange((current) => ({ ...current, nano }))}
+        onSave={onSaveFile}
+        onClose={() => {
+          onChange((current) => ({ ...current, nano: null }))
+          onCloseEditor()
+        }}
+      />
+    ) : (
+      <Terminal
+        shown={shown.terminal}
+        input={state.input}
+        active={isActive('terminal')}
+        t={t}
+        onInput={(input) => onChange((current) => ({ ...current, input }))}
+        onRun={onRun}
+        onExit={() => {
+          onChange(leaveTerminal)
+          onRun('exit')
+        }}
+      />
+    ),
+  }
 
   return (
     <div
@@ -66,54 +107,20 @@ export const LinuxDesktop = ({
         </button>
       </div>
       <div className="dock" role="toolbar" aria-label="Dock">
-        <button
-          type="button"
-          className={window && 'running'}
-          aria-label={title}
-          title={title}
-          onClick={() => onChange(isFront ? minimize('terminal') : show('terminal'))}
-        >
-          <ProgramIcon program="terminal" />
-        </button>
-      </div>
-      <div className="windows">
-        {window && (
-          <DesktopWindow
-            window={window}
-            title={title}
-            layer={1}
-            active={isFront}
-            onChange={onChange}
+        {(['browser', 'terminal'] as const).map((program) => (
+          <button
+            key={program}
+            type="button"
+            className={state.windows.some((window) => window.program === program) ? 'running' : ''}
+            aria-label={titles[program]}
+            title={titles[program]}
+            onClick={() => onChange(front === program ? minimize(program) : show(program))}
           >
-            {editor ? (
-              <Nano
-                file={editor}
-                state={state.nano}
-                active={active}
-                onChange={(nano) => onChange((current) => ({ ...current, nano }))}
-                onSave={onSaveFile}
-                onClose={() => {
-                  onChange((current) => ({ ...current, nano: null }))
-                  onCloseEditor()
-                }}
-              />
-            ) : (
-              <Terminal
-                shown={shown.terminal}
-                input={state.input}
-                active={active}
-                t={t}
-                onInput={(input) => onChange((current) => ({ ...current, input }))}
-                onRun={onRun}
-                onExit={() => {
-                  onChange(leaveTerminal)
-                  onRun('exit')
-                }}
-              />
-            )}
-          </DesktopWindow>
-        )}
+            <ProgramIcon program={program} />
+          </button>
+        ))}
       </div>
+      <DesktopWindows state={state} titles={titles} contents={contents} onChange={onChange} />
       {menuOpen && (
         <div className="popup system-menu" role="dialog" aria-label="System menu">
           <p>

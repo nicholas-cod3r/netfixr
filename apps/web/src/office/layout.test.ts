@@ -39,7 +39,8 @@ const eight = Array.from({ length: 8 }, (): Connector => 'rj45')
 const equipment = [
   device('panel', 'patchPanel', ...eight),
   device('switch', 'switch', ...eight, 'inlet'),
-  device('router', 'router', 'rj45', 'inlet'),
+  device('router', 'router', 'rj45', 'rj45', 'inlet'),
+  device('internet', 'internetSocket', 'rj45'),
   device('ups', 'ups', 'inlet', 'c13', 'c13', 'c13', 'c13'),
   device('strip', 'powerStrip', 'captive', ...Array.from({ length: 6 }, (): Connector => 'schuko')),
   device('outlet', 'powerOutlet', 'schuko', 'schuko'),
@@ -65,7 +66,7 @@ describe('layoutRoom', () => {
     expect(layout.kind).toBe('rack')
 
     const stack = layout.devices
-      .filter((item) => item.device.kind !== 'powerOutlet')
+      .filter(({ device: { kind } }) => kind !== 'powerOutlet' && kind !== 'internetSocket')
       .sort((a, b) => a.y - b.y)
 
     stack.forEach((item, index) => {
@@ -91,8 +92,17 @@ describe('layoutRoom', () => {
 
     expect([...connectors(rack)]).toEqual(['rj45'])
     expect([...connectors(rear)].sort()).toEqual(['c13', 'captive', 'inlet', 'schuko'])
-    expect(rack.devices.map((item) => item.device.id)).toEqual(['panel', 'switch', 'router', 'ups'])
-    expect(rear.devices).toHaveLength(equipment.length)
+
+    expect(rack.devices.map((item) => item.device.id)).toEqual([
+      'panel',
+      'switch',
+      'router',
+      'internet',
+      'ups',
+    ])
+
+    // Only the socket of the internet provider is missing there.
+    expect(rear.devices).toHaveLength(equipment.length - 1)
   })
 
   it('places everything else side by side in the room', () => {
@@ -102,6 +112,17 @@ describe('layoutRoom', () => {
       const previous = office.devices[index]!
       expect(previous.x + previous.width).toBeLessThan(item.x)
     })
+  })
+
+  it('puts the printer on the cabinet, whatever else there is', () => {
+    const printer = device('printer', 'printer', 'rj45', 'inlet')
+
+    const places = [[printer, ...furniture], [printer]].map(
+      (visible) => layoutRoom(visible, false).devices[0]!,
+    )
+
+    expect(places[0]).toEqual(places[1])
+    expect(layoutRoom([printer, ...furniture], false).devices.slice(1)).toEqual(office.devices)
   })
 
   it('can place the same furniture from the other side', () => {

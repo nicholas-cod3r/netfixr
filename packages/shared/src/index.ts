@@ -5,9 +5,11 @@ import type {
   DeviceKind,
   DispatchResult,
   NetworkInfo,
+  RouterInfo,
   SaveGame,
   TesterKind,
   ToolKind,
+  VisibleBrowser,
   VisibleState,
   VisibleTerminal,
 } from '@netfixr/engine'
@@ -35,11 +37,23 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('configureNetwork'),
     deviceId: id,
+    automatic: z.boolean(),
     ip: address,
     mask: address,
     gateway: address,
     preferredDns: address,
     alternateDns: address,
+  }),
+  z.strictObject({ type: z.literal('browse'), deviceId: id, address: z.string().max(200) }),
+  z.strictObject({
+    type: z.literal('configureRouter'),
+    deviceId: id,
+    ip: address,
+    mask: address,
+    dhcp: z.boolean(),
+    first: address,
+    last: address,
+    reservations: z.array(z.strictObject({ mac: address, ip: address })).max(100),
   }),
   z.strictObject({ type: z.literal('placeTool'), toolId: id }),
   z.strictObject({ type: z.literal('packTool'), toolId: id }),
@@ -72,9 +86,14 @@ const commandErrorSchema = z.enum([
   'reservedIp',
   'invalidGateway',
   'invalidDns',
+  'invalidRange',
+  'invalidMac',
+  'invalidReservation',
 ]) satisfies z.ZodType<CommandError>
 
 const networkInfoSchema = z.strictObject({
+  mac: z.string(),
+  automatic: z.boolean(),
   ip: z.string(),
   mask: z.string(),
   gateway: z.string(),
@@ -103,6 +122,37 @@ const terminalSchema = z.strictObject({
     .optional(),
 }) satisfies z.ZodType<VisibleTerminal>
 
+const routerInfoSchema = z.strictObject({
+  online: z.boolean(),
+  internetIp: z.string(),
+  ip: z.string(),
+  mask: z.string(),
+  dhcp: z.strictObject({ enabled: z.boolean(), first: z.string(), last: z.string() }),
+  leases: z.array(z.strictObject({ mac: z.string(), name: z.string(), ip: z.string() })),
+  reservations: z.array(z.strictObject({ mac: z.string(), ip: z.string() })),
+}) satisfies z.ZodType<RouterInfo>
+
+const browserSchema = z.strictObject({
+  address: z.string(),
+  page: z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('website'), host: z.string() }),
+    z.strictObject({ type: z.literal('router'), label: z.string(), settings: routerInfoSchema }),
+    z.strictObject({ type: z.literal('printer'), label: z.string(), network: networkInfoSchema }),
+    z.strictObject({
+      type: z.literal('error'),
+      host: z.string(),
+      reason: z.enum([
+        'offline',
+        'noNameServer',
+        'unknownName',
+        'timedOut',
+        'unreachable',
+        'refused',
+      ]),
+    }),
+  ]),
+}) satisfies z.ZodType<VisibleBrowser>
+
 const cableEndSchema = portRef.nullable() satisfies z.ZodType<CableEnd>
 
 const testerKindSchema = z.enum(['testerMain', 'testerRemote']) satisfies z.ZodType<TesterKind>
@@ -118,6 +168,8 @@ const deviceKindSchema = z.enum([
   'patchPanel',
   'switch',
   'router',
+  'internetSocket',
+  'printer',
   'powerOutlet',
   'powerStrip',
   'ups',
@@ -149,9 +201,11 @@ export const visibleStateSchema = z.strictObject({
           system: z.enum(['windows', 'linux']),
           terminal: terminalSchema,
           network: networkInfoSchema,
+          browser: browserSchema.optional(),
           starts: z.int(),
         })
         .optional(),
+      panel: z.strictObject({ network: networkInfoSchema, starts: z.int() }).optional(),
       lamps: z.array(z.boolean()).length(8).optional(),
     }),
   ),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readNetworkSettings, type NetworkInput } from './network-settings.ts'
 
 const input: NetworkInput = {
+  automatic: false,
   ip: '192.168.1.22',
   mask: '255.255.255.0',
   gateway: '192.168.1.1',

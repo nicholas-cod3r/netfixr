@@ -1232,6 +1232,7 @@ button.primary:disabled {
   stroke: #59646e;
 }
 
+.port.internetSocket .jack-frame,
 .port.wallSocket .jack-frame {
   fill: #fff;
   stroke: #aab4bd;
@@ -1449,6 +1450,10 @@ button.primary:disabled {
 
 .cable-4 {
   --cable: #8f6bd1;
+}
+
+.cable-5 {
+  --cable: #ee7f35;
 }
 
 .cable-power {
@@ -1689,12 +1694,18 @@ button.primary:disabled {
 .monitor-notice {
   /* Out of the flow: the monitor must not move when a message appears. */
   position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  margin: 0.8rem 0 0;
+  /* A long one grows upwards, because there is little room below. */
+  bottom: -36px;
+  left: 50%;
+  width: max-content;
+  max-width: min(1000px, 92vw);
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  border-radius: 6px;
+  background: #1d2733;
   color: #fff;
   text-align: center;
+  transform: translateX(-50%);
 }
 
 .monitor-close {
@@ -2056,6 +2067,13 @@ button.primary:disabled {
   height: min(500px, 100% - 60px);
 }
 
+.window.browser {
+  top: 14px;
+  left: 60px;
+  width: min(760px, 100% - 84px);
+  height: min(520px, 100% - 28px);
+}
+
 .window.maximized {
   inset: 0;
   width: 100%;
@@ -2227,11 +2245,15 @@ dl.settings-row {
   font-size: 1.1rem;
 }
 
+.printer-panel label,
 .edit-settings label {
   display: grid;
   gap: 0.15rem;
 }
 
+.printer-panel input,
+.printer-panel select,
+.edit-settings select,
 .edit-settings input {
   padding: 0.3rem 0.6rem;
   border: 1px solid #b5c0ca;
@@ -2239,6 +2261,7 @@ dl.settings-row {
   border-radius: 4px;
 }
 
+.printer-panel input:focus,
 .edit-settings input:focus {
   border-bottom: 2px solid #14618f;
   outline: 0;
@@ -2564,6 +2587,14 @@ dl.settings-row {
   font: inherit;
 }
 
+.power-screen.printer {
+  font-size: 1.1rem;
+}
+
+.power-screen.printer.starting {
+  background: #14618f;
+}
+
 .power-screen.linux.shutDown,
 .power-screen.linux.restart {
   background: #1b1b1e;
@@ -2580,4 +2611,312 @@ dl.settings-row {
 
 .trophy {
   fill: #d9a93a;
+}
+
+.globe {
+  fill: none;
+  stroke: #14618f;
+  stroke-width: 1.6;
+}
+
+.internet-socket text {
+  font-size: 11px;
+}
+
+.printer .body {
+  fill: #e4e8eb;
+  stroke: #8d9aa5;
+}
+
+.printer .paper {
+  stroke: #c3cbd2;
+}
+
+.print-lines {
+  stroke: #9aa7b4;
+  stroke-width: 1.6;
+}
+
+.print-slot {
+  stroke: #39424a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.device.printer text {
+  font-size: 12px;
+  fill: #1d2733;
+}
+
+.panel-screen {
+  cursor: pointer;
+}
+
+.lcd {
+  fill: #14618f;
+  stroke: #232b32;
+  stroke-width: 2;
+}
+
+.lcd.dark {
+  fill: #0d1216;
+}
+
+.panel-screen:hover .lcd {
+  stroke: #d9730d;
+}
+
+.device.printer .panel-screen text {
+  font-size: 9.5px;
+  font-weight: 500;
+  fill: #fff;
+}
+
+.monitor.panel {
+  width: min(400px, 94vw);
+}
+
+.panel .monitor-screen {
+  height: min(430px, 100cqh - 110px);
+  background: #f3f6f9;
+}
+
+.panel .monitor-screen.standby {
+  background: #0b0f13;
+}
+
+.printer-panel {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  overflow: auto;
+  padding: 1.1rem 1.3rem;
+}
+
+.printer-panel h3 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.printer-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1.2rem;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.printer-panel dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.browser {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.address-bar {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #d5dde4;
+  background: #fff;
+}
+
+.desktop .address-bar button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border-color: transparent;
+}
+
+.address-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.address-bar svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #1d2733;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.address-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid #c3ccd4;
+  border-radius: 16px;
+  background: #f1f5f8;
+}
+
+.address-bar input:focus {
+  border-color: #14618f;
+  outline: 0;
+  background: #fff;
+}
+
+/* Websites look the same on every system. */
+.browser .page {
+  flex: 1;
+  display: grid;
+  min-height: 0;
+  overflow: auto;
+  background: #fff;
+  color: #1d2733;
+}
+
+/* Blank for a moment, so that opening the same page again can be seen. */
+.browser .page > * {
+  animation: load 0.35s step-end;
+}
+
+@keyframes load {
+  from {
+    opacity: 0;
+  }
+}
+
+.site {
+  padding: 2.2rem 2.6rem;
+}
+
+.site h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.site p {
+  margin: 0;
+  color: #55626e;
+}
+
+.website h3,
+.error-site h3 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.error-site code {
+  display: block;
+  margin-top: 1rem;
+  color: #7b8791;
+}
+
+.device-site {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  padding: 0 0 1rem;
+  background: #eef1f4;
+}
+
+.device-site header {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.7rem 1.2rem;
+  background: #1d3a52;
+  color: #fff;
+}
+
+.device-site form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.device-site section {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid #dbe2e8;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.device-site dl {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  row-gap: 0.3rem;
+  margin: 0;
+}
+
+.device-site dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.device-site .good {
+  color: #166534;
+}
+
+.device-site .bad {
+  color: #9a3412;
+}
+
+.device-site label {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 14rem);
+  align-items: center;
+}
+
+.device-site label.check {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.device-site input:not([type='checkbox']) {
+  min-width: 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #b5c0ca;
+  border-radius: 4px;
+}
+
+.device-site input:disabled {
+  background: #eef1f4;
+  color: #7b8791;
+}
+
+.device-site table {
+  border-collapse: collapse;
+}
+
+.device-site th,
+.device-site td {
+  padding: 0.3rem 0.8rem 0.3rem 0;
+  border-bottom: 1px solid #dbe2e8;
+  text-align: left;
+}
+
+.device-site td input {
+  width: 100%;
+}
+
+.device-site .add {
+  justify-self: start;
+}
+
+/* Can be reached however far the page is scrolled. */
+.device-site footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 1rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid #dbe2e8;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.device-site output {
+  color: #166534;
+  font-weight: 600;
 }

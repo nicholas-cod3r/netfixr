@@ -34,6 +34,18 @@ describe('findLinkLight', () => {
     expect(light(dark, 'pc-a', 'lan')).toBe('off')
   })
 
+  it('blinks on the line to the internet for everybody behind the router', () => {
+    expect([light(office, 'router', 'wan'), light(office, 'internet', 'line')]).toEqual([
+      'busy',
+      'busy',
+    ])
+
+    const alone = withCables(office, patch('c-pc-b', 'rack', null, null))
+    expect(light(alone, 'router', 'wan')).toBe('light')
+    const noOffice = withCables(office, patch('c-router', 'rack', null, null))
+    expect(light(noOffice, 'router', 'wan')).toBe('idle')
+  })
+
   it('is off for a device that does not exist', () =>
     expect(light(office, 'nope', '1')).toBe('off'))
 

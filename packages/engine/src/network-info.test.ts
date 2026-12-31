@@ -18,6 +18,8 @@ describe('describeNetwork', () => {
 
   it('shows the settings', () =>
     expect(describePc(office)).toEqual({
+      mac: '02:00:00:00:00:10',
+      automatic: false,
       ip: '192.168.1.10',
       mask: '255.255.255.0',
       gateway: '192.168.1.1',
@@ -25,10 +27,15 @@ describe('describeNetwork', () => {
       status: 'connected',
     }))
 
+  it('tells whether the settings are automatic', () =>
+    expect(describePc(withDevice(office, 'pc-a', { automatic: true })).automatic).toBe(true))
+
   it('leaves empty what is not set', () => {
     expect(describePc(configured('192.168.1.10', 24)).gateway).toBe('')
 
     expect(describePc(withDevice(office, 'pc-a', { network: undefined }))).toEqual({
+      mac: '02:00:00:00:00:10',
+      automatic: false,
       ip: '',
       mask: '',
       gateway: '',

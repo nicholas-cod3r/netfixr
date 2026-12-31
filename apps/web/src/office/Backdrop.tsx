@@ -71,15 +71,9 @@ const Window = ({ x }: { readonly x: number }) => (
   </g>
 )
 
-/** A filing cabinet with binders on top. */
+/** A filing cabinet. The printer stands on it. */
 const Cabinet = () => (
   <g className="cabinet" transform="translate(735 300)">
-    {['#b5483a', '#2f6f9f', '#2f6f9f', '#d29a2d', '#4c8a5b'].map((fill, index) => (
-      <g key={index}>
-        <rect fill={fill} x={14 + index * 19} y={-52} width={17} height={52} rx={1} />
-        <rect className="paper" x={18 + index * 19} y={-42} width={9} height={18} />
-      </g>
-    ))}
     <rect className="cabinet-body" width={150} height={172} rx={3} />
     {[8, 63, 118].map((y) => (
       <g key={y}>

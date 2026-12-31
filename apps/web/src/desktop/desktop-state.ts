@@ -1,7 +1,8 @@
 import type { NetworkInput } from '@netfixr/engine'
+import type { BrowserState } from '../browser/Browser.tsx'
 import type { Point } from '../office/layout.ts'
 
-export const programs = ['settings', 'terminal'] as const
+export const programs = ['settings', 'browser', 'terminal'] as const
 export type Program = (typeof programs)[number]
 
 export interface OpenWindow {
@@ -36,6 +37,7 @@ export interface DesktopState {
   readonly page: SettingsPage
   /** What has been typed over the network settings, or null when they are not being edited. */
   readonly edit: NetworkInput | null
+  readonly browser: BrowserState
   /** The line that is being typed into the command prompt. */
   readonly input: string
   /** Null while nothing has been done with the file that is open on the command line. */
@@ -48,6 +50,7 @@ export const newDesktop: DesktopState = {
   windows: [],
   page: 'network',
   edit: null,
+  browser: { address: null, router: {}, loads: 0 },
   input: '',
   nano: null,
 }

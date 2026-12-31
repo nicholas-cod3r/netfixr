@@ -4,6 +4,8 @@ import { fail, ok, type Result } from './result.ts'
 
 /** The settings as the player types them. */
 export interface NetworkInput {
+  /** A router gives everything. What is typed below does not count then. */
+  readonly automatic: boolean
   readonly ip: string
   readonly mask: string
   /** Empty for none. */
@@ -13,9 +15,19 @@ export interface NetworkInput {
   readonly alternateDns: string
 }
 
-/** `reservedIp`: with this mask it stands for the network itself or for everybody on it. */
+/**
+ * `reservedIp`: with this mask it stands for the network itself or for everybody on it. The last three
+ * are about the addresses that a router gives.
+ */
 export type SettingsError =
-  'invalidIp' | 'invalidMask' | 'reservedIp' | 'invalidGateway' | 'invalidDns'
+  | 'invalidIp'
+  | 'invalidMask'
+  | 'reservedIp'
+  | 'invalidGateway'
+  | 'invalidDns'
+  | 'invalidRange'
+  | 'invalidMac'
+  | 'invalidReservation'
 
 const readAddress = (text: string): number | null => {
   const address = parseIp(text.trim())
@@ -28,10 +40,12 @@ const readAddress = (text: string): number | null => {
 }
 
 /**
- * Refuses only what no computer would accept. Settings that merely do not fit the network are saved:
+ * Reads settings that are made by hand. Refuses only what no computer would accept. Settings that merely do not fit the network are saved:
  * noticing that is the player's job.
  */
-export const readNetworkSettings = (input: NetworkInput): Result<NetworkConfig, SettingsError> => {
+export const readNetworkSettings = (
+  input: Omit<NetworkInput, 'automatic'>,
+): Result<NetworkConfig, SettingsError> => {
   const ip = readAddress(input.ip)
 
   if (ip === null) {

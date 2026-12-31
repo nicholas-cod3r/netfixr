@@ -6,6 +6,11 @@ export const samePort = (a: PortRef | null, b: PortRef | null): boolean =>
 export const findDevice = (state: GameState, deviceId: string): Device | undefined =>
   state.devices.find((device) => device.id === deviceId)
 
+export const withDevice = (state: GameState, device: Device, changed: Device): GameState => ({
+  ...state,
+  devices: state.devices.map((item) => (item === device ? changed : item)),
+})
+
 export const findCableAt = (state: GameState, port: PortRef): Cable | undefined =>
   state.cables.find((cable) => cable.ends.some((end) => samePort(end, port)))
 

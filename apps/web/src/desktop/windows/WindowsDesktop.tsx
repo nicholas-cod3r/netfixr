@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react'
+import { Browser } from '../../browser/Browser.tsx'
 import { Terminal } from '../../terminal/Terminal.tsx'
 import type { DesktopProps } from '../desktop-props.ts'
 import {
   findFront,
   leaveTerminal,
-  programs,
   showSettings,
   type DesktopChange,
   type Program,
 } from '../desktop-state.ts'
-import { DesktopWindow } from '../DesktopWindow.tsx'
+import { DesktopWindows } from '../DesktopWindows.tsx'
 import { NetworkIcon, networkStatuses } from '../programs.tsx'
 import { Settings } from './Settings.tsx'
 import { StartMenu } from './StartMenu.tsx'
@@ -28,6 +28,8 @@ export const WindowsDesktop = ({
   onChange,
   onRun,
   onConfigure,
+  onBrowse,
+  onConfigureRouter,
   onShutDown,
   onRestart,
 }: DesktopProps) => {
@@ -45,6 +47,16 @@ export const WindowsDesktop = ({
         onEdit={(edit) => onChange((current) => ({ ...current, edit }))}
         onPage={(page) => onChange((current) => ({ ...current, page }))}
         onSave={onConfigure}
+      />
+    ),
+    browser: (
+      <Browser
+        shown={shown.browser}
+        state={state.browser}
+        active={live && front === 'browser' && !popup}
+        onChange={(browser) => onChange((current) => ({ ...current, browser }))}
+        onBrowse={onBrowse}
+        onConfigureRouter={onConfigureRouter}
       />
     ),
     terminal: (
@@ -84,27 +96,7 @@ export const WindowsDesktop = ({
         }
       }}
     >
-      <div className="windows">
-        {/* Always in the same order: an element that moves in the document would lose the focus. */}
-        {programs.map((program) => {
-          const layer = state.windows.findIndex((window) => window.program === program)
-          const window = state.windows[layer]
-          return (
-            window && (
-              <DesktopWindow
-                key={program}
-                window={window}
-                title={titles[program]}
-                layer={layer + 1}
-                active={program === front}
-                onChange={onChange}
-              >
-                {contents[program]}
-              </DesktopWindow>
-            )
-          )
-        })}
-      </div>
+      <DesktopWindows state={state} titles={titles} contents={contents} onChange={onChange} />
       {popup === 'start' && (
         <StartMenu onOpen={openFromPopup} onShutDown={onShutDown} onRestart={onRestart} />
       )}

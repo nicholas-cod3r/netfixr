@@ -12,6 +12,8 @@ export interface Shell {
 
 export interface Outcome {
   readonly output: readonly string[]
+  /** Present when the command has changed something outside of the terminal. */
+  readonly state?: GameState
   /** Removes everything from the screen. */
   readonly clear?: true
   /** The terminal is over. The next one begins anew. */

@@ -19,11 +19,12 @@ import {
 } from '../cabling/cabling.ts'
 import { Jack, Plug } from '../cabling/Connectors.tsx'
 import { plugExit } from '../cabling/Rj45.tsx'
-import type { Messages } from '../i18n/messages.ts'
+import { cableColours, type Messages } from '../i18n/messages.ts'
 import { isTesterKind } from '../tools/TesterShape.tsx'
 import type { Carry, DragHandlers } from '../tools/use-carry.ts'
 import { onActivate } from './activate.ts'
 import { Backdrop } from './Backdrop.tsx'
+import type { PowerPhase } from '../desktop/use-power.ts'
 import { DeviceShape } from './DeviceShape.tsx'
 import { MonitorPictures } from './MonitorPictures.tsx'
 import { TurnButton } from './TurnButton.tsx'
@@ -55,6 +56,8 @@ interface Props {
   readonly onPlace: (cableId: string, spots: PlugSpots) => void
   /** Settles when the view shows the result. */
   readonly onCommands: (commands: Command[]) => Promise<unknown>
+  /** Undefined while the device is not being turned on or off. */
+  readonly phaseOf: (device: VisibleDevice) => PowerPhase | undefined
   readonly onPressPower: (device: VisibleDevice) => void
   /** `position` is the middle of the device's screen on the page. */
   readonly onUseDevice: (deviceId: string, position: Point) => void
@@ -83,6 +86,7 @@ export const RoomView = ({
   renderScreen,
   onPlace,
   onCommands,
+  phaseOf,
   onPressPower,
   onUseDevice,
 }: Props) => {
@@ -235,6 +239,7 @@ export const RoomView = ({
         key={id}
         placed={placed}
         side={side}
+        phase={phaseOf(placed.device)}
         t={t}
         onUse={(position) => onUseDevice(id, position)}
         onPressPower={() => onPressPower(placed.device)}
@@ -296,7 +301,7 @@ export const RoomView = ({
     const colour = cable.spare
       ? 'spare'
       : cable.kind === 'patch'
-        ? numberOf(cable, cables) % 5
+        ? numberOf(cable, cables) % cableColours.length
         : 'power'
 
     return (

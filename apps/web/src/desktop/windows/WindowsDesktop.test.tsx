@@ -8,6 +8,8 @@ import { newDesktop, show, showSettings, type DesktopChange } from '../desktop-s
 import { WindowsDesktop } from './WindowsDesktop.tsx'
 
 const network: NetworkInfo = {
+  mac: '02:00:00:00:00:0A',
+  automatic: false,
   ip: '192.168.10.22',
   mask: '255.255.255.0',
   gateway: '192.168.10.1',
@@ -17,6 +19,7 @@ const network: NetworkInfo = {
 
 interface Options {
   readonly status?: NetworkInfo['status']
+  readonly automatic?: boolean
   /** What has been done on the desktop before. */
   readonly before?: readonly DesktopChange[]
   readonly accepted?: boolean
@@ -25,17 +28,18 @@ interface Options {
 
 const setup = ({
   status = 'connected',
+  automatic = false,
   before = [],
   accepted = true,
   live = true,
 }: Options = {}) => {
   const [onRun, onConfigure] = [vi.fn(), vi.fn(async () => accepted)]
-  const [onShutDown, onRestart] = [vi.fn(), vi.fn()]
+  const [onShutDown, onRestart, onBrowse] = [vi.fn(), vi.fn(), vi.fn()]
 
   const shown: VisibleDesktop = {
     system: 'windows',
     terminal: { entries: [], prompt: 'C:\\>' },
-    network: { ...network, status },
+    network: { ...network, status, automatic },
     starts: 0,
   }
 
@@ -52,6 +56,8 @@ const setup = ({
         onChange={setState}
         onRun={onRun}
         onConfigure={onConfigure}
+        onBrowse={onBrowse}
+        onConfigureRouter={async () => true}
         onSaveFile={async () => true}
         onCloseEditor={() => undefined}
         onShutDown={onShutDown}
@@ -62,7 +68,7 @@ const setup = ({
   }
 
   render(<Owner />)
-  return { onRun, onConfigure, onShutDown, onRestart, user: userEvent.setup() }
+  return { onRun, onConfigure, onBrowse, onShutDown, onRestart, user: userEvent.setup() }
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
@@ -330,6 +336,7 @@ describe('the settings', () => {
       '255.255.255.0',
       '192.168.10.1',
       '192.168.1.1, 9.9.9.9',
+      '02:00:00:00:00:0A',
     ])
 
     await user.click(button('Network & internet'))
@@ -355,6 +362,7 @@ describe('the settings', () => {
     expect(onConfigure.mock.calls).toEqual([
       [
         {
+          automatic: false,
           ip: '192.168.1.22',
           mask: '255.255.255.0',
           gateway: '',
@@ -384,6 +392,44 @@ describe('the settings', () => {
     expect(fireEvent.keyDown(field('IP address'), { key: 'Escape' })).toBe(false)
     expect(popup('Edit IP settings')).toBeNull()
     expect(onConfigure).not.toHaveBeenCalled()
+  })
+})
+
+describe('automatic addresses', () => {
+  const edit = async (automatic: boolean) => {
+    const result = setup({ automatic, before: [showSettings('ethernet')] })
+    await result.user.click(button('Edit IP assignment'))
+    return result
+  }
+
+  const assignment = () =>
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'IP assignment' })
+
+  it('can be chosen instead of typing them', async () => {
+    const { user, onConfigure } = await edit(false)
+    expect(screen.getByText('Manual', { selector: 'strong' })).toBeTruthy()
+    await user.selectOptions(assignment(), 'automatic')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await user.click(button('Save'))
+    expect(onConfigure).toHaveBeenCalledWith(expect.objectContaining({ automatic: true }))
+  })
+
+  it('can be replaced by hand, starting from those that the computer has', async () => {
+    const { user } = await edit(true)
+    expect(screen.getByText('Automatic (DHCP)', { selector: 'strong' })).toBeTruthy()
+    expect(document.activeElement).toBe(assignment())
+    await user.selectOptions(assignment(), 'manual')
+    expect(field('IP address').value).toBe('192.168.10.22')
+  })
+})
+
+describe('the web browser', () => {
+  it('opens what is typed', async () => {
+    const { user, onBrowse } = setup()
+    await user.click(button('Start'))
+    await user.keyboard('router{Enter}')
+    await user.keyboard('192.168.1.1{Enter}')
+    expect(onBrowse.mock.calls).toEqual([['192.168.1.1']])
   })
 })
 

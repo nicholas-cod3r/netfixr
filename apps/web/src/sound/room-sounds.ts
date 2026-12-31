@@ -103,6 +103,8 @@ export const createRoomSounds = (): RoomSounds => {
         case 'saveFile':
         case 'closeEditor':
         case 'configureNetwork':
+        case 'browse':
+        case 'configureRouter':
         case 'shutDown':
         case 'restart':
         case 'placeTool':

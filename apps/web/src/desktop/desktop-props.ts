@@ -1,4 +1,4 @@
-import type { NetworkInput, VisibleDesktop } from '@netfixr/engine'
+import type { NetworkInput, RouterInput, VisibleDesktop } from '@netfixr/engine'
 import type { Messages } from '../i18n/messages.ts'
 import type { DesktopChange, DesktopState } from './desktop-state.ts'
 
@@ -14,6 +14,10 @@ export interface DesktopProps {
   readonly onRun: (input: string) => void
   /** Resolves to whether the settings were accepted. */
   readonly onConfigure: (input: NetworkInput) => Promise<boolean>
+  /** The player opens an address in the browser. */
+  readonly onBrowse: (address: string) => void
+  /** Saves the settings of the router in the browser. Resolves to whether they were accepted. */
+  readonly onConfigureRouter: (input: RouterInput) => Promise<boolean>
   /** The player saves the file that is open on the command line. Resolves to whether it was saved. */
   readonly onSaveFile: (text: string) => Promise<boolean>
   readonly onCloseEditor: () => void

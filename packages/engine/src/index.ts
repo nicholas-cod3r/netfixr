@@ -1,5 +1,7 @@
 export type { LinkLight } from './activity.ts'
 
+export type { Page, PageError, VisibleBrowser } from './browser.ts'
+
 export {
   apply,
   type Command,
@@ -20,9 +22,11 @@ export {
   type DeviceKind,
   type GameState,
   type Goal,
+  type Lease,
   type NetworkInfo,
   type OperatingSystem,
   type PortRef,
+  type Reservation,
   type Scenario,
   type TerminalEntry,
   type TesterKind,
@@ -55,6 +59,7 @@ export {
   type SaveGame,
 } from './session.ts'
 
+export type { RouterInfo, RouterInput } from './router-settings.ts'
 export { isTester } from './tester.ts'
 export { findCableAt, findDevice } from './topology.ts'
 export { parseIp } from './address.ts'

@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react'
+import type { Point } from './layout.ts'
 
 /** Makes a drawn shape react to the same keys as a real button. */
 export const onActivate =
@@ -11,3 +12,9 @@ export const onActivate =
     event.preventDefault()
     action()
   }
+
+/** On the page. */
+export const middleOf = (element: Element): Point => {
+  const box = element.getBoundingClientRect()
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+}

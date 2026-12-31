@@ -78,7 +78,10 @@ const Switch = ({ placed: { device, x, y, width, height, ports } }: Props) => (
 )
 
 /** Stands on its own feet, whichever side it is seen from. */
-const RouterBody = ({ placed: { device, x, y, height } }: Props) => (
+const RouterBody = ({
+  placed: { device, x, y, height },
+  labelX,
+}: Props & { readonly labelX: number }) => (
   <>
     {[x + 46, x + 304].map((footX) => (
       <rect
@@ -98,7 +101,7 @@ const RouterBody = ({ placed: { device, x, y, height } }: Props) => (
       </g>
     ))}
     <rect className="body" x={x + 20} y={y + 16} width={340} height={height - 22} rx={12} />
-    <text x={x + 40} y={y + 48}>
+    <text x={x + labelX} y={y + 48}>
       {device.label}
     </text>
   </>
@@ -106,11 +109,12 @@ const RouterBody = ({ placed: { device, x, y, height } }: Props) => (
 
 const Router = ({ placed }: Props) => (
   <>
-    <RouterBody placed={placed} />
+    {/* On the left, the cable to the internet would hang over it. */}
+    <RouterBody placed={placed} labelX={291} />
     <circle
       className={`power ${placed.device.powerLight}`}
-      cx={placed.x + 318}
-      cy={placed.y + 44}
+      cx={placed.x + 349}
+      cy={placed.y + 43}
       r={3.5}
     />
     {placed.ports
@@ -214,7 +218,7 @@ export const RackDevice = ({ placed, side, t, onPressPower }: RackDeviceProps) =
   if (kind === 'router') {
     return (
       <g className="device rack-device router">
-        {side === 'front' ? <Router placed={placed} /> : <RouterBody placed={placed} />}
+        {side === 'front' ? <Router placed={placed} /> : <RouterBody placed={placed} labelX={40} />}
       </g>
     )
   }

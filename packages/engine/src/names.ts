@@ -1,6 +1,6 @@
 import { parseIp } from './address.ts'
 import type { Device, GameState } from './model.ts'
-import { reach } from './network.ts'
+import { isOnline, reach } from './network.ts'
 
 /** `noAnswer`: no DNS server could be asked. `notFound`: one has answered that there is no such name. */
 export type Lookup =
@@ -48,7 +48,7 @@ export const askServer = (
   name: string,
 ): Lookup => {
   const { outcome, host } = reach(state, source, server)
-  const isServer = host ? host.internetUplink === true : publicServers.has(server)
+  const isServer = host ? isOnline(state, host) : publicServers.has(server)
 
   if (outcome !== 'reply' || !isServer) {
     return { type: 'noAnswer' }

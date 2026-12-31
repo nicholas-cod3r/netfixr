@@ -8,6 +8,7 @@ import {
   office,
   patch,
   poweredOffice,
+  printer,
   spareCable,
   tester,
   withCables,
@@ -44,6 +45,8 @@ describe('observe', () => {
             system: 'windows',
             terminal: { entries: [], prompt: 'C:\\>' },
             network: {
+              mac: '02:00:00:00:00:10',
+              automatic: false,
               ip: '192.168.1.10',
               mask: '255.255.255.0',
               gateway: '192.168.1.1',
@@ -79,7 +82,9 @@ describe('observe', () => {
     const text = JSON.stringify([observe(createInitialState(damaged)), observe(inRack(damaged))])
 
     for (const secret of [
-      'internetUplink',
+      'wan":',
+      '198.51.100',
+      'reservations',
       'concealed',
       'through',
       '"back"',
@@ -178,6 +183,29 @@ describe('observe', () => {
     expect(JSON.stringify(observe(off))).not.toContain('192.168')
     const router = observe(inRack(office)).devices.find((device) => device.id === 'router')
     expect(JSON.stringify(router)).not.toContain('192.168')
+  })
+
+  it('shows the settings of a printer on its own screen, but only while it is running', () => {
+    const panelOf = (change = {}) =>
+      observe(
+        inRack({ ...office, devices: [...office.devices, { ...printer, ...change }] }),
+      ).devices.at(-1)
+
+    expect(panelOf()?.panel).toMatchObject({
+      network: { ip: '192.168.1.30', status: 'disconnected' },
+      starts: 0,
+    })
+
+    expect(panelOf({ on: false })).not.toHaveProperty('panel')
+  })
+
+  it('shows what is open in the browser', () => {
+    const opened = apply(start, { type: 'browse', deviceId: 'pc-a', address: '192.168.1.99' })
+
+    expect(opened.ok && observe(opened.value).devices[0]?.desktop?.browser).toEqual({
+      address: '192.168.1.99',
+      page: { type: 'error', host: '192.168.1.99', reason: 'unreachable' },
+    })
   })
 
   it('shows the file that is open in the editor as it was last saved', () => {

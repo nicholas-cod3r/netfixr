@@ -55,6 +55,9 @@ export const isRunning = (
   return canDoWithout || isSupplied(state, device, behind)
 }
 
+export const withoutKeys = <T>(record: Readonly<Record<string, T>>, keys: ReadonlySet<string>) =>
+  Object.fromEntries(Object.entries(record).filter(([key]) => !keys.has(key)))
+
 /**
  * A computer that loses power forgets what was on its screen, and stays off when power returns until
  * somebody presses its button.
@@ -69,9 +72,8 @@ export const switchOffUnpowered = (state: GameState): GameState => {
     devices: state.devices.map((device) =>
       device.on && !hasRocker(device) && stopped.has(device.id) ? { ...device, on: false } : device,
     ),
-    terminals: Object.fromEntries(
-      Object.entries(state.terminals).filter(([deviceId]) => !stopped.has(deviceId)),
-    ),
+    terminals: withoutKeys(state.terminals, stopped),
+    browsers: withoutKeys(state.browsers, stopped),
   }
 }
 

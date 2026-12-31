@@ -12,11 +12,8 @@ const start: GameState = {
 
 /** The terminal of the computer, after a command if there is one. */
 const terminalAfter = (input?: string, state = start) => {
-  const terminals: GameState['terminals'] = input
-    ? { 'pc-a': execute(state, state.devices[0]!, input) }
-    : {}
-
-  return observe({ ...state, terminals }).devices[0]!.desktop!.terminal
+  const after = input ? execute(state, state.devices[0]!, input) : state
+  return observe(after).devices[0]!.desktop!.terminal
 }
 
 const press = (line: string, before?: string) => complete(terminalAfter(before), line)

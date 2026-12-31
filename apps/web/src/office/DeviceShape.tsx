@@ -1,6 +1,9 @@
+import type { PowerPhase } from '../desktop/use-power.ts'
 import type { Messages } from '../i18n/messages.ts'
 import type { PlacedDevice, Point, RackSide } from './layout.ts'
+import { InternetSocket } from './InternetSocket.tsx'
 import { PowerOutlet } from './PowerOutlet.tsx'
+import { Printer } from './Printer.tsx'
 import { RackDevice } from './RackDevice.tsx'
 import { Tester } from './Tester.tsx'
 import { WallSocket } from './WallSocket.tsx'
@@ -9,16 +12,23 @@ import { Workstation } from './Workstation.tsx'
 interface Props {
   readonly placed: PlacedDevice
   readonly side: RackSide
+  readonly phase: PowerPhase | undefined
   readonly t: Messages
   readonly onUse: (position: Point) => void
   readonly onPressPower: () => void
 }
 
 /** The body of a device. Ports are drawn separately, on top, because cables attach to them. */
-export const DeviceShape = ({ placed, side, t, onUse, onPressPower }: Props) => {
+export const DeviceShape = ({ placed, side, phase, t, onUse, onPressPower }: Props) => {
   switch (placed.device.kind) {
     case 'workstation':
       return <Workstation placed={placed} t={t} onUse={onUse} onPressPower={onPressPower} />
+    case 'printer':
+      return (
+        <Printer placed={placed} phase={phase} t={t} onUse={onUse} onPressPower={onPressPower} />
+      )
+    case 'internetSocket':
+      return <InternetSocket placed={placed} />
     case 'wallSocket':
       return <WallSocket placed={placed} />
     case 'powerOutlet':

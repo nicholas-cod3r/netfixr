@@ -30,6 +30,7 @@
           "connector": "inlet"
         }
       ],
+      "mac": "02:4C:9A:31:5E:07",
       "network": {
         "ip": "192.168.1.21",
         "prefix": 24,
@@ -102,6 +103,7 @@
           "connector": "inlet"
         }
       ],
+      "mac": "02:4C:9A:31:62:B8",
       "network": {
         "ip": "192.168.1.22",
         "prefix": 24,
@@ -159,6 +161,30 @@
       ]
     },
     {
+      "id": "printer-01",
+      "kind": "printer",
+      "roomId": "secretariat",
+      "label": "PRN-01",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
+        }
+      ],
+      "mac": "02:B6:58:0E:D3:41",
+      "network": {
+        "ip": "192.168.1.30",
+        "prefix": 24,
+        "gateway": "192.168.1.1"
+      },
+      "on": true
+    },
+    {
       "id": "pc-03",
       "kind": "workstation",
       "roomId": "manager-office",
@@ -175,6 +201,7 @@
           "connector": "inlet"
         }
       ],
+      "mac": "02:7D:10:C4:8F:2A",
       "network": {
         "ip": "192.168.1.23",
         "prefix": 24,
@@ -383,6 +410,11 @@
           "label": "LAN"
         },
         {
+          "id": "wan",
+          "label": "WAN",
+          "wan": true
+        },
+        {
           "id": "ac",
           "label": "AC",
           "connector": "inlet"
@@ -392,7 +424,26 @@
         "ip": "192.168.1.1",
         "prefix": 24
       },
-      "internetUplink": true
+      "router": {
+        "internetIp": "198.51.100.24",
+        "dhcp": {
+          "enabled": false,
+          "first": "192.168.1.100",
+          "last": "192.168.1.199"
+        }
+      }
+    },
+    {
+      "id": "internet-01",
+      "kind": "internetSocket",
+      "roomId": "server-room",
+      "label": "ISP-01",
+      "ports": [
+        {
+          "id": "line",
+          "label": "INTERNET"
+        }
+      ]
     },
     {
       "id": "outlet-03",
@@ -805,6 +856,66 @@
         {
           "deviceId": "strip-01",
           "portId": "cord"
+        }
+      ]
+    },
+    {
+      "id": "patch-8",
+      "kind": "patch",
+      "roomId": "secretariat",
+      "ends": [
+        {
+          "deviceId": "printer-01",
+          "portId": "lan"
+        },
+        {
+          "deviceId": "socket-02",
+          "portId": "front-2"
+        }
+      ]
+    },
+    {
+      "id": "patch-9",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "panel-01",
+          "portId": "front-4"
+        },
+        {
+          "deviceId": "switch-01",
+          "portId": "port-5"
+        }
+      ]
+    },
+    {
+      "id": "patch-10",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "router-01",
+          "portId": "wan"
+        },
+        {
+          "deviceId": "internet-01",
+          "portId": "line"
+        }
+      ]
+    },
+    {
+      "id": "power-7",
+      "kind": "power",
+      "roomId": "secretariat",
+      "ends": [
+        {
+          "deviceId": "outlet-02",
+          "portId": "outlet-2"
+        },
+        {
+          "deviceId": "printer-01",
+          "portId": "ac"
         }
       ]
     },

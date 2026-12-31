@@ -11,6 +11,7 @@ import type {
   TerminalEntry,
   ToolKind,
 } from './model.ts'
+import { observeBrowser, type VisibleBrowser } from './browser.ts'
 import { canWrite, listPaths, readFile } from './files.ts'
 import { describeNetwork } from './network-info.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
@@ -49,7 +50,15 @@ export interface VisibleDesktop {
   readonly system: OperatingSystem
   readonly terminal: VisibleTerminal
   readonly network: NetworkInfo
+  /** Left out until something is opened in it. */
+  readonly browser?: VisibleBrowser
   /** Differs after every start: whatever was open before is gone. */
+  readonly starts: number
+}
+
+export interface VisiblePanel {
+  readonly network: NetworkInfo
+  /** Differs after every start, as on a computer. */
   readonly starts: number
 }
 
@@ -65,6 +74,8 @@ export interface VisibleDevice {
   readonly rocker: 'on' | 'off' | null
   /** Present only on running computers: what can be seen by using them. */
   readonly desktop?: VisibleDesktop
+  /** Present only on running printers: what they show on their own small screen. */
+  readonly panel?: VisiblePanel
   /** Cable testers only: the lamps of the wires 1 to 8. */
   readonly lamps?: readonly boolean[]
 }
@@ -94,6 +105,18 @@ export interface VisibleState {
   readonly cables: readonly VisibleCable[]
   /** What the player carries around. Those in the current room are among the devices and cables as well. */
   readonly tools: readonly VisibleTool[]
+}
+
+const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
+  const browser = observeBrowser(state, device)
+
+  return {
+    system: device.system ?? 'windows',
+    terminal: observeTerminal(state, device),
+    network: describeNetwork(state, device),
+    ...(browser ? { browser } : {}),
+    starts: state.starts[device.id] ?? 0,
+  }
 }
 
 const observeTerminal = (state: GameState, device: Device): VisibleTerminal => {
@@ -150,10 +173,11 @@ export const observe = (state: GameState): VisibleState => ({
       powerButton: device.on !== undefined && !hasRocker(device),
       rocker: hasRocker(device) ? (device.on ? 'on' : 'off') : null,
       ...(device.kind === 'workstation' && isRunning(state, device)
+        ? { desktop: observeDesktop(state, device) }
+        : {}),
+      ...(device.kind === 'printer' && isRunning(state, device)
         ? {
-            desktop: {
-              system: device.system ?? 'windows',
-              terminal: observeTerminal(state, device),
+            panel: {
               network: describeNetwork(state, device),
               starts: state.starts[device.id] ?? 0,
             },

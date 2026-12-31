@@ -13,26 +13,34 @@ export const promptOf = (state: GameState, device: Device): string =>
     ? linuxPrompt(device, terminalOf(state, device).directory)
     : WINDOWS_PROMPT
 
-/** Runs what the player has typed and returns the terminal as it is afterwards. */
-export const execute = (state: GameState, device: Device, input: string): Terminal => {
+export const withTerminal = (state: GameState, { id }: Device, terminal: Terminal): GameState => ({
+  ...state,
+  terminals: { ...state.terminals, [id]: terminal },
+})
+
+/** Runs what the player has typed. */
+export const execute = (state: GameState, device: Device, input: string): GameState => {
   const [name = '', ...args] = input.trim().split(/\s+/)
   const terminal = terminalOf(state, device)
   const run = device.system === 'linux' ? runOnLinux : runOnWindows
 
-  const { output, clear, exit, directory, editor } = run(
-    { state, device, directory: terminal.directory, asRoot: false },
-    name,
-    args,
-  )
+  const {
+    output,
+    state: next = state,
+    clear,
+    exit,
+    directory,
+    editor,
+  } = run({ state, device, directory: terminal.directory, asRoot: false }, name, args)
 
   if (exit) {
-    return newTerminal
+    return withTerminal(state, device, newTerminal)
   }
 
   const entry = { prompt: promptOf(state, device), input, output, ...(clear ? { clear } : {}) }
-  return {
+  return withTerminal(next, device, {
     entries: [...terminal.entries, entry],
     directory: directory ?? terminal.directory,
     ...(editor ? { editor } : {}),
-  }
+  })
 }

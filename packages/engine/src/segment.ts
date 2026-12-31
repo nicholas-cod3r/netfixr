@@ -32,6 +32,17 @@ export const findLink = (state: GameState, port: PortRef): PortRef | null => {
   return isAlive(port) && isAlive(line.far) ? line.far : null
 }
 
+const isWan = (state: GameState, { deviceId, portId }: PortRef): boolean =>
+  findDevice(state, deviceId)?.ports.some((port) => port.id === portId && port.wan) === true
+
+/** The router at one end of the line, if the line connects it to the internet. */
+export const findInternetLine = (state: GameState, port: PortRef): Device | undefined => {
+  const ends = [port, findLink(state, port)].filter((end) => end !== null)
+  const socket = ends.find(({ deviceId }) => findDevice(state, deviceId)?.kind === 'internetSocket')
+  const wan = ends.find((end) => isWan(state, end))
+  return socket && wan && findDevice(state, wan.deviceId)
+}
+
 /**
  * All devices that share a network segment with the given device, itself excluded. The line at
  * `without` is treated as if it were cut.
@@ -53,6 +64,11 @@ export const findSegment = (
     for (const port of current.ports) {
       const here = { deviceId: current.id, portId: port.id }
       const peer = findLink(state, here)
+
+      // What is beyond the other side of a router is another network.
+      if (port.wan || (peer && isWan(state, peer))) {
+        continue
+      }
 
       if (samePort(here, without) || samePort(peer, without)) {
         continue

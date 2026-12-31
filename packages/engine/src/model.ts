@@ -1,3 +1,4 @@
+import { settleAddresses } from './dhcp.ts'
 import { switchOffUnpowered } from './power.ts'
 
 /** The complete truth about the simulated office. Never hand this to the UI: see `observe`. */
@@ -14,6 +15,9 @@ export type DeviceKind =
   | 'patchPanel'
   | 'switch'
   | 'router'
+  /** Where the cable of the internet provider ends. It only talks to a router. */
+  | 'internetSocket'
+  | 'printer'
   | 'powerOutlet'
   | 'powerStrip'
   | 'ups'
@@ -34,6 +38,8 @@ export interface Port {
   readonly through?: string
   /** Terminated in the wall or behind the panel: the player can neither see nor touch it. */
   readonly concealed?: boolean
+  /** Routers only: leads to the internet. The others belong to the local network. */
+  readonly wan?: boolean
 }
 
 export interface NetworkConfig {
@@ -44,8 +50,33 @@ export interface NetworkConfig {
   readonly dns?: readonly string[]
 }
 
-/** What a computer shows of its network settings. */
+export interface RouterSettings {
+  /** Given by the internet provider. Everybody behind the router shares it, which is called NAT. */
+  readonly internetIp: string
+  /** Whether the router gives addresses to the devices that ask for one, and which ones. */
+  readonly dhcp: { readonly enabled: boolean; readonly first: string; readonly last: string }
+  /** The addresses that are kept for certain devices. */
+  readonly reservations: readonly Reservation[]
+  /** The addresses that have been given, also to devices that do not belong to the office. */
+  readonly leases: readonly Lease[]
+}
+
+export interface Reservation {
+  readonly mac: string
+  readonly ip: string
+}
+
+export interface Lease extends Reservation {
+  /** What the device calls itself. */
+  readonly name: string
+}
+
+/** What a computer or a printer shows of its network settings. */
 export interface NetworkInfo {
+  /** Cannot be changed. A router tells the devices apart by it. */
+  readonly mac: string
+  /** Assigned by a router, not set by hand. */
+  readonly automatic: boolean
   /** Empty when it has none, just as the other two. */
   readonly ip: string
   readonly mask: string
@@ -68,16 +99,20 @@ export interface Device {
   readonly label: string
   readonly ports: readonly Port[]
   readonly network?: NetworkConfig
+  /** Computers and printers only: written with capitals and colons. */
+  readonly mac?: string
+  /** Computers and printers only: `network` is given by a router. It is left out until it is there. */
+  readonly automatic?: boolean
   /** Computers only. Windows when left out. */
   readonly system?: OperatingSystem
-  /**
-   * Routers only: the device forwards to a working internet connection, and answers questions about
-   * names.
-   */
-  readonly internetUplink?: boolean
+  /** Routers only. A router also answers questions about names. */
+  readonly router?: RouterSettings
   /** Devices with a power button or switch only: whether it is on. The others run on their own. */
   readonly on?: boolean
 }
+
+/** A router that has an address on the local network. */
+export type Router = Device & { readonly network: NetworkConfig; readonly router: RouterSettings }
 
 export interface PortRef {
   readonly deviceId: string
@@ -142,6 +177,8 @@ export interface GameState {
   readonly terminals: Readonly<Record<string, Terminal>>
   /** Linux computers only: the text of the files that the player has saved, by device and path. */
   readonly files: Readonly<Record<string, Readonly<Record<string, string>>>>
+  /** The address that has been opened in the browser of each computer. */
+  readonly browsers: Readonly<Record<string, string>>
   /** How many times each device has been started since the beginning of the game. */
   readonly starts: Readonly<Record<string, number>>
 }
@@ -164,12 +201,18 @@ export interface Scenario {
 }
 
 export const createInitialState = (scenario: Scenario): GameState =>
-  switchOffUnpowered({
-    rooms: scenario.rooms,
-    currentRoomId: scenario.startRoomId,
-    devices: scenario.devices,
-    cables: scenario.cables,
-    terminals: {},
-    files: {},
-    starts: {},
-  })
+  settleAddresses(
+    switchOffUnpowered({
+      rooms: scenario.rooms,
+      currentRoomId: scenario.startRoomId,
+      // An address comes from a router, whatever the office of the scenario has set.
+      devices: scenario.devices.map((device) =>
+        device.automatic ? { ...device, network: undefined } : device,
+      ),
+      cables: scenario.cables,
+      terminals: {},
+      files: {},
+      browsers: {},
+      starts: {},
+    }),
+  )

@@ -1,11 +1,15 @@
 import { classifyAddress, parseIp, sameSubnet } from './address.ts'
 import type { Device, GameState, NetworkConfig, PingOutcome } from './model.ts'
-import { findLink, findSegment } from './segment.ts'
+import { findInternetLine, findLink, findSegment } from './segment.ts'
 
 type Host = Device & { readonly network: NetworkConfig }
 
 export const hasLink = (state: GameState, device: Device): boolean =>
   device.ports.some((port) => findLink(state, { deviceId: device.id, portId: port.id }) !== null)
+
+/** Whether the device is a router with a working internet connection. */
+export const isOnline = (state: GameState, device: Device): boolean =>
+  device.ports.some((port) => findInternetLine(state, { deviceId: device.id, portId: port.id }))
 
 /** The other devices on the same segment that have this address. */
 const findHolders = (state: GameState, device: Device, address: number): readonly Host[] =>
@@ -36,7 +40,8 @@ export interface Reached {
  * that out is the player's job.
  *
  * Simplification: an answer comes back only when the sender's address belongs to the subnet of the
- * device that answers or forwards. No device takes a detour through its own gateway.
+ * device that answers or forwards. No device takes a detour through its own gateway. The router puts its
+ * own address in place of the sender's (NAT), so the internet can answer to any of them.
  */
 export const reach = (state: GameState, source: Device, target: number): Reached => {
   const addressClass = classifyAddress(target)
@@ -85,7 +90,7 @@ export const reach = (state: GameState, source: Device, target: number): Reached
     return { outcome: 'reply', host: neighbour }
   }
 
-  const isForwarded = neighbour.internetUplink === true && addressClass === 'public'
+  const isForwarded = addressClass === 'public' && isOnline(state, neighbour)
   return { outcome: isForwarded ? 'reply' : 'timedOut' }
 }
 

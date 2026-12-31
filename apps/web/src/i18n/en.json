@@ -17,7 +17,7 @@
   "ticketClosed": "This ticket is closed.",
   "backToTickets": "Back to the tickets",
   "closeTicket": "Close ticket",
-  "controls": "Drag a plug to a port, or click the plug first and then the port. To use a computer, click its screen.",
+  "controls": "Drag a plug to a port, or click the plug first and then the port. To use a computer or the printer, click its screen.",
   "openHint": "Tip",
   "closeHint": "Close tip",
   "showRear": "Rear of the rack",
@@ -28,7 +28,8 @@
       "yellow": "yellow cable",
       "pink": "pink cable",
       "green": "green cable",
-      "purple": "purple cable"
+      "purple": "purple cable",
+      "orange": "orange cable"
     },
     "power": "power cable {number}",
     "cord": "power strip cable {number}"
@@ -110,6 +111,9 @@
     "reservedIp": "With this subnet mask, a computer cannot have this IP address: the first and the last address of a network are reserved.",
     "invalidGateway": "This gateway address is not valid. It needs four numbers from 0 to 255, just like the IP address.",
     "invalidDns": "This DNS server address is not valid. It needs four numbers from 0 to 255, just like the IP address.",
+    "invalidRange": "The range of automatic addresses is not valid. Both ends have to belong to the network of the router, and the first one must not be higher than the last one.",
+    "invalidMac": "The MAC address of a reservation is not valid. It needs six pairs of the digits 0–9 and A–F, for example 02:1A:2B:3C:4D:5E, and every device can have only one reservation.",
+    "invalidReservation": "A reserved address is not valid. It has to belong to the network of the router, and must not be used twice.",
     "repaired": "The technician has replaced the damaged cable in the wall.",
     "connectionLost": "No connection to the server. Your game is not lost, try again.",
     "solved": "Fixed! The user can work again, the ticket is closed.",

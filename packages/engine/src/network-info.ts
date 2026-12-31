@@ -1,4 +1,5 @@
 import { formatMask } from './address.ts'
+import { macOf } from './mac.ts'
 import type { Device, GameState, NetworkInfo } from './model.ts'
 import { resolve } from './names.ts'
 import { hasConflict, hasLink, ping } from './network.ts'
@@ -26,6 +27,8 @@ const findStatus = (state: GameState, device: Device): NetworkInfo['status'] => 
 export const describeNetwork = (state: GameState, device: Device): NetworkInfo => {
   const { network } = device
   return {
+    mac: macOf(device),
+    automatic: device.automatic === true,
     ip: network?.ip ?? '',
     mask: network ? formatMask(network.prefix) : '',
     gateway: network?.gateway ?? '',

@@ -14,6 +14,18 @@ const networkSchema = z.strictObject({
   dns: z.array(z.ipv4()).optional(),
 })
 
+const macSchema = z.string().regex(/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/)
+
+const routerSchema = z.strictObject({
+  internetIp: z.ipv4(),
+  dhcp: z.strictObject({ enabled: z.boolean(), first: z.ipv4(), last: z.ipv4() }),
+  reservations: z.array(z.strictObject({ mac: macSchema, ip: z.ipv4() })).default([]),
+  /** Those that were given before the ticket. The devices need not belong to the office. */
+  leases: z
+    .array(z.strictObject({ mac: macSchema, name: z.string().min(1), ip: z.ipv4() }))
+    .default([]),
+})
+
 /** The office as it is when everything works. Tickets start from it and break something. */
 export const officeSchema = z.strictObject({
   rooms: z.array(z.strictObject({ id })).min(1),
@@ -26,6 +38,8 @@ export const officeSchema = z.strictObject({
         'patchPanel',
         'switch',
         'router',
+        'internetSocket',
+        'printer',
         'powerOutlet',
         'powerStrip',
         'ups',
@@ -41,11 +55,14 @@ export const officeSchema = z.strictObject({
           connector: z.enum(['rj45', 'inlet', 'captive', 'schuko', 'c13']).optional(),
           through: id.optional(),
           concealed: z.boolean().optional(),
+          wan: z.boolean().optional(),
         }),
       ),
       system: z.enum(['windows', 'linux']).optional(),
       network: networkSchema.optional(),
-      internetUplink: z.boolean().optional(),
+      mac: macSchema.optional(),
+      automatic: z.boolean().optional(),
+      router: routerSchema.optional(),
       on: z.boolean().optional(),
     }),
   ),
@@ -76,8 +93,17 @@ const ticketSchema = z.strictObject({
       }),
     )
     .default([]),
-  /** The devices that have other network settings than in the working office. */
-  devices: z.array(z.strictObject({ id, network: networkSchema })).default([]),
+  /** The devices that have other settings than in the working office. */
+  devices: z
+    .array(
+      z.strictObject({
+        id,
+        network: networkSchema.optional(),
+        automatic: z.boolean().optional(),
+        router: routerSchema.optional(),
+      }),
+    )
+    .default([]),
   goals: z
     .array(
       z.strictObject({
@@ -116,12 +142,24 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
     errors.push(`duplicate cable ${value}`)
   }
 
+  for (const value of duplicates(scenario.devices.flatMap(({ mac }) => mac ?? []))) {
+    errors.push(`duplicate MAC address ${value}`)
+  }
+
   requireRoom(scenario.startRoomId, 'startRoomId')
 
   for (const device of scenario.devices) {
     // Tools without a room are in the player's bag.
     if (device.roomId !== undefined || !isTester(device)) {
       requireRoom(device.roomId, device.id)
+    }
+
+    if (device.automatic && device.system === 'linux') {
+      errors.push(`${device.id}: automatic addresses are not simulated on Linux`)
+    }
+
+    if (device.mac === undefined && (device.kind === 'workstation' || device.kind === 'printer')) {
+      errors.push(`${device.id}: a MAC address is missing`)
     }
 
     for (const value of duplicates(device.ports.map((port) => port.id))) {

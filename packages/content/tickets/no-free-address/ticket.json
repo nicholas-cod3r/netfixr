@@ -1,0 +1,86 @@
+{
+  "id": "no-free-address",
+  "version": 1,
+  "level": 2,
+  "startRoomId": "secretariat",
+  "devices": [
+    {
+      "id": "pc-01",
+      "automatic": true
+    },
+    {
+      "id": "pc-02",
+      "automatic": true
+    },
+    {
+      "id": "router-01",
+      "router": {
+        "internetIp": "198.51.100.24",
+        "dhcp": {
+          "enabled": true,
+          "first": "192.168.1.100",
+          "last": "192.168.1.109"
+        },
+        "leases": [
+          {
+            "mac": "02:4C:9A:31:5E:07",
+            "name": "PC-01",
+            "ip": "192.168.1.100"
+          },
+          {
+            "mac": "02:E1:07:5B:20:9C",
+            "name": "Phone-Anna",
+            "ip": "192.168.1.101"
+          },
+          {
+            "mac": "0A:3F:D2:81:6E:14",
+            "name": "Galaxy-Peter",
+            "ip": "192.168.1.102"
+          },
+          {
+            "mac": "06:98:4D:F0:33:7B",
+            "name": "Phone",
+            "ip": "192.168.1.103"
+          },
+          {
+            "mac": "02:C5:7A:19:A4:E2",
+            "name": "Kate-Phone",
+            "ip": "192.168.1.104"
+          },
+          {
+            "mac": "0E:21:B9:6C:05:D8",
+            "name": "Android-7f3c",
+            "ip": "192.168.1.105"
+          },
+          {
+            "mac": "06:5D:E8:42:97:1A",
+            "name": "Phone-Mark",
+            "ip": "192.168.1.106"
+          },
+          {
+            "mac": "0A:B0:16:CD:7E:53",
+            "name": "Tablet-Eva",
+            "ip": "192.168.1.107"
+          },
+          {
+            "mac": "02:73:F4:2E:C9:80",
+            "name": "Android-19ab",
+            "ip": "192.168.1.108"
+          },
+          {
+            "mac": "0E:8A:61:97:DB:3F",
+            "name": "Laptop-Guest",
+            "ip": "192.168.1.109"
+          }
+        ]
+      }
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-02",
+      "target": "www.example.com"
+    }
+  ]
+}

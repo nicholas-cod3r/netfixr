@@ -8,8 +8,21 @@ export const workstation = (id: string, roomId: string, ip: string, gateway?: st
   roomId,
   label: id,
   ports: [{ id: 'lan', label: 'LAN' }],
+  // Of the last part of the address, so that they are different.
+  mac: `02:00:00:00:00:${ip.split('.')[3]!.padStart(2, '0').slice(-2)}`,
   network: gateway === undefined ? { ip, prefix: 24 } : { ip, prefix: 24, gateway, dns: [gateway] },
 })
+
+/** Has to be connected by the tests that need it. */
+export const printer: Device = {
+  id: 'printer',
+  kind: 'printer',
+  roomId: 'rack',
+  label: 'printer',
+  ports: [{ id: 'lan', label: 'LAN' }],
+  network: { ip: '192.168.1.30', prefix: 24 },
+  mac: '02:00:00:00:00:30',
+}
 
 /** Half of a cable tester; in the bag when there is no room. */
 export const tester = (kind: DeviceKind, roomId?: string): Device => ({
@@ -76,9 +89,24 @@ export const office: Scenario = {
       kind: 'router',
       roomId: 'rack',
       label: 'RT',
-      ports: [{ id: 'lan', label: 'LAN' }],
+      ports: [
+        { id: 'lan', label: 'LAN' },
+        { id: 'wan', label: 'WAN', wan: true },
+      ],
       network: { ip: '192.168.1.1', prefix: 24 },
-      internetUplink: true,
+      router: {
+        internetIp: '198.51.100.24',
+        dhcp: { enabled: false, first: '192.168.1.100', last: '192.168.1.102' },
+        reservations: [],
+        leases: [],
+      },
+    },
+    {
+      id: 'internet',
+      kind: 'internetSocket',
+      roomId: 'rack',
+      label: 'NET',
+      ports: [{ id: 'line', label: 'NET' }],
     },
     workstation('pc-b', 'rack', '192.168.1.20', '192.168.1.1'),
   ],
@@ -87,6 +115,7 @@ export const office: Scenario = {
     patch('c-pc', 'office', at('pc-a', 'lan'), at('socket', 'front')),
     patch('c-panel', 'rack', at('panel', 'front'), at('switch', '1')),
     patch('c-router', 'rack', at('switch', '2'), at('router', 'lan')),
+    patch('c-wan', 'rack', at('router', 'wan'), at('internet', 'line')),
     patch('c-pc-b', 'rack', at('pc-b', 'lan'), at('switch', '3')),
     patch('c-spare', 'rack', null, null),
   ],

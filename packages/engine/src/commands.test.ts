@@ -6,6 +6,7 @@ import {
   at,
   office,
   poweredOffice,
+  printer,
   spareCable,
   tester,
   withCables,
@@ -207,10 +208,23 @@ describe('starting a computer', () => {
     expect(apply(powered, { type, deviceId: 'socket' })).toEqual(refused('notAComputer'))
     expect(apply(powered, { type, deviceId: 'pc-b' })).toEqual(refused('notHere'))
   })
+
+  it('can shut down a printer too, but not restart it', () => {
+    const state = createInitialState({
+      ...poweredOffice,
+      startRoomId: printer.roomId!,
+      devices: [...poweredOffice.devices, { ...printer, on: true }],
+    })
+
+    const deviceId = printer.id
+    expect(run(state, { type: 'shutDown', deviceId }).devices.at(-1)?.on).toBe(false)
+    expect(apply(state, { type: 'restart', deviceId })).toEqual(refused('notAComputer'))
+  })
 })
 
 describe('configureNetwork', () => {
   const input = {
+    automatic: false,
     ip: '192.168.1.50',
     mask: '255.255.0.0',
     gateway: '192.168.1.1',
@@ -244,6 +258,24 @@ describe('configureNetwork', () => {
       prefix: 16,
       dns: ['9.9.9.9'],
     }))
+
+  it('can leave the settings to the router, and take them over again', () => {
+    const automatic = run(start, configure('pc-a', { automatic: true, ip: 'x' }))
+    expect(automatic.devices[0]).toMatchObject({ automatic: true, network: { prefix: 16 } })
+    expect(automatic.devices[0]?.network?.ip).toMatch(/^169\.254\./)
+    const byHand = run(automatic, configure('pc-a')).devices[0]
+    expect(byHand).toMatchObject({ automatic: false, network: { ip: '192.168.1.50' } })
+  })
+
+  it('also sets up a printer', () => {
+    const withPrinter = createInitialState({
+      ...office,
+      startRoomId: 'rack',
+      devices: [...office.devices, printer],
+    })
+
+    expect(run(withPrinter, configure('printer')).devices.at(-1)?.network?.ip).toBe('192.168.1.50')
+  })
 
   it('refuses settings that are not valid', () =>
     expect(apply(start, configure('pc-a', { mask: '24' }))).toEqual(refused('invalidMask')))

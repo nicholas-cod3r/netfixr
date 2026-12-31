@@ -21,6 +21,14 @@ export const RACK_HOLES = [6.35 / 44.45, 22.225 / 44.45, 38.1 / 44.45] as const
 /** `left` and `right` are the centre lines of the rails. */
 export const RACK = { left: 192, right: 768, top: 22, units: 6 }
 
+/** What covers the room behind the rack. */
+export const RACK_FRAME = {
+  x: RACK.left - 34,
+  y: RACK.top - 12,
+  width: RACK.right - RACK.left + 68,
+  height: RACK.units * RACK_UNIT + 24,
+}
+
 /** Network ports are at the front of the rack, everything about power is at the rear. */
 export type RackSide = 'front' | 'rear'
 
@@ -215,9 +223,6 @@ const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): Plac
   }
 }
 
-/** Beside the rack, at its front. */
-export const LAPTOP_SHELF = { x: 787, y: 408, width: 172 }
-
 const onFloor = (kind: ToolDeviceKind, x: number): Point => ({
   x,
   y: 468 - TOOL_SIZES[kind].height,
@@ -231,9 +236,11 @@ const toolPlaces: Readonly<
   Record<'rack' | 'office' | 'mirrored', Readonly<Record<ToolDeviceKind, Point>>>
 > = {
   rack: {
-    testerMain: onFloor('testerMain', 2),
-    testerRemote: onFloor('testerRemote', 824),
-    laptop: { x: LAPTOP_SHELF.x, y: LAPTOP_SHELF.y - LAPTOP_SIZE.height },
+    // Lower than the others, clear of the socket that is there at the rear.
+    testerMain: { x: 2, y: 418 },
+    testerRemote: { x: 806, y: 452 },
+    // By the wall, with the smaller half of the tester in front of it.
+    laptop: { x: 787, y: 280 },
   },
   office: {
     testerMain: onFloor('testerMain', 402),
@@ -267,10 +274,10 @@ const layoutRack = (
   const bottomUnit = RACK.units - 1
   let nextUnit = 0
 
-  // What has to do with electricity only is out of sight at the front, a tool and the fibre at the rear.
+  // What has to do with electricity only is out of sight at the front, and the fibre at the rear.
   const isShown = (device: VisibleDevice): boolean =>
     side === 'rear'
-      ? !isToolKind(device.kind) && device.kind !== 'fibreEntry'
+      ? device.kind !== 'fibreEntry'
       : device.kind !== 'powerOutlet' && device.kind !== 'powerStrip'
 
   const unitOf = (kind: DeviceKind): number => {
@@ -312,8 +319,10 @@ const layoutRack = (
       .flatMap((device) => device.ports)
       .filter(
         ({ port, deviceKind }) =>
+          // The tools stand beside the rack, whichever way it is turned.
+          isToolKind(deviceKind) ||
           (networkConnectors.has(port.connector) || deviceKind === 'fibreEntry') ===
-          (side === 'front'),
+            (side === 'front'),
       ),
   }
 }

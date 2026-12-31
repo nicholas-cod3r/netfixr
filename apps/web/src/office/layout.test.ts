@@ -219,6 +219,7 @@ describe('tools', () => {
     ['an office', layoutRoom([...furniture, ...tools], false), office],
     ['a mirrored office', layoutRoom([...tools, ...furniture], true), mirrored],
     ['front of a rack', layoutRoom([...tools, ...equipment], false), rack],
+    ['rear of a rack', layoutRoom([...tools, ...equipment], false, 'rear'), rear],
   ])('stand apart in %s and leave everything else in its place', (_name, layout, before) => {
     const placed = layout.devices.filter(isTool)
     expect(layout.devices.filter((item) => !isTool(item))).toEqual(before.devices)
@@ -261,8 +262,15 @@ describe('tools', () => {
     expect(bottomRight.y).toBeLessThan(SCENE.top + SCENE.height - 40)
   })
 
-  it('are out of sight behind the rack', () =>
-    expect(layoutRoom([...equipment, ...tools], false, 'rear').devices.filter(isTool)).toEqual([]))
+  it('are at the same place, with their ports, when the rack is turned around', () => {
+    const [front, back] = (['front', 'rear'] as const).map((side) =>
+      layoutRoom([...equipment, ...tools], false, side).devices.filter(isTool),
+    )
+
+    expect(back).toEqual(front)
+    const { ports } = layoutRoom([...equipment, ...tools], false, 'rear')
+    expect(ports.filter(({ port }) => port.connector === 'rj45')).toHaveLength(tools.length)
+  })
 })
 
 describe('findPortNear', () => {

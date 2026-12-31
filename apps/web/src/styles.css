@@ -824,11 +824,6 @@ button.primary:disabled {
   stroke: #d9730d;
 }
 
-.laptop-shelf {
-  fill: #a9825a;
-  stroke: #6f5335;
-}
-
 .lamp {
   fill: #3d4850;
   stroke: #0b0f13;
@@ -1087,9 +1082,8 @@ button.primary:disabled {
 }
 
 .glass {
-  /* What it shows lies behind the drawing. */
-  fill: none;
-  pointer-events: all;
+  /* What it shows lies behind the drawing. Not `none`, so that it can be clicked. */
+  fill: transparent;
 }
 
 .screen:hover .bezel {

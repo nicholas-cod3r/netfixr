@@ -1,5 +1,6 @@
 import {
   connectorFor,
+  type CableEnd,
   type Command,
   type EndIndex,
   type VisibleCable,
@@ -8,6 +9,7 @@ import {
 } from '@netfixr/engine'
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import {
+  type Box,
   comeOut,
   endSpot,
   isInside,
@@ -45,6 +47,7 @@ import {
   keepInScene,
   layoutRoom,
   RACK,
+  RACK_FRAME,
   SCENE,
   toScenePoint,
   type PlacedDevice,
@@ -91,16 +94,28 @@ const isTester = ({ device: { kind } }: PlacedDevice): boolean =>
 const scenePoint = (event: PointerEvent<SVGSVGElement>): Point =>
   toScenePoint(event.currentTarget.getBoundingClientRect(), { x: event.clientX, y: event.clientY })
 
-/** The whole room without the glass of these laptops. */
-const aroundScreens = (laptops: readonly PlacedDevice[]): string => {
-  const { glass } = LAPTOP_SIZE
-  return [
+interface Area extends Point {
+  readonly width: number
+  readonly height: number
+}
+
+/** The whole room without these areas. */
+const without = (areas: readonly Area[]): string =>
+  [
     `M ${-BEYOND} ${-BEYOND} H ${2 * BEYOND} V ${2 * BEYOND} H ${-BEYOND} Z`,
-    ...laptops.map(
-      ({ x, y }) =>
-        `M ${x + glass.x} ${y + glass.y} h ${glass.width} v ${glass.height} h ${-glass.width} Z`,
-    ),
+    ...areas.map(({ x, y, width, height }) => `M ${x} ${y} h ${width} v ${height} h ${-width} Z`),
   ].join(' ')
+
+const boxOf = ({ x, y, width, height }: Area): Box => ({
+  left: x,
+  right: x + width,
+  top: y,
+  bottom: y + height,
+})
+
+const glassOf = ({ x, y }: PlacedDevice): Area => {
+  const { glass } = LAPTOP_SIZE
+  return { ...glass, x: x + glass.x, y: y + glass.y }
 }
 
 export const RoomView = ({
@@ -129,20 +144,59 @@ export const RoomView = ({
   // Laptops first, because their pictures are seen through a hole in everything that is behind them.
   const tools = [...laptops, ...layout.devices.filter(isTester)]
 
-  const cables = view.cables.filter(
-    (cable) => layout.kind === 'office' || isNetworkCable(cable) === (side === 'front'),
-  )
+  const isTurned = layout.kind === 'rack' && side === 'rear'
+
+  /** Those at the front, where the cables of the tools still go when the rack is turned around. */
+  const hiddenPorts = isTurned
+    ? layoutRoom(view.devices, look.mirrored).ports.filter(
+        ({ ref }) => !layout.ports.some((port) => isSamePort(port.ref, ref)),
+      )
+    : []
+
+  const allPorts = { ...layout, ports: [...layout.ports, ...hiddenPorts] }
+
+  /** The same on both sides of the rack, so that a loose cable stays where it lies. */
+  const place = (cable: VisibleCable): PlugSpots => {
+    const alike = view.cables.filter(
+      (item) => layout.kind === 'office' || isNetworkCable(item) === isNetworkCable(cable),
+    )
+
+    return placePlugs(cable, alike.indexOf(cable), allPorts, spots[cable.id])
+  }
+
+  const isInHiddenPort = (ref: CableEnd): boolean =>
+    hiddenPorts.some((port) => isSamePort(port.ref, ref))
+
+  /** Whether the rack is in front of a plug: of one in a port there, or of one that hangs down from it. */
+  const isBehindRack = (cable: VisibleCable, end: EndIndex): boolean => {
+    if (held && isSamePlug(held.plug, { cableId: cable.id, end })) {
+      return false
+    }
+
+    return (
+      isInHiddenPort(cable.ends[end]) ||
+      (cable.ends[end] === null &&
+        isInHiddenPort(cable.ends[end === 0 ? 1 : 0]) &&
+        isInside(place(cable)[end], boxOf(RACK_FRAME)))
+    )
+  }
+
+  /** Each side of the rack has its own cables. From the rear, a network cable is seen that comes around it. */
+  const isShown = (cable: VisibleCable): boolean =>
+    layout.kind === 'office' ||
+    (isNetworkCable(cable) ? !isBehindRack(cable, 0) || !isBehindRack(cable, 1) : side === 'rear')
+
+  const cables = view.cables.filter(isShown)
 
   const movePlug = (plug: PlugRef, target: PlacedPort | null, dropped?: Drag): void => {
     setSelected(null)
-    const index = cables.findIndex((item) => item.id === plug.cableId)
-    const cable = cables[index]
+    const cable = cables.find((item) => item.id === plug.cableId)
 
     if (!cable) {
       return
     }
 
-    const [a, b] = placePlugs(cable, index, layout, spots[cable.id])
+    const [a, b] = place(cable)
     // Next to a port the plug hangs below it: it was pulled out there, or the port turns out to be occupied.
     const spot = !target && dropped ? dropped.point : hangBelow(target ?? (plug.end === 0 ? a : b))
     // The other end is remembered too, so that it stays where it is seen now.
@@ -167,7 +221,7 @@ export const RoomView = ({
   const toggle = (plug: PlugRef): void => setSelected(isSamePlug(selected, plug) ? null : plug)
 
   const nameOf = (cable: VisibleCable): string =>
-    cable.spare ? t.spareCable : t.cable(cable.kind, numberOf(cable, cables))
+    cable.spare ? t.spareCable : t.cable(cable.kind, numberOf(cable, view.cables))
 
   /** The same cable as a tool, if it is one that can be put into the bag. */
   const asTool = ({ cableId }: PlugRef) => view.tools.find((tool) => tool.id === cableId)
@@ -328,16 +382,11 @@ export const RoomView = ({
     box: portBox(centre, port.connector, scale),
   }))
 
-  const toolBoxes = tools.map(({ x, y, width, height }) => ({
-    left: x,
-    right: x + width,
-    top: y,
-    bottom: y + height,
-  }))
+  const toolBoxes = tools.map(boxOf)
 
   /** What there is to draw of a cable. */
-  const describeCable = (cable: VisibleCable, index: number) => {
-    const resting = placePlugs(cable, index, layout, spots[cable.id])
+  const describeCable = (cable: VisibleCable) => {
+    const resting = place(cable)
 
     const describeEnd = (end: EndIndex) => {
       const plug = { cableId: cable.id, end }
@@ -356,6 +405,8 @@ export const RoomView = ({
         isHeld,
         isInPort,
         placed,
+        /** Behind the rack, where its plug cannot be seen. */
+        isHidden: isBehindRack(cable, end),
         scale: isInPort ? placed?.scale : undefined,
         // The jack of a tester lies in front of the power cables, so its plug has to do so too.
         isBehind:
@@ -373,7 +424,7 @@ export const RoomView = ({
 
     const colour =
       cable.kind === 'patch'
-        ? numberOf(cable, cables) % cableColours.length
+        ? numberOf(cable, view.cables) % cableColours.length
         : isNetwork
           ? 'fibre'
           : 'power'
@@ -463,8 +514,12 @@ export const RoomView = ({
 
   const drawCable = ({ cable, ends, path, front, isNetwork, className }: DrawnCable) => (
     <g key={cable.id} className={className}>
-      <path className="cord" d={isNetwork ? (front ?? path) : path} />
-      {ends.map((end) => !end.isBehind && drawPlug(cable, end))}
+      <path
+        className="cord"
+        d={isNetwork ? (front ?? path) : path}
+        clipPath={ends.some(({ isHidden }) => isHidden) ? 'url(#behind-rack)' : undefined}
+      />
+      {ends.map((end) => !end.isBehind && !end.isHidden && drawPlug(cable, end))}
     </g>
   )
 
@@ -480,7 +535,16 @@ export const RoomView = ({
         onPointerCancel={pointerCancel}
       >
         <clipPath id="behind-laptops">
-          <path clipRule="evenodd" d={aroundScreens(laptops)} />
+          <path clipRule="evenodd" d={without(laptops.map(glassOf))} />
+        </clipPath>
+        <clipPath id="behind-rack">
+          <path
+            clipRule="evenodd"
+            d={without([
+              RACK_FRAME,
+              ...layout.devices.filter(({ device }) => device.kind === 'ont'),
+            ])}
+          />
         </clipPath>
         <g clipPath="url(#behind-laptops)">
           <Backdrop kind={layout.kind} look={look} computers={computers} />

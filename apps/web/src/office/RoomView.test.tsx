@@ -543,6 +543,52 @@ describe('the rear of the rack', () => {
     expect(names(/cable/)).toHaveLength(4)
   })
 
+  it('still shows the tools, and their cables until these go behind the rack', () => {
+    const { svg } = setup({
+      ...wiredRack,
+      tools: [{ id: 'nb', kind: 'laptop', label: 'NB', roomId: 'rack' }],
+      devices: [...wiredRack.devices, device('nb', 'laptop', ['LAN'], 'off')],
+      cables: [
+        ...wiredRack.cables,
+        { id: 'n', kind: 'patch', ends: [port('nb', 'LAN'), port('sw', '3')] },
+        { id: 's', kind: 'patch', spare: true, ends: [null, null] },
+      ],
+    })
+
+    const plugs = () => names(/^((?!Power).)*cable.*(NB|sw 3|Spare|loose)/i)
+    const cut = () => svg.querySelectorAll('.cord[clip-path]').length
+    const spare = ['Spare UTP cable, end 1: loose', 'Spare UTP cable, end 2: loose']
+    const before = plugs()
+    expect(before).toEqual(expect.arrayContaining(spare))
+    expect(cut()).toBe(0)
+    turn('Rear of the rack')
+    expect(names(/^Use NB/)).toHaveLength(1)
+    expect(before).toEqual(expect.arrayContaining(plugs()))
+    expect(plugs()).toHaveLength(3)
+    expect(cut()).toBe(1)
+  })
+
+  it('leaves a plug where it is dropped, though its cable goes behind the rack', () => {
+    const connected = (end: VisibleState['cables'][number]['ends'][1]): VisibleState => ({
+      ...rack,
+      tools: [{ id: 'nb', kind: 'laptop', label: 'NB', roomId: 'rack' }],
+      devices: [...rack.devices, device('nb', 'laptop', ['LAN'], 'off')],
+      cables: [{ id: 'c1', kind: 'patch', ends: [end, port('sw', '3')] }],
+    })
+
+    const { svg, rerender } = setup(connected(port('nb', 'LAN')))
+    turn('Rear of the rack')
+    const outside = { x: 900, y: 100 }
+    pointer('pointerDown', plug('c1', 1), { x: 815, y: 400 })
+    pointer('pointerMove', svg, { x: 500, y: 200 })
+    rerender(connected(null))
+    expect(placeOf('c1', 1)).toBe(at({ x: 500, y: 200 }))
+    pointer('pointerMove', svg, outside)
+    pointer('pointerUp', svg, outside)
+    expect(placeOf('c1', 1)).toBe(at(outside))
+    expect(names(/cable 1|Blue cable/)).toHaveLength(1)
+  })
+
   it('has the sticker of the router', () => {
     const sticker = '192.168.1.1'
 

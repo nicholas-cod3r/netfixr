@@ -1,8 +1,8 @@
 import {
   FLOOR_Y,
   GLASS,
-  LAPTOP_SHELF,
   RACK,
+  RACK_FRAME,
   RACK_HOLES,
   RACK_UNIT,
   SCENE,
@@ -39,14 +39,7 @@ const Rack = () => {
   const bottom = RACK.top + RACK.units * RACK_UNIT
   return (
     <g className="rack">
-      <rect
-        className="rack-frame"
-        x={RACK.left - 34}
-        y={RACK.top - 12}
-        width={RACK.right - RACK.left + 68}
-        height={bottom - RACK.top + 24}
-        rx={6}
-      />
+      <rect className="rack-frame" {...RACK_FRAME} rx={6} />
       <rect
         className="rack-inside"
         x={RACK.left - 12}
@@ -64,7 +57,6 @@ const Rack = () => {
       ))}
       <rect className="rack-frame" x={RACK.left} y={bottom + 12} width={50} height={12} />
       <rect className="rack-frame" x={RACK.right - 50} y={bottom + 12} width={50} height={12} />
-      <rect className="laptop-shelf" {...LAPTOP_SHELF} height={7} rx={2} />
     </g>
   )
 }

@@ -576,3 +576,36 @@ test('the player connects a laptop to the switch, first with Windows and then wi
   await page.keyboard.press('Enter')
   await expect(page.getByRole('log')).toContainText('4 packets transmitted, 4 received')
 })
+
+test('the player takes the laptop out behind the rack and drops it back into the bag', async ({
+  page,
+}) => {
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+  await page.getByRole('button', { name: /computer was brought back/ }).click()
+  await button('Server room').click()
+  await button('Ticket').click()
+  await button('Rear of the rack').click()
+  await button('Tools').click()
+  await button('Admin laptop, NB-01: take out').click()
+  await button('Tools').click()
+  const screen = button('Use NB-01')
+  await expect(screen).toBeVisible()
+
+  const from = await centre(screen)
+  const bag = page.locator('[data-drawer="tools"]')
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 100, from.y, { steps: 4 })
+  await expect(bag).toHaveClass(/open/)
+  const to = await centre(button('Admin laptop, NB-01: put away'))
+
+  // Held by its screen, it must not hide the bag below it, wherever it is moved.
+  for (const step of [0, 4, 8, 12, 16]) {
+    await page.mouse.move(to.x, to.y + step)
+    await expect(bag).toHaveClass(/receiving/)
+  }
+
+  await page.mouse.up()
+  await expect(screen).toBeHidden()
+  await expect(button('Admin laptop, NB-01: take out')).toBeVisible()
+})

@@ -82,7 +82,7 @@ export const placePlugs = (
 
   const [a, b] = [at(0) ?? spots?.[0], at(1) ?? spots?.[1]]
   // The spare one has a place of its own, which is free in every room.
-  const [floorX, floorY, gap] = cable.spare ? [120, 38, 80] : [80 + index * 60, 50, 40]
+  const [floorX, floorY, gap] = cable.spare ? [330, 48, 60] : [80 + index * 60, 50, 40]
   const onFloor: Point = { x: floorX, y: FLOOR_Y + floorY }
   return [
     a ?? (b ? restBeside(cable, b) : onFloor),

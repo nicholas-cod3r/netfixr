@@ -94,6 +94,7 @@ describe('saveGameSchema', () => {
       engineVersion: 1,
       scenarioId: 's',
       scenarioVersion: 1,
+      officeVersion: 1,
       seed: 1,
       log: [{ type: 'move', roomId: 'a' }],
     }

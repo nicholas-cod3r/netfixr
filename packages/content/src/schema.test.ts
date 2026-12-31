@@ -36,6 +36,7 @@ const cable = (id: string, change: Partial<Cable> = {}): Cable => ({
 const valid: Scenario = {
   id: 'test',
   version: 1,
+  officeVersion: 2,
   startRoomId: 'a',
   rooms: [{ id: 'a' }, { id: 'b' }],
   devices: [pc('pc-1'), pc('pc-2', 'b'), socket('back', 'front')],
@@ -211,7 +212,8 @@ describe('findReferenceErrors', () => {
 })
 
 describe('buildTicket', () => {
-  const { id, version, startRoomId, goals, ...office } = valid
+  const { id, version, officeVersion, startRoomId, goals, ...rest } = valid
+  const office = { ...rest, version: officeVersion }
   const ticket = { id, version, level: 2, startRoomId, goals }
 
   it('starts from the working office', () =>

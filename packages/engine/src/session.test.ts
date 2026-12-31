@@ -79,6 +79,7 @@ describe('local session', () => {
       engineVersion: ENGINE_VERSION,
       scenarioId: 'office',
       scenarioVersion: 3,
+      officeVersion: 5,
       seed: 7,
       log: solution,
     })
@@ -97,6 +98,7 @@ describe('replay', () => {
     engineVersion: ENGINE_VERSION,
     scenarioId: 'office',
     scenarioVersion: 3,
+    officeVersion: 5,
     seed: 7,
     log: solution,
   }
@@ -123,6 +125,7 @@ describe('replay', () => {
     ['another engine', { engineVersion: ENGINE_VERSION + 1 }, 'engineMismatch'],
     ['another scenario', { scenarioId: 'other' }, 'scenarioMismatch'],
     ['another scenario version', { scenarioVersion: 4 }, 'scenarioMismatch'],
+    ['another office version', { officeVersion: 6 }, 'scenarioMismatch'],
   ])('refuses a save from %s', (_name, change, type) =>
     expect(replay(broken, { ...save, ...change })).toEqual({ ok: false, error: { type } }),
   )

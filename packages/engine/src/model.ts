@@ -213,6 +213,8 @@ export interface Goal {
 export interface Scenario {
   readonly id: string
   readonly version: number
+  /** Several scenarios may share an office, which changes on its own. */
+  readonly officeVersion: number
   readonly startRoomId: string
   readonly rooms: readonly Room[]
   readonly devices: readonly Device[]

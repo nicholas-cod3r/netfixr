@@ -11,6 +11,7 @@ export interface SaveGame {
   readonly engineVersion: number
   readonly scenarioId: string
   readonly scenarioVersion: number
+  readonly officeVersion: number
   /** Source of all randomness in a game. No rule uses it yet; it is here to keep the format stable. */
   readonly seed: number
   readonly log: readonly Command[]
@@ -44,7 +45,11 @@ export const replay = (scenario: Scenario, save: SaveGame): Result<GameState, Re
     return fail({ type: 'engineMismatch' })
   }
 
-  if (save.scenarioId !== scenario.id || save.scenarioVersion !== scenario.version) {
+  if (
+    save.scenarioId !== scenario.id ||
+    save.scenarioVersion !== scenario.version ||
+    save.officeVersion !== scenario.officeVersion
+  ) {
     return fail({ type: 'scenarioMismatch' })
   }
 
@@ -84,6 +89,7 @@ export const createLocalSession = (scenario: Scenario, seed: number): GameSessio
       engineVersion: ENGINE_VERSION,
       scenarioId: scenario.id,
       scenarioVersion: scenario.version,
+      officeVersion: scenario.officeVersion,
       seed,
       log: [...log],
     }),

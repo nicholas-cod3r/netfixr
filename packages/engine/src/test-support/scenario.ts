@@ -58,6 +58,7 @@ export const spareCable = (roomId?: string): Cable => ({
 export const office: Scenario = {
   id: 'office',
   version: 3,
+  officeVersion: 5,
   startRoomId: 'office',
   rooms: [{ id: 'office' }, { id: 'rack' }],
   devices: [

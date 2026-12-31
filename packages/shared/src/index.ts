@@ -245,6 +245,7 @@ export const saveGameSchema = z.strictObject({
   engineVersion: z.int(),
   scenarioId: id,
   scenarioVersion: z.int(),
+  officeVersion: z.int(),
   seed: z.int(),
   log: z.array(commandSchema),
 }) satisfies z.ZodType<SaveGame>

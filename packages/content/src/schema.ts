@@ -28,6 +28,8 @@ const routerSchema = z.strictObject({
 
 /** The office as it is when everything works. Tickets start from it and break something. */
 export const officeSchema = z.strictObject({
+  /** Raise it whenever the office changes, so that old saves of all its tickets are recognised. */
+  version: z.int().positive(),
   rooms: z.array(z.strictObject({ id })).min(1),
   devices: z.array(
     z.strictObject({
@@ -81,7 +83,7 @@ export const officeSchema = z.strictObject({
 
 const ticketSchema = z.strictObject({
   id,
-  /** Raise it whenever the ticket or its office changes, so that old saves are recognised. */
+  /** Raise it whenever the ticket changes, so that old saves are recognised. The office has its own. */
   version: z.int().positive(),
   level: z.int().positive(),
   startRoomId: id,
@@ -257,6 +259,7 @@ export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
 
   const scenario: Scenario = {
     ...rest,
+    officeVersion: working.version,
     rooms: working.rooms,
     devices: change(working.devices, devices),
     cables: change(working.cables, cables),

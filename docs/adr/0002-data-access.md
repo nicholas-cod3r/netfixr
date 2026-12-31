@@ -1,26 +1,26 @@
-# ADR 0002: Hogyan érjük el az adatbázist?
+# ADR 0002: How do we access the database?
 
-- **Állapot:** elfogadva 2026-12-29-én
-- **Bevezetés:** a 3. fázisban, addig nincs adatbázis a projektben
+- **Status:** accepted on 2026-12-29
+- **Introduced:** in phase 3; until then the project has no database
 
-## Döntés
+## Decision
 
-A szerver **Drizzle ORM-mel** éri el a PostgreSQL-t. Bonyolultabb lekérdezésnél közvetlen, paraméterezett SQL is használható.
+The server accesses PostgreSQL through the **Drizzle ORM**. For more complex queries, direct, parameterized SQL can be used too.
 
-## Háttér
+## Background
 
-Az adatbázis szerepe kicsi: fiókok, munkamenetek, haladás és mentések, várhatóan 4-6 tábla. A szimuláció nem használja, a feladatok pedig fájlokban vannak.
+The database has a small role: accounts, sessions, progress and saved games, probably 4 to 6 tables. The simulation does not use it, and the tickets are in files.
 
-| Lehetőség | Előny | Hátrány |
+| Option | Advantage | Disadvantage |
 |---|---|---|
-| **Drizzle** (választott) | Típusos, SQL-szerű; a séma TypeScript, a migráció átnézhető SQL-fájl | Fiatalabb, változékonyabb, mint a Prisma |
-| Prisma | Kényelmes, kiforrott | Saját sémanyelv és kódgenerálás, jobban elrejti az SQL-t |
-| Kysely | Típusos, nagyon közel az SQL-hez | A táblatípusokat és a migrációkat külön kell karbantartani |
-| Közvetlen SQL | Teljes kontroll | Az eredmények típusa nem ellenőrzött, több kézi munka |
+| **Drizzle** (chosen) | Typed and close to SQL; the schema is TypeScript, a migration is an SQL file that can be reviewed | Younger and changes more often than Prisma |
+| Prisma | Convenient, mature | Its own schema language and code generation, hides the SQL more |
+| Kysely | Typed, very close to SQL | Table types and migrations have to be maintained separately |
+| Direct SQL | Full control | The types of the results are not checked, more manual work |
 
-## Szabályok
+## Rules
 
-1. Az ORM csak az `apps/server` adatelérési rétegében jelenhet meg. A `packages/engine` nem tud róla.
-2. A lépésnapló és a mentés `jsonb` oszlopba kerül, a kereshető adatok rendes oszlopokba.
-3. Minden migrációt átnézünk, mielőtt lefut.
-4. Az integrációs tesztek valódi PostgreSQL-en futnak.
+1. The ORM may appear only in the data access layer of `apps/server`. `packages/engine` knows nothing about it.
+2. The command log and the saved game go into a `jsonb` column, searchable data into ordinary columns.
+3. We review every migration before it runs.
+4. The integration tests run on a real PostgreSQL.

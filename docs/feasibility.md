@@ -1,160 +1,160 @@
-# NetFixr: megvalósíthatósági elemzés
+# NetFixr: feasibility study
 
-Állapot: 2026-12-29. Alapja a [vision.md](vision.md).
+As of 2026-12-29. Based on [vision.md](vision.md).
 
-## Összefoglaló
+## Summary
 
-A NetFixr böngészős oktatójáték. A játékos egy kisiroda informatikai infrastruktúráján tanulja meg a hibakeresést és az üzemeltetést.
+NetFixr is an educational browser game. The player learns troubleshooting and operations on the IT infrastructure of a small office.
 
-**A játék megvalósítható**, és nem kellenek hozzá valódi virtuális gépek: egyszerűsített, saját szimuláció elég. A legtöbb munka a szimulációban és a feladatok tartalmában van, nem a grafikában.
+**The game is feasible**, and it does not need real virtual machines: a simplified simulation of our own is enough. Most of the work is in the simulation and in the content of the tickets, not in the graphics.
 
-A projekt végig TypeScriptben készül, a játék magja a böngészőben és a szerveren is futtatható. Az indoklás a [0001-es architektúra-döntésben](adr/0001-architecture.md) olvasható.
+The whole project is written in TypeScript, and the core of the game can run both in the browser and on the server. The reasons are in [architecture decision 0001](adr/0001-architecture.md).
 
-## Hasonló projektek
+## Similar projects
 
-| Projekt | Mit tud | Miben más a NetFixr |
+| Project | What it can do | How NetFixr differs |
 |---|---|---|
-| [BouazizFortas95/network-simulator](https://github.com/BouazizFortas95/network-simulator) (MIT) | 3D iroda, kábelezés, DHCP, DNS, WiFi, VLAN, küldetések és hibák | A leírása nem említ operációsrendszer-szimulációt, szerverbeállítást vagy nyomtatót |
-| [michael-borck/netsim](https://github.com/michael-borck/netsim) (MIT) | Felülettől független TypeScript hálózati motor, Linux-parancsok, automatikus értékelés | Nincs iroda, rack vagy Windows |
-| [netsim.dev](https://netsim.dev/) (AGPL-3.0) | Kapcsolók és routerek parancssora, 33 vezetett labor | Csak hálózattal foglalkozik |
-| Steam-játékok, például [Data Center Simulator](https://store.steampowered.com/app/4535710) | Adatközpont, kábelezés | A talált játékok többsége adatközpontban játszódik, nem kisirodában |
+| [BouazizFortas95/network-simulator](https://github.com/BouazizFortas95/network-simulator) (MIT) | 3D office, cabling, DHCP, DNS, WiFi, VLAN, missions and faults | Its description mentions no operating system simulation, server configuration or printer |
+| [michael-borck/netsim](https://github.com/michael-borck/netsim) (MIT) | TypeScript network engine independent of the interface, Linux commands, automatic evaluation | No office, rack or Windows |
+| [netsim.dev](https://netsim.dev/) (AGPL-3.0) | Command line of switches and routers, 33 guided labs | Deals only with networks |
+| Steam games, for example [Data Center Simulator](https://store.steampowered.com/app/4535710) | Data center, cabling | Most of the games we found are set in a data center, not in a small office |
 
-Olyat nem találtunk, amely a teljes kisirodai üzemeltetést lefedi a kábeltől a munkaállomáson és a szerveren át a nyomtatóig. A keresés nem volt teljes körű. A projekteket a leírásuk alapján néztük meg, nem próbáltuk ki őket.
+We found none that covers the whole operation of a small office, from the cable through the workstation and the server to the printer. The search was not exhaustive. We looked at the projects by their descriptions and did not try them out.
 
-## Megvalósíthatóság területenként
+## Feasibility by area
 
-| Terület | Nehézség | Megjegyzés |
+| Area | Difficulty | Note |
 |---|---|---|
-| Szobák, rack elöl és hátul, kábelezés | közepes | 2D-ben jóval olcsóbb, mint 3D-ben |
-| Hálózat (kapcsolat, IP, DHCP, DNS, NAT) | közepes | Tiszta logika, jól tesztelhető |
-| Router- és nyomtatóbeállítások | könnyű | Űrlapok a közös állapot fölött |
-| Linux-terminál | közepes | Szűk, saját parancskészlettel |
-| Windows-asztal | közepes–nehéz | Szigorú határ nélkül elszabadul |
-| Nulláról építős feladatok | nehéz | Sok helyes megoldás van, a végállapotot kell ellenőrizni |
-| Feladatok két nyelven | folyamatos munka | Hosszú távon a legnagyobb tétel |
+| Rooms, rack from the front and the rear, cabling | medium | Much cheaper in 2D than in 3D |
+| Network (link, IP, DHCP, DNS, NAT) | medium | Pure logic, easy to test |
+| Router and printer settings | easy | Forms on top of the shared state |
+| Linux terminal | medium | With a small set of commands of our own |
+| Windows desktop | medium to hard | Gets out of hand without strict limits |
+| Tickets that build from scratch | hard | There are many right solutions, the end state has to be checked |
+| Tickets in two languages | continuous work | The largest item in the long run |
 
-## Döntések és indoklásuk
+## Decisions and their reasons
 
-| Téma | Döntés | Miért? |
+| Topic | Decision | Why? |
 |---|---|---|
-| Megjelenítés | 2D, SVG: alaprajz, szobanézet, rack elöl és hátul | Gyorsan készül, gyenge gépen is fut, jól tesztelhető |
-| Szimuláció | Saját, egyszerűsített, állapotalapú motor | Kábel, áram, operációs rendszer és nyomtató egyetlen modellben kezelhető |
-| Szerver | Vékony szerver már az első verzióban | A fiókhoz és a haladás mentéséhez kell |
-| Adatbázis | PostgreSQL | Jó JSON-kezelés a mentésekhez, visszagörgethető sémafrissítés |
-| Adatelérés | Drizzle ORM | Típusos és SQL-közeli, lásd [ADR 0002](adr/0002-data-access.md) |
-| Feladatok tárolása | Verziókezelt fájlokban, nem adatbázisban | Átnézhetők és automatikusan tesztelhetők |
-| Belépés | Az első 5 feladat vendégként is játszható, utána fiók kell | Kipróbálható regisztráció nélkül |
-| Fiók | Becenév és jelszó, opcionális e-mail, helyreállító kód | Kevés személyes adat, mert kiskorúak is játszhatnak |
-| Kódszervezés | Clean mag, köré vertical slice funkciók | A mag gyorsan tesztelhető, a funkciók egy helyen bővíthetők |
-| Célközönség | Önálló kezdők | Nem kell azonnal tanári felület |
-| Operációs rendszerek | Csak az készül el, amit egy feladat használ | Tartható méret |
-| Játékmenet | Hibajegyek, szintekbe rendezve | Ez áll a legközelebb a valódi üzemeltetői munkához |
-| Értékelés | Működő végállapot, utána visszajelzés a módszerről | Több jó megoldás is érvényes, és a gondolkodást is tanítja |
-| Csalásvédelem | A szerver újrajátssza a lépésnaplót; vizsgamód később kellhet | A hamis eredmény kiszűrhető kevés munkával |
-| Kábelezés | Portok összekötése, kábeltípus, LED-ek, kábelteszter; krimpelés nem | Visszaadja a valódi fizikai hibakeresést |
+| Display | 2D, SVG: floor plan, room view, rack from the front and the rear | Quick to make, runs on weak computers too, easy to test |
+| Simulation | Our own simplified, state-based engine | Cables, power, operating systems and printers can be handled in a single model |
+| Server | A thin server already in the first version | Needed for accounts and for saving progress |
+| Database | PostgreSQL | Good JSON support for saved games, schema updates that can be rolled back |
+| Data access | Drizzle ORM | Typed and close to SQL, see [ADR 0002](adr/0002-data-access.md) |
+| Storing tickets | In version-controlled files, not in a database | They can be reviewed and tested automatically |
+| Login | The first 5 tickets can be played as a guest, after that an account is needed | The game can be tried without registration |
+| Account | Nickname and password, optional e-mail, recovery code | Little personal data, because minors may play too |
+| Code organization | Clean core, surrounded by vertical slice features | The core can be tested quickly, features can be extended in one place |
+| Audience | Independent beginners | No teacher interface is needed right away |
+| Operating systems | Only what a ticket uses gets built | Keeps the size manageable |
+| Gameplay | Tickets, arranged in levels | This is the closest to real operations work |
+| Evaluation | A working end state, then feedback on the method | Several good solutions are valid, and it teaches the way of thinking too |
+| Protection against cheating | The server replays the command log; an exam mode may be needed later | False results can be filtered out with little work |
+| Cabling | Connecting ports, cable types, LEDs, cable tester; no crimping | Reproduces real physical troubleshooting |
+| Language of the code and the documentation | English | One language for everyone who contributes |
 
-A vendégkorlát terelés, nem másolásvédelem: a kód és a feladatok nyilvánosak.
+The guest limit is guidance, not copy protection: the code and the tickets are public.
 
-## Az első verzió
+## The first version
 
-- **Helyszín:** szerverszoba, nagy iroda, titkárság, vezetői iroda.
-- **Eszközök:** egy rack (router, switch, patch panel, szerver, szünetmentes táp), 3-4 munkaállomás Windowszal és Linuxszal, egy hálózati nyomtató, WiFi.
-- **Tartalom:** 8-10 hibajegy három szinten.
+- **Location:** server room, large office, secretariat, executive office.
+- **Devices:** one rack (router, switch, patch panel, server, UPS), 3 or 4 workstations with Windows and Linux, one network printer, WiFi.
+- **Content:** 8 to 10 tickets on three levels.
 
-Az alábbi lista előzetes. A 3. fázis tervezésekor véglegesítjük.
+The list below is preliminary. We finalize it when planning phase 3.
 
-| # | Szint | Hibajegy | Terület | Vendégként |
+| # | Level | Ticket | Area | As a guest |
 |---|---|---|---|---|
-| 1 | 1 | Nem indul a gép: kihúzott tápkábel | fizikai | igen |
-| 2 | 1 | Nincs net: kihúzott patch kábel | fizikai | igen |
-| 3 | 1 | Szakadt ér a fali kábelben | kábelteszter | igen |
-| 4 | 2 | Rossz statikus IP vagy maszk | Windows | igen |
-| 5 | 2 | Van IP, nincs névfeloldás: hibás DNS | Linux | igen |
-| 6 | 2 | A nyomtató új címet kapott | nyomtató, DHCP | nem |
-| 7 | 2 | Nem kap címet az új gép: betelt a DHCP-tartomány | router | nem |
-| 8 | 3 | Leállt a megosztás szolgáltatása | szerver | nem |
-| 9 | 3 | Két DHCP-szerver a hálózaton | összetett | nem |
-| 10 | 3 | Új munkaállomás bekötése végponttól végpontig | bővítés | nem |
+| 1 | 1 | The computer does not start: unplugged power cable | physical | yes |
+| 2 | 1 | No internet: unplugged patch cable | physical | yes |
+| 3 | 1 | Broken wire in the wall cable | cable tester | yes |
+| 4 | 2 | Wrong static IP or mask | Windows | yes |
+| 5 | 2 | There is an IP but no name resolution: wrong DNS | Linux | yes |
+| 6 | 2 | The printer got a new address | printer, DHCP | no |
+| 7 | 2 | The new computer gets no address: the DHCP range is full | router | no |
+| 8 | 3 | The file sharing service has stopped | server | no |
+| 9 | 3 | Two DHCP servers on the network | combined | no |
+| 10 | 3 | Connecting a new workstation from end to end | extension | no |
 
-## Fázisok
+## Phases
 
-| Fázis | Eredmény | Állapot |
+| Phase | Result | Status |
 |---|---|---|
-| 0. Döntés | Ez a dokumentum és az architektúra-döntés | kész |
-| 1. Technikai próba | A 2. hibajegy végigjátszható, helyi és szerveroldali munkamenettel is | kész |
-| 2. Motor és eszközök | Az első 5 hibajegy végigjátszható fiók nélkül | tervezett |
-| 3. Tartalom és szerver | Többi hibajegy, tippek, fiók, haladás | csak irány, a 2. fázis után tervezzük meg |
+| 0. Decision | This document and the architecture decision | done |
+| 1. Technical prototype | Ticket 2 can be played through, with a local and with a server session | done |
+| 2. Engine and tools | The first 5 tickets can be played through without an account | planned |
+| 3. Content and server | The other tickets, hints, accounts, progress | direction only, planned after phase 2 |
 
-A kiadás és a saját hostolás későbbi feladat. A tervezett megoldás egy Docker Compose-csomag az alkalmazással és a PostgreSQL-lel.
+Releasing and self-hosting are later tasks. The planned solution is a Docker Compose package with the application and PostgreSQL.
 
-## Tesztelés
+## Testing
 
-| Réteg | Mit bizonyít? | Mennyiség |
+| Layer | What does it prove? | Amount |
 |---|---|---|
-| Egységteszt | Minden funkcionális ág helyes: siker, hiba, határeset | Sok, ez a fő védvonal |
-| Hibajegyteszt a motoron, böngésző nélkül | A jegy induláskor hibás, a mintamegoldással megoldódik, mindkét nyelven teljes | Jegyenként automatikus |
-| Integrációs teszt | Az API és a valódi PostgreSQL együttműködik | Végpontonként néhány |
-| Végigjátszás böngészőben (Playwright) | A modulok összeállnak, a játék végigjátszható | Kevés |
+| Unit test | Every functional branch is right: success, error, edge case | Many, this is the main line of defence |
+| Ticket test on the engine, without a browser | The ticket is faulty at the start, its model solution solves it, it is complete in both languages | Automatic for each ticket |
+| Integration test | The API and a real PostgreSQL work together | A few for each endpoint |
+| Playthrough in a browser (Playwright) | The modules fit together, the game can be played through | Few |
 
-- Egy funkció csak a teszteivel együtt számít késznek.
-- Minden javított hiba kap egy tesztet, amely a javítás nélkül elbukik.
-- A motorban minden ág fedett, kivétel csak indoklással lehet. Az ágfedettséget az `npm run check` méri.
-- A Playwright nem ismétli meg az egységteszteket.
+- A feature counts as done only together with its tests.
+- Every fixed bug gets a test that fails without the fix.
+- Every branch of the engine is covered, exceptions need a reason. Branch coverage is measured by `npm run check`.
+- Playwright does not repeat the unit tests.
 
-## Kockázatok
+## Risks
 
-| Kockázat | Kezelés |
+| Risk | How we handle it |
 |---|---|
-| A Windows-szimuláció elszabadul | Csak olyan képernyő készül, amelyet hibajegy használ |
-| A tartalom lassabban készül, mint a kód | Már az elején legyen fájlformátum és automatikus feladatellenőrzés |
-| A motor változása elrontja a régi mentéseket | Verziózott mentés; eltérésnél a jegy újraindítható |
-| A megoldások kiolvashatók a nyílt kódból | Gyakorlásnál elfogadjuk; vizsgához véletlenített, nem nyilvános feladatok kellenek |
-| Kiskorúak személyes adatai | Kevés adat, törölhető fiók, indulás előtt jogi ellenőrzés |
-| Védjegyek | Saját ikonok; a Windows csak névként szerepel, logó nélkül |
-| Az AGPLv3 feltételei hálózati használatnál | A játékban legyen látható hivatkozás a futó verzió forráskódjára |
+| The Windows simulation gets out of hand | We build only screens that a ticket uses |
+| Content is made more slowly than code | A file format and automatic ticket checks from the very beginning |
+| A change of the engine breaks old saved games | Versioned saved games; if the versions differ, the ticket can be restarted |
+| The solutions can be read out of the open code | Accepted for practice; an exam needs randomized tickets that are not public |
+| Personal data of minors | Little data, accounts that can be deleted, legal check before launch |
+| Trademarks | Our own icons; Windows appears only as a name, without its logo |
+| The terms of the AGPLv3 for use over a network | The game should have a visible link to the source code of the running version |
 
-## Nyitott kérdések
+## Open questions
 
-Egyik sem akadályozza a 2. fázist. Ha nincs más igény, az alapértelmezés szerint haladunk.
+None of them blocks phase 2. Unless something else is wanted, we go on with the default.
 
-| Kérdés | Alapértelmezés |
+| Question | Default |
 |---|---|
-| Ki készíti a grafikát? | Egyszerű, saját SVG-készlet |
-| Mi legyen a feladatszövegek licence? | CC BY-SA 4.0 |
-| Játszható legyen mobilon? | Asztali gépen és tableten igen, telefonon nem |
-| Járjon büntetés a tippekért? | Nem, csak a visszajelzésben látszanak |
-| Mikor nyíljon a következő szint? | Ha a szint jegyeinek kb. 70%-a kész |
-| Nyilvános legyen a GitHub-tárhely az elejétől? | Az első játszható változattól |
-| Milyen nyelvű legyen a kód és a dokumentáció? | A kód angol, a dokumentáció angol és magyar |
+| Who makes the graphics? | A simple SVG set of our own |
+| What should the license of the ticket texts be? | CC BY-SA 4.0 |
+| Should it be playable on mobile devices? | On desktops and tablets yes, on phones no |
+| Should hints carry a penalty? | No, they only show in the feedback |
+| When should the next level open? | When about 70% of the tickets of the level are done |
+| Should the GitHub repository be public from the beginning? | From the first playable version |
 
-## Követelmények nyomon követése
+## Tracking the requirements
 
-| Követelmény | Állapot | Hol jelenik meg? |
+| Requirement | Status | Where does it appear? |
 |---|---|---|
-| Rack, munkaállomások, aljzatok, kábelek, nyomtató | eldöntve | Az első verzió eszközei |
-| 2D vagy 3D | eldöntve | 2D |
-| Hibajavító gondolkodásmód tanítása | eldöntve | Módszer-visszajelzés |
-| Kezdőknek hibakeresés és bővítés | eldöntve | 1-10. hibajegy |
-| Haladóknak nulláról építés | elhalasztva | Az első verzió után |
-| Illusztratív, márkafüggetlen grafika | eldöntve | Saját SVG-készlet |
-| Bejárható szobák, látható eszközök és kábelek (táp, hálózat) | eldöntve | Alaprajz és szobanézet |
-| Rack elölről és hátulról | eldöntve | Racknézet |
-| Kábelezés és diagnosztikai eszközök | eldöntve | 1-3. hibajegy, kábelteszter |
-| Eszköz-, szerver- és munkaállomás-beállítás | eldöntve | 4-10. hibajegy |
-| Egyszerűsített beállítófelületek | eldöntve | Csak a feladathoz kellő menüpontok |
-| Szimulált munkaállomás alapparancsokkal | eldöntve | Linux-terminál és Windows-parancssor |
-| Windows-asztal alapbeállításokkal | eldöntve | 2. fázis |
-| Többnyelvűség, angol alap és magyar fordítás | eldöntve | A hibajegyteszt mindkét nyelvet ellenőrzi |
-| Kisirodai infrastruktúra az első verzióban | eldöntve | Az első verzió |
-| Nehezebb feladatok később | elhalasztva | Az első verzió után |
-| Szintek | eldöntve | Három szint |
-| VSCode és GitHub | eldöntve | A követelmény szerint |
-| Webes nyelv | eldöntve: TypeScript | [ADR 0001](adr/0001-architecture.md) |
-| Clean rétegek, vertical slice | eldöntve | Clean mag, köré szeletek |
-| A mag futási helye | eldöntve: böngésző és szerver | [ADR 0001](adr/0001-architecture.md) |
-| Automatizálható tesztelés | eldöntve | Tesztelés fejezet |
-| Közös hibakezelés és naplózás | eldöntve | Külön közös modul |
-| Adatbázis | eldöntve | PostgreSQL, Drizzle |
-| Hostolt böngészős játék | eldöntve | Böngészős kliens és vékony szerver |
-| Saját hostolás | elhalasztva | Docker Compose, a kiadással együtt |
-| AGPLv3 a kódra, CC SA a képekre | eldöntve | A képekre CC BY-SA 4.0 |
+| Rack, workstations, outlets, cables, printer | decided | Devices of the first version |
+| 2D or 3D | decided | 2D |
+| Teaching the troubleshooting way of thinking | decided | Feedback on the method |
+| Troubleshooting and extension for beginners | decided | Tickets 1 to 10 |
+| Building from scratch for advanced players | postponed | After the first version |
+| Illustrative graphics independent of brands | decided | Our own SVG set |
+| Rooms to enter, visible devices and cables (power, network) | decided | Floor plan and room view |
+| Rack from the front and the rear | decided | Rack view |
+| Cabling and diagnostic tools | decided | Tickets 1 to 3, cable tester |
+| Device, server and workstation configuration | decided | Tickets 4 to 10 |
+| Simplified settings screens | decided | Only the menu items the ticket needs |
+| Simulated workstation with basic commands | decided | Linux terminal and Windows command prompt |
+| Windows desktop with basic settings | decided | Phase 2 |
+| Multiple languages, based on English with a Hungarian translation | decided | The ticket test checks both languages |
+| Infrastructure of a small office in the first version | decided | The first version |
+| Harder tasks later | postponed | After the first version |
+| Levels | decided | Three levels |
+| VSCode and GitHub | decided | As required |
+| Web language | decided: TypeScript | [ADR 0001](adr/0001-architecture.md) |
+| Clean layers, vertical slices | decided | Clean core, surrounded by slices |
+| Where the core runs | decided: browser and server | [ADR 0001](adr/0001-architecture.md) |
+| Testing that can be automated | decided | "Testing" section |
+| Common error handling and logging | decided | Separate shared module |
+| Database | decided | PostgreSQL, Drizzle |
+| Hosted browser game | decided | Browser client and thin server |
+| Self-hosting | postponed | Docker Compose, together with the release |
+| AGPLv3 for the code, CC SA for the images | decided | CC BY-SA 4.0 for the images |

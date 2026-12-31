@@ -1,88 +1,86 @@
-﻿- IT üzemeltetői játék ahol egy iroda infrastruktúráját kell karban tartani.
+- A game about IT operations, in which the infrastructure of an office has to be looked after.
 
-- Van benne:
+- It contains:
   
-  - rack szekrény (switch, router, patch panel, szerver, szünetmentes stb.)
+  - a rack cabinet (switch, router, patch panel, server, UPS etc.)
   
-  - munkaállomások (Linux, Windows)
+  - workstations (Linux, Windows)
   
-  - fali aljzatok, kábelek
+  - wall outlets, cables
   
-  - nyomtató
+  - a printer
   
-  - stb.
+  - etc.
 
-- Az iroda lehet 3D vagy 2D is, amit könnyebb vizuálisan megjeleníteni. A lényeg, hogy nem a grafikai megoldásokon van a hangsúly, hanem az operatív feladatokon.
+- The office can be 3D or 2D, whichever is easier to display. The point is that the emphasis is not on the graphics but on the operational tasks.
 
-- A cél, hogy a játékos (diák vagy bármilyen érdeklődő) elsajátítsa a hibajavításhoz, üzemeltetéshez szükséges gondolkodásmódot, mindezt gyakorlatban.
+- The goal is that the player (a student or anyone interested) learns the way of thinking that troubleshooting and operations need, all of it in practice.
 
-- A jártasabbak számára legyen olyan feladat, ahol a különböző komplexitású infrastruktúrát kell a nulláról felhúzni.
+- For the more experienced there should be tasks where infrastructure of varying complexity has to be built from scratch.
 
-- A kezdők számára inkább működő infrastruktúra kiegészítése, vagy hibakeresési feladatokra van szükség.
+- Beginners rather need tasks where they extend a working infrastructure or look for faults.
 
-- A grafikai megoldás legyen illusztráció, tehát nem szükséges az eszközök pontos képe. Lehetőség szerint inkább márkafüggetlen illusztratív eszközök legyen, persze ahol nincs más lehetőség (pl. Windows desktop) ott lehet nevesíteni.
+- The graphics should be illustrations, so an exact picture of the devices is not necessary. Where possible, the devices should be illustrative and independent of brands, but where there is no other way (e.g. the Windows desktop) they can be named.
 
-- A játékos be tudjon menni a szobákba: pl. szerverszoba, irodák, titkárság stb.
+- The player should be able to enter the rooms: e.g. server room, offices, secretariat etc.
 
-- A szobákban lássa a munkaállomásokat, eszközöket, a fali csatlakozókat, kábelezést (táp, hálózat).
+- In the rooms they should see the workstations, the devices, the wall sockets and the cabling (power, network).
 
-- A rack szekrényben az eszközöket, elölről és hátulról.
+- In the rack cabinet they should see the devices, from the front and from the rear.
 
-- A feladatok nehézségtől függően tartalmazhatnak (külön és vegyesen is):
+- Depending on their difficulty, the tasks can contain (separately or mixed):
   
-  - kábelezés, fizikai infrastruktúra, diagnosztikai eszközök (pl. UTP kábelteszter)
-  - eszköz konfiguráció (pl. router, nyomtató)
-  - szerver konfiguráció
-  - munkaállomás konfiguráció
+  - cabling, physical infrastructure, diagnostic tools (e.g. a UTP cable tester)
+  - device configuration (e.g. router, printer)
+  - server configuration
+  - workstation configuration
 
-- Amikor egy eszközt beállít ott nem szükséges minden paramétert látnia, hanem egyszerűsített változat is elég, ahol a játékhoz vagy a feladathoz való menüpontok vannak (pl. egy vezetéknélküli routerben legyenek beállítható az elemi funkciót WAN, WiFi, DHCP stb., de nem kellenek extra funkciók pl. QoS, VPN stb., kivéve ha a feladat megkívánja.
+- When the player sets up a device, they do not have to see every parameter. A simplified version is enough, with the menu items that the game or the task needs (e.g. a wireless router should offer its basic functions such as WAN, WiFi and DHCP, but no extra functions such as QoS or VPN, unless the task requires them).
 
-- A munkaállomások szimulált, egyszerűsített környezetben fussanak, alap parancsokkal.
+- The workstations should run in a simulated, simplified environment, with basic commands.
 
-- A Windows gépek esetén Desktop felület is jó lenne, de itt is elégendőek csak az alapvető beállító képernyők.
+- For Windows computers a desktop interface would be good too, but here as well the basic settings screens are enough.
 
-- A játék több nyelvű, a kiindulási alap angol, magyar fordítással első körben.
+- The game is multilingual. It is based on English, with a Hungarian translation in the first round.
 
-- A kezdeti változatban egyszerű kiscéges infrastruktúra elég, pár munkaállomással. Ezen legyenek jó feladatok és szimulált hibák.
+- For the initial version the simple infrastructure of a small company is enough, with a few workstations. It should have good tasks and simulated faults.
 
-- Később bővítjük a nehezebb, komplexebb feladatokkal.
+- Later we extend it with harder, more complex tasks.
 
-- Azt is el tudom képzelni, hogy különféle Level-ek vannak, amiken lehet feljebb jutni.
+- I can also imagine different levels, through which the player can advance.
 
 
 
-Fejlesztői környezet:
+Development environment:
 
 - VSCode
 
-- Valamilyen webes nyelv (ez döntést igényel még!)
+- Some web language (this still needs a decision!)
 
-- Kód: Github
+- Code: GitHub
 
-Architektúra:
+Architecture:
 
-- Többrétegű, alapvetően Clean: DB, Entity modell, App, Presenter, UI.
+- Multi-layered, basically Clean: DB, Entity model, App, Presenter, UI.
 
-- De a funkciók lehetnek vertical slice modellben is.
+- But the features can also follow the vertical slice model.
 
-- Fontos a jól automatizálható tesztelés.
+- Testing that can be automated well is important.
 
-- A közös funkciók: hibakezelés, naplózás stb. külön shared modulokba.
+- Common functions such as error handling and logging go into separate shared modules.
 
-- Az architektúra még nem fix, döntést igényel!
+- The architecture is not final yet, it needs a decision!
 
-Adatbázis:
+Database:
 
-- döntést igényel!
+- needs a decision!
 
-Futtató környezet:
+Runtime environment:
 
-- Alapvetően host-olt böngészős játék, de aki szeretné saját maga is host-olhatja.
+- Basically a hosted browser game, but anyone who wants to can host it themselves.
 
 License:
 
 - AGPLv3
 
-- a képek, grafikai elemek: valamilyen CC SA
-
-
+- images, graphic elements: some CC SA license

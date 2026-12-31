@@ -54,8 +54,8 @@ const load = (ticket: unknown, texts: Texts): Ticket => ({
 
 /** In the order in which they are offered to the player. */
 export const tickets: readonly Ticket[] = [
-  load(noInternetTicket, { en: noInternetEn, hu: noInternetHu }),
   load(noPowerTicket, { en: noPowerEn, hu: noPowerHu }),
+  load(noInternetTicket, { en: noInternetEn, hu: noInternetHu }),
   load(brokenCableTicket, { en: brokenCableEn, hu: brokenCableHu }),
   load(wrongIpTicket, { en: wrongIpEn, hu: wrongIpHu }),
   load(noNamesTicket, { en: noNamesEn, hu: noNamesHu }),

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { tickets } from '@netfixr/content'
+import { findTicket } from '@netfixr/content'
 import { createLocalSession, isSolved, replay, type Command } from '@netfixr/engine'
 import {
   checkResultSchema,
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { buildApp } from './app.ts'
 import { createMemorySessionStore, type SessionStore } from './sessions/session-store.ts'
 
-const { scenario } = tickets[0]!
+const { scenario } = findTicket('no-internet-secretariat')!
 
 const [solution] = Object.values(
   JSON.parse(

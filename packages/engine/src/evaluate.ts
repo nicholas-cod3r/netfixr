@@ -2,6 +2,7 @@ import { classifyAddress, parseIp } from './address.ts'
 import type { GameState, Goal } from './model.ts'
 import { resolve } from './names.ts'
 import { ping } from './network.ts'
+import { isRunning } from './power.ts'
 import { findDevice } from './topology.ts'
 
 /**
@@ -17,6 +18,10 @@ const isMet = (state: GameState, goal: Goal): boolean => {
 
   if (!device) {
     return false
+  }
+
+  if (goal.type === 'isRunning') {
+    return isRunning(state, device)
   }
 
   const target = resolve(state, device, goal.target)

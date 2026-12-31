@@ -1,4 +1,4 @@
-import { tickets, type Ticket } from '@netfixr/content'
+import { findTicket, tickets, type Ticket } from '@netfixr/content'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +13,8 @@ vi.mock('./sound/switch-sounds.ts', () => ({
   playRelay: vi.fn(),
 }))
 
-const [ticket, powerTicket] = tickets as [Ticket, Ticket]
+const ticket = findTicket('no-internet-secretariat')!
+const powerTicket = findTicket('computer-does-not-start')!
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const card = ({ text }: Ticket) => button(new RegExp(`^${text.en.title}`))
 

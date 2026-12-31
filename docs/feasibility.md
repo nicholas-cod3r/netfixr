@@ -65,8 +65,8 @@ Az alábbi lista előzetes. A 3. fázis tervezésekor véglegesítjük.
 
 | # | Szint | Hibajegy | Terület | Vendégként |
 |---|---|---|---|---|
-| 1 | 1 | Nincs net: kihúzott patch kábel | fizikai | igen |
-| 2 | 1 | Nem indul a gép: táp vagy UPS-kimenet | fizikai | igen |
+| 1 | 1 | Nem indul a gép: kihúzott tápkábel | fizikai | igen |
+| 2 | 1 | Nincs net: kihúzott patch kábel | fizikai | igen |
 | 3 | 1 | Szakadt ér a fali kábelben | kábelteszter | igen |
 | 4 | 2 | Rossz statikus IP vagy maszk | Windows | igen |
 | 5 | 2 | Van IP, nincs névfeloldás: hibás DNS | Linux | igen |
@@ -81,7 +81,7 @@ Az alábbi lista előzetes. A 3. fázis tervezésekor véglegesítjük.
 | Fázis | Eredmény | Állapot |
 |---|---|---|
 | 0. Döntés | Ez a dokumentum és az architektúra-döntés | kész |
-| 1. Technikai próba | Az 1. hibajegy végigjátszható, helyi és szerveroldali munkamenettel is | kész |
+| 1. Technikai próba | A 2. hibajegy végigjátszható, helyi és szerveroldali munkamenettel is | kész |
 | 2. Motor és eszközök | Az első 5 hibajegy végigjátszható fiók nélkül | tervezett |
 | 3. Tartalom és szerver | Többi hibajegy, tippek, fiók, haladás | csak irány, a 2. fázis után tervezzük meg |
 

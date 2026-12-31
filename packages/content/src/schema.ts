@@ -110,11 +110,14 @@ const ticketSchema = z.strictObject({
     .default([]),
   goals: z
     .array(
-      z.strictObject({
-        type: z.literal('canReach'),
-        deviceId: id,
-        target: z.ipv4().or(z.hostname()),
-      }),
+      z.discriminatedUnion('type', [
+        z.strictObject({ type: z.literal('isRunning'), deviceId: id }),
+        z.strictObject({
+          type: z.literal('canReach'),
+          deviceId: id,
+          target: z.ipv4().or(z.hostname()),
+        }),
+      ]),
     )
     .min(1),
 })

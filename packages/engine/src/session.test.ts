@@ -38,6 +38,15 @@ describe('isSolved', () => {
     expect(isSolved(createInitialState(lost), [goal('pc-a', '8.8.8.8')])).toBe(true)
   })
 
+  it('can ask only for a running device, whatever it can reach', () => {
+    const running: Goal = { type: 'isRunning', deviceId: 'pc-a' }
+    const offline = withDevice(office, 'pc-a', { network: undefined })
+    const off = withDevice(office, 'pc-a', { on: false })
+    expect(isSolved(createInitialState(offline), [running])).toBe(true)
+    expect(isSolved(createInitialState(off), [running])).toBe(false)
+    expect(isSolved(state, [{ ...running, deviceId: 'nope' }])).toBe(false)
+  })
+
   it('is not met by an unknown device or an unknown name', () => {
     expect(isSolved(state, [goal('nope', '8.8.8.8')])).toBe(false)
     expect(isSolved(state, [goal('pc-a', 'nope')])).toBe(false)

@@ -1,4 +1,4 @@
-import { tickets, type Ticket } from '@netfixr/content'
+import { findTicket, tickets, type Ticket } from '@netfixr/content'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -17,13 +17,11 @@ vi.mock('./sound/switch-sounds.ts', () => ({
   playRelay: vi.fn(),
 }))
 
-const [ticket, powerTicket, wallTicket, addressTicket, namesTicket] = tickets as [
-  Ticket,
-  Ticket,
-  Ticket,
-  Ticket,
-  Ticket,
-]
+const ticket = findTicket('no-internet-secretariat')!
+const powerTicket = findTicket('computer-does-not-start')!
+const wallTicket = findTicket('broken-wall-cable')!
+const addressTicket = findTicket('wrong-ip-address')!
+const namesTicket = findTicket('no-name-resolution')!
 
 const setup = (openSession: OpenSession = openLocalSession) => {
   const result = render(<App tickets={tickets} openSession={openSession} initialLocale="en" />)
@@ -33,7 +31,7 @@ const setup = (openSession: OpenSession = openLocalSession) => {
 const card = ({ text }: Ticket) =>
   screen.getByRole('button', { name: new RegExp(`^${text.en.title}`) })
 
-/** Starts the first ticket. */
+/** Starts the ticket about the missing internet connection. */
 const play = async (openSession?: OpenSession) => {
   const result = setup(openSession)
   await result.user.click(card(ticket))

@@ -1,9 +1,9 @@
 import { createLocalSession } from '@netfixr/engine'
-import { tickets } from '@netfixr/content'
+import { findTicket } from '@netfixr/content'
 import { describe, expect, it } from 'vitest'
 import { createMemorySessionStore } from './session-store.ts'
 
-const newSession = () => createLocalSession(tickets[0]!.scenario, 1)
+const newSession = () => createLocalSession(findTicket('no-internet-secretariat')!.scenario, 1)
 
 describe('memory session store', () => {
   it('returns the stored session under its own id', () => {

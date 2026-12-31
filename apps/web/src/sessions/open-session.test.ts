@@ -1,9 +1,9 @@
-import { tickets } from '@netfixr/content'
+import { findTicket } from '@netfixr/content'
 import { createLocalSession } from '@netfixr/engine'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openLocalSession, openRemoteSession } from './open-session.ts'
 
-const { scenario } = tickets[0]!
+const { scenario } = findTicket('no-internet-secretariat')!
 const reference = createLocalSession(scenario, 1)
 
 describe('openLocalSession', () => {

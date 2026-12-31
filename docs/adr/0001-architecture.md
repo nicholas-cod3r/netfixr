@@ -136,7 +136,7 @@ A vision.md rétegei így felelnek meg ennek:
 
 ## Az 1. fázis próbájának eredménye
 
-Az 1. hibajegy (kihúzott patch kábel) helyi és szerveroldali munkamenettel is végigjátszható.
+A 2. hibajegy (kihúzott patch kábel) helyi és szerveroldali munkamenettel is végigjátszható.
 
 | Feltétel | Teljesült? | Mi igazolja? |
 |---|---|---|

@@ -52,7 +52,7 @@ describe.each(tickets.map((ticket) => [ticket.scenario.id, ticket] as const))(
 
 describe('findTicket', () => {
   it('finds a ticket by scenario id', () =>
-    expect(findTicket('no-internet-secretariat')).toBe(tickets[0]))
+    expect(findTicket('no-internet-secretariat')?.scenario.id).toBe('no-internet-secretariat'))
 
   it('finds nothing for an unknown id', () => expect(findTicket('nope')).toBeUndefined())
 })

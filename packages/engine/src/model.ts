@@ -203,12 +203,14 @@ export interface GameState {
   readonly onts: Readonly<Record<string, OntPhase>>
 }
 
-export interface Goal {
-  readonly type: 'canReach'
-  readonly deviceId: string
-  /** An address or a name. */
-  readonly target: string
-}
+export type Goal =
+  | { readonly type: 'isRunning'; readonly deviceId: string }
+  | {
+      readonly type: 'canReach'
+      readonly deviceId: string
+      /** An address or a name. */
+      readonly target: string
+    }
 
 export interface Scenario {
   readonly id: string

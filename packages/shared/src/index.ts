@@ -188,6 +188,7 @@ export const visibleStateSchema = z.strictObject({
       id,
       kind: deviceKindSchema,
       label: z.string(),
+      sticker: z.string().optional(),
       ports: z.array(
         z.strictObject({
           id,

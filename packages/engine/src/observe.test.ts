@@ -106,6 +106,14 @@ describe('observe', () => {
     expect(port(inRack(loose), 'switch', '2')).toMatchObject({ led: 'off', occupied: true })
   })
 
+  it('shows the sticker of a router as it was printed, whatever address the router has', () => {
+    const sticker = '192.168.1.1'
+    const network = { ip: '192.168.7.1', prefix: 24 }
+    const view = observe(inRack(withDevice(office, 'router', { sticker, network })))
+    expect(view.devices.find(({ id }) => id === 'router')?.sticker).toBe(sticker)
+    expect(view.devices.find(({ id }) => id === 'switch')).not.toHaveProperty('sticker')
+  })
+
   it('shows power ports without a link light, power cables and power buttons', () => {
     const view = observe(createInitialState(poweredOffice))
     const pc = view.devices.find((device) => device.id === 'pc-a')

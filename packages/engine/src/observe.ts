@@ -69,6 +69,8 @@ export interface VisibleDevice {
   readonly id: string
   readonly kind: DeviceKind
   readonly label: string
+  /** Routers only: the address printed on it, which need not be the one it has. */
+  readonly sticker?: string
   readonly ports: readonly VisiblePort[]
   /** Null on devices without a power light. */
   readonly powerLight: PowerLight | null
@@ -162,6 +164,7 @@ export const observe = (state: GameState): VisibleState => ({
       id: device.id,
       kind: device.kind,
       label: device.label,
+      ...(device.sticker ? { sticker: device.sticker } : {}),
       ports: device.ports
         .filter((port) => !port.concealed)
         .map((port) => {

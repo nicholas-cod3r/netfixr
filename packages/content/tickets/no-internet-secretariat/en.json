@@ -1,6 +1,6 @@
 {
   "title": "No internet in the secretariat",
   "description": "\"Good morning! The internet has been down on my computer (PC-02) since this morning. A colleague in the open-plan office can work normally. Could you take a look?\"",
-  "briefing": "The router's address is 192.168.1.1. To test the internet connection you can ping 8.8.8.8. Close the ticket when you have made sure that everything works.",
+  "briefing": "You can find the address of the router on its rear. To test the internet connection you can ping 8.8.8.8. Close the ticket when you have made sure that everything works.",
   "hint": "Follow the path of the cable from the computer through the wall socket and the patch panel to the switch. The same label at both ends means the same line. Where a link light is dark, the path is interrupted somewhere."
 }

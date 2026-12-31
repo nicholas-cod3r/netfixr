@@ -49,6 +49,7 @@ export const officeSchema = z.strictObject({
       ]),
       roomId: id.optional(),
       label: z.string().min(1),
+      sticker: z.string().min(1).optional(),
       ports: z.array(
         z.strictObject({
           id,

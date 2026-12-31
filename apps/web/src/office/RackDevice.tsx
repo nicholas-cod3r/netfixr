@@ -107,6 +107,25 @@ const RouterBody = ({
   </>
 )
 
+/** At the rear there is room for the sticker of the manufacturer. */
+const RouterRear = ({ placed }: Props) => {
+  const { device, x, y } = placed
+
+  return (
+    <>
+      <RouterBody placed={placed} labelX={40} />
+      {device.sticker !== undefined && (
+        <>
+          <rect className="label-strip" x={x + 110} y={y + 31} width={94} height={24} rx={2} />
+          <text className="print" x={x + 157} y={y + 47} textAnchor="middle">
+            {device.sticker}
+          </text>
+        </>
+      )}
+    </>
+  )
+}
+
 const Router = ({ placed }: Props) => (
   <>
     {/* On the left, the cable to the internet would hang over it. */}
@@ -218,7 +237,7 @@ export const RackDevice = ({ placed, side, t, onPressPower }: RackDeviceProps) =
   if (kind === 'router') {
     return (
       <g className="device rack-device router">
-        {side === 'front' ? <Router placed={placed} /> : <RouterBody placed={placed} labelX={40} />}
+        {side === 'front' ? <Router placed={placed} /> : <RouterRear placed={placed} />}
       </g>
     )
   }

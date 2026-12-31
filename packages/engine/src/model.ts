@@ -101,6 +101,8 @@ export interface Device {
   /** Testers only: left out while they are in the player's bag. */
   readonly roomId?: string
   readonly label: string
+  /** Routers only: the address printed on it. It stays the same when the settings are changed. */
+  readonly sticker?: string
   readonly ports: readonly Port[]
   readonly network?: NetworkConfig
   /** Computers and printers only: written with capitals and colons. */

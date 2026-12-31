@@ -527,6 +527,19 @@ describe('the rear of the rack', () => {
     expect(names(/cable/)).toHaveLength(4)
   })
 
+  it('has the sticker of the router', () => {
+    const sticker = '192.168.1.1'
+
+    setup({
+      ...rack,
+      devices: rack.devices.map((item) => (item.id === 'rt' ? { ...item, sticker } : item)),
+    })
+
+    expect(screen.queryByText(sticker)).toBeNull()
+    turn('Rear of the rack')
+    expect(screen.getByText(sticker)).toBeTruthy()
+  })
+
   it('has no power buttons', () => {
     setup(wiredRack)
     expect(names(/^Power button/)).toEqual(['Power button of UPS, light on'])

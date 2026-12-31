@@ -1,6 +1,6 @@
 {
   "title": "Nincs internet a titkárságon",
   "description": "„Jó reggelt! Reggel óta nincs internet a gépemen (PC-02). A nagy irodában a kolléga rendesen tud dolgozni. Rá tudna nézni valaki?”",
-  "briefing": "A router címe 192.168.1.1. Az internetkapcsolatot a 8.8.8.8 cím pingelésével ellenőrizheted. Akkor zárd le a jegyet, ha meggyőződtél róla, hogy minden működik.",
+  "briefing": "A router címét a hátoldalán találod. Az internetkapcsolatot a 8.8.8.8 cím pingelésével ellenőrizheted. Akkor zárd le a jegyet, ha meggyőződtél róla, hogy minden működik.",
   "hint": "Kövesd végig a kábel útját a számítógéptől a fali aljzaton és a patch panelen át a switchig. A két végén az azonos felirat ugyanazt a vonalat jelöli. Ahol a kapcsolatjelző lámpa nem világít, ott valahol megszakad az út."
 }

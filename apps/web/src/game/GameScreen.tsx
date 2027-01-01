@@ -27,6 +27,7 @@ import { PrinterPanel } from '../printer/PrinterPanel.tsx'
 import { RoomView } from '../office/RoomView.tsx'
 import { ToolShelf } from '../office/ToolShelf.tsx'
 import { createRoomSounds } from '../sound/room-sounds.ts'
+import { playSignal } from '../sound/signal-sounds.ts'
 import { playButton } from '../sound/switch-sounds.ts'
 import { CarriedTool } from '../tools/CarriedTool.tsx'
 import { ToolBag } from '../tools/ToolBag.tsx'
@@ -36,6 +37,7 @@ import type { TicketSelection } from '../tickets/TicketProgram.tsx'
 import { HomeIcon } from '../ui/HomeIcon.tsx'
 import { usePressOutside } from '../ui/use-press-outside.ts'
 import { Hint } from './Hint.tsx'
+import { NoticeText } from './NoticeText.tsx'
 import { Technician } from './Technician.tsx'
 import { useGame } from './use-game.ts'
 
@@ -95,8 +97,14 @@ export const GameScreen = ({
       sounds.play(command, before, after)
       power.watch(command, before, after)
     },
-    // Without a ticket there is nothing to close.
-    () => onSolved(ticket!.id),
+    ({ type }) => {
+      if (type === 'plugCable') {
+        playSignal('mistake')
+      } else if (type === 'pressPower') {
+        // It can be pressed all the same.
+        playButton()
+      }
+    },
   )
 
   /**
@@ -142,6 +150,7 @@ export const GameScreen = ({
   }, [isBeginning])
 
   usePressOutside(help !== null, '.help', () => setHelp(null))
+  usePressOutside(game.notice !== null, '.monitor-notice', game.dismissNotice)
 
   // The toolbox closes the drawer itself. Otherwise it would open again at once. Neither does it close when
   // the player takes hold of a tool in the room, because it would have to open again for it.
@@ -175,10 +184,22 @@ export const GameScreen = ({
   }
 
   /** With a step that the back button takes back. */
-  const walkTo = (roomId: string): void => {
+  const walkTo = async (roomId: string): Promise<void> => {
     if (roomId !== destination.current) {
       enterRoom({ roomId, computerId: usedIds[roomId] })
-      void goTo(roomId)
+      await goTo(roomId)
+    }
+  }
+
+  /** The player claims that the ticket is solved. `leave` leads to the next one, unless that is here. */
+  const finish = async (leave?: () => Promise<void>): Promise<void> => {
+    if (await game.check()) {
+      playSignal('success')
+      setTicketOpen(false)
+      // Without a ticket there is nothing to finish.
+      onSolved(ticket!.id)
+      await leave?.()
+      game.announce('solved')
     }
   }
 
@@ -258,7 +279,7 @@ export const GameScreen = ({
     content: renderTickets({
       selectedId: desktopOf(device, desktops[key]).ticketId,
       onSelect: (ticketId) => changeDesktop(key, device, (state) => ({ ...state, ticketId })),
-      onClose: () => void game.closeTicket(),
+      onDone: () => void finish(),
     }),
   })
 
@@ -342,8 +363,6 @@ export const GameScreen = ({
       : device.kind === 'workstation' && <p className="no-signal">{t.noSignal}</p>
   }
 
-  const isGood = game.notice === 'solved' || game.notice === 'repaired'
-
   return (
     <>
       {renderTop(
@@ -356,7 +375,7 @@ export const GameScreen = ({
               {...(id === home.roomId
                 ? { 'aria-label': roomNames[id], title: roomNames[id], className: 'home' }
                 : {})}
-              onClick={() => walkTo(id)}
+              onClick={() => void walkTo(id)}
             >
               {id === home.roomId ? <HomeIcon /> : roomNames[id]}
             </button>
@@ -374,8 +393,8 @@ export const GameScreen = ({
               closed={ticket.closed}
               t={t}
               onToggle={() => setTicketOpen(!ticketOpen)}
-              onCloseTicket={() => void game.closeTicket()}
-              onGoHome={isHome ? undefined : () => walkTo(home.roomId)}
+              onDone={() => void finish(() => walkTo(home.roomId))}
+              onGoHome={isHome ? undefined : () => void walkTo(home.roomId)}
             />
           )}
           <div className="office" ref={office}>
@@ -392,8 +411,8 @@ export const GameScreen = ({
             />
             <CarriedTool carried={carry.carried} />
             {/* While a computer is in use, messages appear on it instead. */}
-            <p role="status" className={isGood ? 'toast good' : 'toast'}>
-              {!used && game.notice && t.notices[game.notice]}
+            <p role="status" className="toast">
+              {!used && game.notice && <NoticeText key={game.notice} notice={game.notice} t={t} />}
             </p>
             <RoomView
               key={view.currentRoomId}
@@ -401,6 +420,7 @@ export const GameScreen = ({
               t={t}
               spots={spots[view.currentRoomId] ?? {}}
               carry={carry}
+              refusedPort={game.refusedPort}
               furniture={
                 isHome && (
                   <ToolShelf t={t} open={toolsOpen} onToggle={() => setToolsOpen(!toolsOpen)} />

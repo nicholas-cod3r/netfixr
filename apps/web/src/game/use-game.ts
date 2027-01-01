@@ -1,4 +1,11 @@
-import type { Command, GameSession, VisibleState, WaitingOnt, WaitingPing } from '@netfixr/engine'
+import type {
+  Command,
+  GameSession,
+  PortRef,
+  VisibleState,
+  WaitingOnt,
+  WaitingPing,
+} from '@netfixr/engine'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Notice } from '../i18n/messages.ts'
 
@@ -21,13 +28,18 @@ type Waiting = VisibleState['waiting'][number]
 
 export interface Game {
   readonly view: VisibleState
+  /** About the last thing that the player has done. */
   readonly notice: Notice | null
+  /** Where a plug has just been refused. */
+  readonly refusedPort: PortRef | null
   /**
    * Runs the commands in order and stops at the first one that is refused. Resolves to whether all of
    * them were accepted.
    */
   readonly run: (...commands: Command[]) => Promise<boolean>
-  readonly closeTicket: () => Promise<void>
+  /** Resolves to whether the ticket is solved. Tells the player only if it is not. */
+  readonly check: () => Promise<boolean>
+  readonly announce: (notice: Notice) => void
   readonly dismissNotice: () => void
 }
 
@@ -35,16 +47,25 @@ export const useGame = (
   session: GameSession,
   initialView: VisibleState,
   onAccepted: (command: Command, before: VisibleState, after: VisibleState) => void,
-  onSolved: () => void,
+  onRefused: (command: Command) => void,
 ): Game => {
   const [view, setView] = useState(initialView)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [refusedPort, setRefusedPort] = useState<PortRef | null>(null)
   /** The same as `view`, but up to date also while commands follow each other. */
   const latest = useRef(initialView)
   const queue = useRef<Promise<void>>(Promise.resolve())
 
+  const dismissNotice = (): void => {
+    setNotice(null)
+    setRefusedPort(null)
+  }
+
   // One request at a time: otherwise a slow, older answer could overwrite a newer view.
   const enqueue = (task: () => Promise<Notice | null>): Promise<void> => {
+    // At once, so that the same message can be seen to come again.
+    dismissNotice()
+
     queue.current = queue.current
       .then(task)
       .catch((): Notice => 'connectionLost')
@@ -105,6 +126,7 @@ export const useGame = (
   return {
     view,
     notice,
+    refusedPort,
     run: async (...commands) => {
       let accepted = false
 
@@ -116,7 +138,13 @@ export const useGame = (
           setView(result.view)
 
           if (result.error) {
-            return result.error
+            onRefused(command)
+
+            if (command.type === 'plugCable') {
+              setRefusedPort(command.port)
+            }
+
+            return result.error === 'nothingHappens' ? null : result.error
           }
 
           onAccepted(command, before, result.view)
@@ -129,17 +157,17 @@ export const useGame = (
 
       return accepted
     },
-    closeTicket: () =>
-      enqueue(async () => {
-        const { solved } = await session.check()
+    check: async () => {
+      let isSolved = false
 
-        if (!solved) {
-          return 'notSolved'
-        }
+      await enqueue(async () => {
+        isSolved = (await session.check()).solved
+        return isSolved ? null : 'notSolved'
+      })
 
-        onSolved()
-        return 'solved'
-      }),
-    dismissNotice: () => setNotice(null),
+      return isSolved
+    },
+    announce: setNotice,
+    dismissNotice,
   }
 }

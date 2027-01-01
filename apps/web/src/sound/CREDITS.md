@@ -1,6 +1,6 @@
 # Sound credits
 
-All recordings are published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+All sounds are published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 | Files | Cut from | By |
 |---|---|---|
@@ -11,5 +11,7 @@ All recordings are published under [CC0 1.0](https://creativecommons.org/publicd
 | `rocker-on.mp3`, `rocker-off.mp3` | [Power Strip Rocker Switch - Heavy Expressive Clicks](https://freesound.org/people/lihachoff/sounds/879759/) | lihachoff |
 | `relay-battery.mp3`, `relay-mains.mp3` | [12 Volt Solenoid Clicks](https://freesound.org/people/shdwtek/sounds/679204/) | shdwtek |
 
-Changes: mixed to mono, low rumble filtered out, volume levelled, ends faded, compressed
+`mistake.wav` and `success.wav` are not recordings. They were computed for this game.
+
+Changes to the recordings: mixed to mono, low rumble filtered out, volume levelled, ends faded, compressed
 to MP3.

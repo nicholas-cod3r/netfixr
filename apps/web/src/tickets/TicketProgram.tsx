@@ -1,5 +1,7 @@
 import type { Locale, Ticket } from '@netfixr/content'
+import { useRef, useState } from 'react'
 import type { Messages } from '../i18n/messages.ts'
+import { RestartQuestion } from './RestartQuestion.tsx'
 
 /** `active` is the one in whose office the player is, `started` one that waits for the player. */
 export type TicketStatus = 'new' | 'started' | 'active' | 'solved'
@@ -15,7 +17,7 @@ export interface TicketSelection {
   readonly selectedId: string | null
   readonly onSelect: (ticketId: string) => void
   /** The player claims that the active ticket is solved. */
-  readonly onClose: () => void
+  readonly onDone: () => void
 }
 
 interface Props extends TicketSelection {
@@ -27,6 +29,7 @@ interface Props extends TicketSelection {
   readonly statusOf: (ticket: Ticket) => TicketStatus
   /** Starts the ticket, or goes on with it. */
   readonly onStart: (ticket: Ticket) => void
+  /** Gives up what has been done so far, or starts a ticket again that has been solved. */
   readonly onRestart: (ticket: Ticket) => void
 }
 
@@ -43,10 +46,12 @@ export const TicketProgram = ({
   opening,
   statusOf,
   onSelect,
-  onClose,
+  onDone,
   onStart,
   onRestart,
 }: Props) => {
+  const [isAsking, setIsAsking] = useState(false)
+  const restart = useRef<HTMLButtonElement>(null)
   const levels = [...new Set(tickets.map((ticket) => ticket.level))]
   const selected = tickets.find((ticket) => ticket.scenario.id === selectedId)
 
@@ -63,17 +68,23 @@ export const TicketProgram = ({
         {isOpening && <p role="alert">{t.loadFailed}</p>}
         {status === 'active' && <p className="ticket-active">{t.ticketActive}</p>}
         <div className="ticket-actions">
-          {status === 'active' ? (
-            <button type="button" className="primary" onClick={onClose}>
-              {t.closeTicket}
+          {status === 'active' && (
+            <button type="button" className="primary" onClick={onDone}>
+              {t.done}
             </button>
-          ) : (
+          )}
+          {(status === 'new' || status === 'started') && (
             <button type="button" className="primary" onClick={() => onStart(ticket)}>
               {status === 'started' ? t.resumeTicket : t.startTicket}
             </button>
           )}
-          {(status === 'active' || status === 'started') && (
-            <button type="button" onClick={() => onRestart(ticket)}>
+          {status !== 'new' && (
+            <button
+              ref={restart}
+              type="button"
+              className={status === 'solved' ? 'primary' : undefined}
+              onClick={() => setIsAsking(true)}
+            >
               {t.startOver}
             </button>
           )}
@@ -120,6 +131,20 @@ export const TicketProgram = ({
         </article>
       ) : (
         <p className="ticket-none">{t.chooseTicket}</p>
+      )}
+      {selected && isAsking && (
+        <RestartQuestion
+          solved={statusOf(selected) === 'solved'}
+          t={t}
+          onRestart={() => {
+            setIsAsking(false)
+            onRestart(selected)
+          }}
+          onCancel={() => {
+            setIsAsking(false)
+            restart.current!.focus()
+          }}
+        />
       )}
     </div>
   )

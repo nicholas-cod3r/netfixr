@@ -37,7 +37,7 @@ const startTicket = async (page: Page, title: RegExp, room: string): Promise<voi
 /** With the ticket put away, as it is at first. */
 const closeTicket = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Ticket', exact: true }).click()
-  await page.getByRole('button', { name: 'Close ticket' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
 }
 
 const ping = async (page: Page, address: string): Promise<void> => {
@@ -97,10 +97,8 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   await expect(page.getByRole('log')).toContainText('Reply from 8.8.8.8')
   await page.mouse.click(10, 400)
   await expect(page.getByRole('dialog')).toBeHidden()
-  await page.getByRole('button', { name: 'Close ticket' }).click()
-  await expect(page.getByRole('status')).toContainText('Fixed!')
-
-  await page.getByRole('button', { name: 'Back to my office' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 
   await expect(page.getByRole('button', { name: /^No internet in the secretariat/ })).toContainText(
     'Solved',
@@ -108,7 +106,7 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
 
   await startTicket(page, /does not start/, 'Open-plan office')
   await page.getByRole('button', { name: /^Power button/ }).click()
-  await expect(page.getByRole('status')).toContainText('nothing happens')
+  await expect(page.getByRole('status')).toBeEmpty()
 
   await drag(
     page,
@@ -120,7 +118,7 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   await page.getByRole('button', { name: /^Power button/ }).click()
   await expect(page.getByRole('button', { name: /^Power button/ })).toHaveAccessibleName(/light on/)
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 
   // Proves that the two projects really exercise two different places.
   expect(apiCalls.length > 0).toBe(project.name === 'engine-on-server')
@@ -162,7 +160,7 @@ test('the player finds a broken wire with the cable tester', async ({ page }) =>
   ).toBeVisible()
 
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 })
 
 test('the player tries the tester on the spare cable, then has the wall repaired', async ({
@@ -181,11 +179,8 @@ test('the player tries the tester on the spare cable, then has the wall repaired
   await drag(page, button(/^Spare UTP cable, end 2/), button('Port RJ45 of REMOTE'))
   await expect(lamps).toHaveAccessibleName('Lamps of MASTER, lit: 1, 2, 3, 4, 5, 6, 7, 8')
 
-  // It cannot be put away while the other end is still plugged in.
+  // The other end comes along, though it is still plugged in.
   await drag(page, button(/^Spare UTP cable, end 1/), button('Spare UTP cable: put away'))
-  await expect(page.getByRole('status')).toContainText('still plugged in')
-  await expect(loose).toHaveCount(1)
-  await drag(page, button(/^Spare UTP cable, end 2/), button('Spare UTP cable: put away'))
   await expect(page.getByRole('button', { name: /^Spare UTP cable, end/ })).toHaveCount(0)
   await expect(button('Spare UTP cable: take out')).toBeVisible()
 
@@ -195,7 +190,7 @@ test('the player tries the tester on the spare cable, then has the wall repaired
   await button('Request the repair').click()
   await expect(page.getByRole('status')).toContainText('has replaced the damaged cable')
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 })
 
 /** Of the only computer in the room. */
@@ -301,7 +296,7 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   await expectPictureInGlass(page)
 
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 })
 
 test('the player lets the router give the addresses', async ({ page }) => {
@@ -348,7 +343,7 @@ test('the player lets the router give the addresses', async ({ page }) => {
   await button('Server room').click()
   await expect(button('Port WAN of IT-013, link light on')).toBeVisible()
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 })
 
 test('the player finds out why a new computer gets no address', async ({ page }) => {
@@ -374,7 +369,7 @@ test('the player finds out why a new computer gets no address', async ({ page })
 
   await field('Last address').fill('192.168.1.199')
 
-  // Even the longest message fits below the screen.
+  // Even the longest message can be seen whole.
   await button('Add reservation').click()
   await field('MAC address of reservation 1').fill('12')
   await button('Save').click()
@@ -394,7 +389,7 @@ test('the player finds out why a new computer gets no address', async ({ page })
   await expect(button('Network: Connected')).toBeVisible()
   await button('Back to the room').click()
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 })
 
 test('the back button of the browser leads back in the game, not out of it', async ({ page }) => {
@@ -445,6 +440,23 @@ test('the back button of the browser leads back in the game, not out of it', asy
   await expect(button('My office')).toHaveAttribute('aria-current', 'location')
   await button('Use PC-04').click()
   await expect(list).toContainText('New')
+})
+
+test('the player has to confirm that a ticket begins anew', async ({ page }) => {
+  const question = page.getByRole('alertdialog')
+  const loose = page.getByRole('button', { name: /end 2: loose/ })
+  await startTicket(page, /^No internet in the secretariat/, 'Server room')
+  await drag(page, loose, page.getByRole('button', { name: /^Port 3 of IT-012/ }))
+  await expect(loose).toBeHidden()
+  await page.getByRole('button', { name: 'My office' }).click()
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await page.keyboard.press('Enter')
+  await expect(question).toBeHidden()
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await question.getByRole('button', { name: 'Start over' }).click()
+  await expect(question).toBeHidden()
+  await page.getByRole('button', { name: 'Server room' }).click()
+  await expect(loose).toBeVisible()
 })
 
 test('the player corrects the DNS server of a Linux computer', async ({ page }) => {
@@ -507,7 +519,7 @@ test('the player corrects the DNS server of a Linux computer', async ({ page }) 
   await expect(log).toBeEmpty()
   await page.keyboard.press('Escape')
   await closeTicket(page)
-  await expect(page.getByRole('status')).toContainText('Fixed!')
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 })
 
 test('there is internet only when the ONT is registered with the provider', async ({ page }) => {
@@ -541,7 +553,7 @@ test('the game can be switched to Hungarian', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Nincs internet a titkárságon' })).toBeVisible()
   await page.getByRole('button', { name: 'Elkezdem' }).click()
   const monitor = page.getByRole('dialog', { name: 'PC-04' })
-  await expect(monitor.getByRole('button', { name: 'Hibajegy lezárása' })).toBeVisible()
+  await expect(monitor.getByRole('button', { name: 'Kész' })).toBeVisible()
 })
 
 test('the player connects a laptop to the switch, first with Windows and then with Linux', async ({

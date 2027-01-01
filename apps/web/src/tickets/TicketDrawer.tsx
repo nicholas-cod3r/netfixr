@@ -11,7 +11,7 @@ interface Props {
   readonly closed: boolean
   readonly t: Messages
   readonly onToggle: () => void
-  readonly onCloseTicket: () => void
+  readonly onDone: () => void
   /** Leads to the next ticket. Left out where the player is already in the right room for that. */
   readonly onGoHome?: (() => void) | undefined
 }
@@ -23,7 +23,7 @@ export const TicketDrawer = ({
   closed,
   t,
   onToggle,
-  onCloseTicket,
+  onDone,
   onGoHome,
 }: Props) => (
   <Drawer id="ticket" label={t.ticket} side="right" open={open} onToggle={onToggle}>
@@ -40,8 +40,8 @@ export const TicketDrawer = ({
         )}
       </>
     ) : (
-      <button type="button" className="primary" onClick={onCloseTicket}>
-        {t.closeTicket}
+      <button type="button" className="primary" onClick={onDone}>
+        {t.done}
       </button>
     )}
   </Drawer>

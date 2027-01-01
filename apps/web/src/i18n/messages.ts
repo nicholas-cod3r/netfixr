@@ -11,8 +11,9 @@ import type { TicketStatus } from '../tickets/TicketProgram.tsx'
 import en from './en.json' with { type: 'json' }
 import hu from './hu.json' with { type: 'json' }
 
-/** What the game tells the player after an action. */
-export type Notice = CommandError | 'connectionLost' | 'repaired' | 'solved' | 'notSolved'
+/** What the game tells the player after an action. That nothing happens can be seen. */
+export type Notice =
+  Exclude<CommandError, 'nothingHappens'> | 'connectionLost' | 'repaired' | 'solved' | 'notSolved'
 
 export interface Messages {
   /** The name of the language in the language itself. */
@@ -26,6 +27,9 @@ export interface Messages {
   readonly level: (level: number) => string
   readonly statuses: Readonly<Record<TicketStatus, string>>
   readonly startOver: string
+  readonly restartQuestion: string
+  readonly restartWarning: string
+  readonly restartSolvedWarning: string
   readonly ticket: string
   readonly ticketPlace: (room: string) => string
   readonly chooseTicket: string
@@ -35,7 +39,8 @@ export interface Messages {
   readonly ticketActive: string
   readonly ticketClosed: string
   readonly backToOffice: string
-  readonly closeTicket: string
+  /** The player claims that the ticket is solved. */
+  readonly done: string
   /** The first thing to read: where the tickets are. */
   readonly welcome: string
   readonly openHint: string

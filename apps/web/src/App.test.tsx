@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import { CLOSING_TIME, DARK_TIME, STARTING_TIME, WARM_UP_TIME } from './desktop/use-power.ts'
 import { playPlug } from './sound/plug-sounds.ts'
+import { playSignal } from './sound/signal-sounds.ts'
 import { playButton } from './sound/switch-sounds.ts'
 import { pointer, sizeScene } from './test-support/render-room.ts'
 import { openLocalSession, type OpenSession } from './sessions/open-session.ts'
@@ -17,6 +18,8 @@ import {
 } from './test-support/start-ticket.ts'
 
 vi.mock('./sound/plug-sounds.ts', () => ({ playPlug: vi.fn() }))
+
+vi.mock('./sound/signal-sounds.ts', () => ({ playSignal: vi.fn() }))
 
 vi.mock('./sound/switch-sounds.ts', () => ({
   playButton: vi.fn(),
@@ -66,6 +69,7 @@ afterEach(() => {
   cleanup()
   vi.mocked(playPlug).mockClear()
   vi.mocked(playButton).mockClear()
+  vi.mocked(playSignal).mockClear()
   vi.useRealTimers()
   history.replaceState(null, '')
 })
@@ -209,6 +213,15 @@ describe('the tickets', () => {
 
     await openTickets(user)
     await user.click(button('Start over'))
+    const question = () => screen.queryByRole('alertdialog', { name: 'Start this ticket over?' })
+    expect(document.activeElement).toBe(within(question()!).getByRole('button', { name: 'Cancel' }))
+    await user.keyboard('a{Escape}')
+    // Only the question is gone.
+    expect([question(), document.activeElement]).toEqual([null, button('Start over')])
+    expect(statusOf(ticket)).toBe('Working on it')
+    await user.keyboard('{Enter}')
+    await user.click(within(question()!).getByRole('button', { name: 'Start over' }))
+    expect(question()).toBeNull()
     await waitFor(() => expect(statusOf(ticket)).toBe('Working on it'))
     await user.click(button('Secretariat'))
     await screen.findByRole('button', { name: 'Use PC-02' })
@@ -226,13 +239,32 @@ describe('the tickets', () => {
     expect(vi.mocked(playPlug).mock.calls).toEqual([['power', 'in']])
     await user.click(button('Power button of PC-01, light off'))
     await screen.findByRole('button', { name: 'Power button of PC-01, light on' })
-    await user.click(button('Close ticket'))
-    await user.click(await screen.findByRole('button', { name: 'Back to my office' }))
+    await user.click(button('Ticket'))
+    await user.click(button('Done'))
+    // The player is back at the computer, where the next one can be chosen.
+    await program().findByText(/^Fixed!/)
     await isInRoom('it-office')
+    expect(vi.mocked(playSignal).mock.calls).toEqual([['success']])
+    expect(button('Ticket').getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('button', { name: 'Back to my office' })).toBeNull()
     expect(statusOf(powerTicket)).toBe('Solved')
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
-    await playTicket(user, powerTicket)
+    await user.click(program().getByRole('region', { name: 'Level 1' }))
+    expect(screen.queryByText(/^Fixed!/)).toBeNull()
+    // Whoever looks around once more has a way back.
+    await user.click(button('Secretariat'))
+    await user.click(await screen.findByRole('button', { name: 'Back to my office' }))
+    await isInRoom('it-office')
+    expect(program().queryByRole('button', { name: 'Start working on it' })).toBeNull()
+    // A press by mistake must not undo the solution.
+    await user.click(button('Start over'))
+    const question = within(screen.getByRole('alertdialog'))
+    expect(question.getByText(/already solved/)).toBeTruthy()
+    await user.click(question.getByRole('button', { name: 'Cancel' }))
+    expect(statusOf(powerTicket)).toBe('Solved')
+    await user.click(button('Start over'))
+    await user.keyboard('{Shift>}{Tab}{/Shift}{Enter}')
+    await program().findByText(/^You are working on this ticket/)
+    await user.click(button('Open-plan office'))
     await screen.findByRole('button', { name: 'Power button of PC-01, light off' })
   })
 
@@ -240,8 +272,29 @@ describe('the tickets', () => {
     const { user } = setup()
     await startTicket(user, ticket)
     await program().findByText(/^You are working on this ticket/)
-    await user.click(program().getByRole('button', { name: 'Close ticket' }))
+    await user.click(program().getByRole('button', { name: 'Done' }))
     await program().findByText(/still there/)
+    // A press on the message itself leaves it there.
+    await user.click(program().getByText(/still there/))
+    await user.click(program().getByRole('article'))
+    expect(program().queryByText(/still there/)).toBeNull()
+  })
+
+  it('can be finished on the computer after a repair elsewhere', async () => {
+    const { user } = await play()
+
+    await user.click(button('Server room'))
+
+    ;(await screen.findByRole('button', { name: 'Pink cable, end 2: loose' })).focus()
+    await user.keyboard('{Enter}')
+    button('Port 3 of IT-012, link light off').focus()
+    await user.keyboard('{Enter}')
+    await screen.findByRole('button', { name: 'Port 3 of IT-012, link light on' })
+    await user.click(button('My office'))
+    await isInRoom('it-office')
+    await user.click(program().getByRole('button', { name: 'Done' }))
+    await program().findByText(/^Fixed!/)
+    expect(statusOf(ticket)).toBe('Solved')
   })
 
   it('can be tried again when one could not be loaded', async () => {
@@ -583,7 +636,7 @@ describe('playing', () => {
 
   it('shows messages on the computer while it is in use, and none from before', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Close ticket' }))
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
     await screen.findByText(/still there/)
     await openTerminal(user, 'PC-02')
     expect(screen.queryByText(/still there/)).toBeNull()
@@ -668,8 +721,37 @@ describe('playing', () => {
 
   it('does not accept a ticket that is not fixed', async () => {
     const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Close ticket' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/still there/))
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+    const message = await screen.findByText(/still there/)
+    expect(message.className).toBe('notice')
+    expect(playSignal).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('main'))
+    expect(screen.queryByText(/still there/)).toBeNull()
+    await isInRoom('secretariat')
+  })
+
+  it('shows, tells and lets hear that a plug is refused', async () => {
+    const { user, container } = await play()
+
+    await user.click(button('Server room'))
+
+    ;(await screen.findByRole('button', { name: 'Pink cable, end 2: loose' })).focus()
+    await user.keyboard('{Enter}')
+    screen.getByRole('button', { name: /^Port 1 of IT-012/ }).focus()
+    await user.keyboard('{Enter}')
+    await screen.findByText(/already a cable/)
+    expect(container.querySelectorAll('.refusal')).toHaveLength(1)
+    expect(vi.mocked(playSignal).mock.calls).toEqual([['mistake']])
+    await user.click(screen.getByRole('main'))
+    expect(screen.queryByText(/already a cable/)).toBeNull()
+    expect(container.querySelector('.refusal')).toBeNull()
+  })
+
+  it('has buttons that can be pressed in vain, without a message', async () => {
+    const { user } = await play(powerTicket)
+    await user.click(await screen.findByRole('button', { name: /^Power button of PC-01/ }))
+    await waitFor(() => expect(playButton).toHaveBeenCalledOnce())
+    expect(screen.getByRole('status').textContent).toBe('')
   })
 
   it('can be solved with the keyboard alone', async () => {
@@ -683,8 +765,8 @@ describe('playing', () => {
     button('Port 3 of IT-012, link light off').focus()
     await user.keyboard('{Enter}')
     await waitFor(() => expect(vi.mocked(playPlug).mock.calls).toEqual([['patch', 'in']]))
-    await user.click(button('Close ticket'))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/^Fixed!/))
+    await user.click(button('Done'))
+    await screen.findByText(/^Fixed!/)
   })
 
   it('is solved by a technician, who has to be told what is wrong', async () => {
@@ -708,8 +790,8 @@ describe('playing', () => {
     await screen.findByText(/did not find that fault/)
     await order('W1', 'Broken wire')
     const message = await screen.findByText(/has replaced the damaged cable/)
-    expect(message.className).toBe('toast good')
-    await user.click(button('Close ticket'))
+    expect(message.className).toBe('notice good')
+    await user.click(button('Done'))
     await screen.findByText(/^Fixed!/)
   })
 
@@ -743,7 +825,7 @@ describe('playing', () => {
     await save('192.168.1.22')
     await screen.findByRole('button', { name: 'Network: Connected' })
     await user.click(button('Back to the room'))
-    await user.click(button('Close ticket'))
+    await user.click(button('Done'))
     await screen.findByText(/^Fixed!/)
   })
 
@@ -764,7 +846,7 @@ describe('playing', () => {
     await user.click(button('Restart'))
     expect(screen.getByRole('dialog', { name: 'PC-03' }).textContent).toContain('Restarting')
     await user.click(button('Back to the room'))
-    await user.click(button('Close ticket'))
+    await user.click(button('Done'))
     await screen.findByText(/^Fixed!/)
   })
 

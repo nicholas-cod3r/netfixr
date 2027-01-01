@@ -82,6 +82,7 @@ const setup = (
   phase?: PowerPhase,
   wasDragged = false,
   toolSpots: Record<string, Point> = {},
+  refusedPort: PortRef | null = null,
 ) => {
   const onCommands = vi.fn(() => Promise.resolve())
   const onUseDevice = vi.fn()
@@ -116,7 +117,7 @@ const setup = (
         view={view}
         t={messages.en}
         renderScreen={({ label, powerLight }) => (powerLight === 'on' ? <b>{label}</b> : null)}
-        {...{ spots, carry, onPlace, onCommands, onPressPower, onUseDevice }}
+        {...{ spots, carry, onPlace, onCommands, onPressPower, onUseDevice, refusedPort }}
         phaseOf={() => phase}
       />
     )
@@ -350,6 +351,20 @@ describe('dragging a plug', () => {
     pointer('pointerUp', svg, nowhere)
     expect(onCommands).not.toHaveBeenCalled()
   })
+})
+
+describe('a port that has refused a plug', () => {
+  const crossOf = (deviceId: string) => {
+    const { svg } = setup(rack, undefined, false, {}, port(deviceId, '2'))
+    return svg.querySelector('.refusal')?.parentElement!.getAttribute('transform')
+  }
+
+  it('is marked', () => {
+    const { x, y } = portAt('sw', '2')
+    expect(crossOf('sw')).toBe(`translate(${x} ${y})`)
+  })
+
+  it('is not marked while it is out of sight', () => expect(crossOf('elsewhere')).toBeUndefined())
 })
 
 describe('selecting a plug', () => {

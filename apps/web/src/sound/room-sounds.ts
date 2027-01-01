@@ -111,10 +111,22 @@ export const createRoomSounds = (): RoomSounds => {
         case 'shutDown':
         case 'restart':
         case 'startSystem':
-        case 'placeTool':
-        case 'packTool':
         case 'callTechnician':
           return
+        case 'placeTool':
+
+        case 'packTool': {
+          const pulledOut = before.cables.find(({ id, ends }) => {
+            const later = after.cables.find((cable) => cable.id === id)
+            return ends.some((end, index) => end && !later?.ends[index])
+          })
+
+          if (pulledOut) {
+            void playPlug(pulledOut.kind, 'out')
+          }
+
+          return
+        }
       }
 
       playRelays(before, after)

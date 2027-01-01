@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { NoticeText } from '../game/NoticeText.tsx'
 import type { Messages, Notice } from '../i18n/messages.ts'
 import type { Point } from '../office/layout.ts'
 
@@ -95,7 +96,7 @@ export const Monitor = ({
         {kind === 'laptop' && deck}
         {notice && (
           <p role="status" className="monitor-notice">
-            {t.notices[notice]}
+            <NoticeText notice={notice} t={t} />
           </p>
         )}
         <button

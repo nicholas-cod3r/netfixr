@@ -3,6 +3,7 @@ import {
   type CableEnd,
   type Command,
   type EndIndex,
+  type PortRef,
   type VisibleCable,
   type VisibleDevice,
   type VisibleState,
@@ -65,6 +66,8 @@ interface Props {
   readonly spots: Readonly<Record<string, PlugSpots>>
   /** Moves the tools, and tells where they are. */
   readonly carry: Pick<Carry, 'spots' | 'handlersFor' | 'wasDragged' | 'cable'>
+  /** Where a plug has just been refused. */
+  readonly refusedPort: PortRef | null
   /** What else there is to use in the room, behind everything that can be moved. */
   readonly furniture?: ReactNode
   /** What the monitor of a computer shows, or null when it is dark. */
@@ -121,6 +124,7 @@ export const RoomView = ({
   t,
   spots,
   carry,
+  refusedPort,
   furniture,
   renderScreen,
   onPlace,
@@ -281,7 +285,7 @@ export const RoomView = ({
     const tool = drag?.moved ? asTool(drag.plug) : undefined
 
     if (drag && tool && carry.cable.drop(tool, event)) {
-      // If it cannot be packed, because the other end is plugged in, it lies where it was taken from.
+      // If it cannot be packed, because the connection is lost, it lies where it was taken from.
       movePlug(drag.plug, null, { ...drag, point: keepInScene(hangBelow(drag.from)) })
     } else if (drag?.moved) {
       movePlug(drag.plug, port, { ...drag, point: keepInScene(point) })
@@ -513,6 +517,7 @@ export const RoomView = ({
     )
 
   const drawn = cables.map(describeCable)
+  const refusing = refusedPort && layout.ports.find(({ ref }) => isSamePort(ref, refusedPort))
 
   /** The plugs that are in a port, which every cable passes in front of. */
   const drawPlugsBehind = ({ cable, ends, className }: DrawnCable) => (
@@ -581,6 +586,14 @@ export const RoomView = ({
           (placed, index) => isToolKind(placed.deviceKind) && drawPort(placed, index),
         )}
         {drawn.map((item) => item.isNetwork && drawCable(item))}
+        {refusing && (
+          <g transform={`translate(${refusing.x} ${refusing.y})`} aria-hidden="true">
+            <g className="refusal">
+              <circle r={12} />
+              <path d="M -4.5 -4.5 L 4.5 4.5 M 4.5 -4.5 L -4.5 4.5" />
+            </g>
+          </g>
+        )}
         {layout.kind === 'rack' && (
           <TurnButton
             label={side === 'front' ? t.showRear : t.showFront}

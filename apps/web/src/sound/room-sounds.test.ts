@@ -62,6 +62,22 @@ describe('room sounds', () => {
     expect(vi.mocked(playPlug).mock.calls).toEqual([[kind, action]])
   })
 
+  it.each([
+    ['a cable that is put away', []],
+    ['the cable of a tool', [{ id: 'patch', kind: 'patch', ends: [null, null] }]],
+  ] as const)('let %s be heard as it is pulled out', (_name, cables) => {
+    const before: VisibleState = {
+      ...onMains,
+      cables: [
+        { id: 'mains', kind: 'power', ends: [null, null] },
+        { id: 'patch', kind: 'patch', ends: [null, { deviceId: 'tester', portId: '1' }] },
+      ],
+    }
+
+    createRoomSounds().play({ type: 'packTool', toolId: 'any' }, before, { ...before, cables })
+    expect(vi.mocked(playPlug).mock.calls).toEqual([['patch', 'out']])
+  })
+
   it('let a power button and a rocker switch be heard', () => {
     const { play } = createRoomSounds()
 

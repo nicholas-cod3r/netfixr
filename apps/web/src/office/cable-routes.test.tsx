@@ -29,6 +29,7 @@ const show = (view: VisibleState): Element =>
         handlersFor: vi.fn(),
         cable: { hold: vi.fn(), drop: vi.fn(), letGo: vi.fn() },
       }}
+      refusedPort={null}
       renderScreen={() => null}
       phaseOf={() => undefined}
       onPlace={vi.fn()}

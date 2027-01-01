@@ -102,8 +102,6 @@ export type CommandError =
   | 'notAComputer'
   | 'emptyInput'
   | 'commandRunning'
-  | 'cableAttached'
-  | 'stillPlugged'
   | 'wrongDiagnosis'
   | 'permissionDenied'
   | SettingsError
@@ -249,8 +247,9 @@ const findWallCable = (state: GameState, { deviceId, portId }: PortRef): Cable |
 }
 
 /**
- * Simplification: a tool can be fetched from another room without going there. Not while it is connected
- * to something though, because everything else stays in its room.
+ * Every plug is pulled out on the way: those of a cable, and those that are in a tool.
+ *
+ * Simplification: a tool can be fetched from another room without going there.
  */
 const carryTool = (
   state: GameState,
@@ -260,9 +259,7 @@ const carryTool = (
   const cable = state.cables.find((item) => item.id === toolId && item.spare)
 
   if (cable) {
-    return cable.ends.some((end) => end !== null)
-      ? fail('stillPlugged')
-      : ok(withCable(state, cable, { ...cable, roomId }))
+    return ok(withCable(state, cable, { ...cable, ends: [null, null], roomId }))
   }
 
   const tool = findDevice(state, toolId)
@@ -271,11 +268,17 @@ const carryTool = (
     return fail('notHere')
   }
 
-  if (tool.ports.some((port) => findCableAt(state, { deviceId: toolId, portId: port.id }))) {
-    return fail('cableAttached')
+  const pullOut = (end: CableEnd): CableEnd => (end?.deviceId === toolId ? null : end)
+
+  const freed: GameState = {
+    ...state,
+    cables: state.cables.map((item) => ({
+      ...item,
+      ends: [pullOut(item.ends[0]), pullOut(item.ends[1])],
+    })),
   }
 
-  return ok(withDevice(state, tool, { ...tool, roomId }))
+  return ok(withDevice(freed, tool, { ...tool, roomId }))
 }
 
 const change = (state: GameState, command: Command): Result<GameState, CommandError> => {

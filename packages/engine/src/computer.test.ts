@@ -109,11 +109,11 @@ describe('the laptop', () => {
     expect(ping.terminals[deviceId]!.entries[0]!.output[2]).toContain('Reply from 192.168.1.1')
   })
 
-  it('goes into the bag only without a cable', () =>
-    expect(apply(run(served, place, ...connect), pack)).toEqual({
-      ok: false,
-      error: 'cableAttached',
-    }))
+  it('goes into the bag without its cable, and so without an address', () => {
+    const packed = run(served, place, ...connect, power, pack)
+    expect(findLinkLight(packed, at('switch', '4'))).toBe('off')
+    expect(of(packed).network?.ip).not.toBe('192.168.1.100')
+  })
 
   it('is found in the bag as it was left, unless it was turned off', () => {
     const used = run(served, place, power, type('help'))

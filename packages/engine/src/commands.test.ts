@@ -385,11 +385,13 @@ describe('placeTool and packTool', () => {
   })
 
   it.each([
-    ['put away', plugged, pack],
-    ['fetched from another room', run(plugged, move('office')), place],
-  ])('leave a tool with a cable in it where it is, instead of being %s', (_name, state, command) =>
-    expect(apply(state, command)).toEqual(refused('cableAttached')),
-  )
+    ['put away', plugged, pack, undefined],
+    ['fetched from another room', run(plugged, move('office')), place, 'office'],
+  ])('pull the cable out of a tool that is %s', (_name, state, command, roomId) => {
+    const after = run(state, command)
+    expect(roomOf(after)).toBe(roomId)
+    expect(after.cables).toEqual(inRack.cables)
+  })
 
   it.each([
     ['something that is not a tool', 'pc-a'],
@@ -432,11 +434,12 @@ describe('placeTool and packTool', () => {
       expect(apply(run(bag, move('rack')), plugIn)).toEqual(refused('notHere')))
 
     it.each([
-      ['put away', inUse, packCable],
-      ['fetched from another room', run(inUse, move('office')), placeCable],
-    ])('leave it where it is plugged in, instead of being %s', (_name, state, command) =>
-      expect(apply(state, command)).toEqual(refused('stillPlugged')),
-    )
+      ['put away', inUse, packCable, undefined],
+      ['fetched from another room', run(inUse, move('office')), placeCable, 'office'],
+    ])('pull it out when it is %s', (_name, state, command, roomId) => {
+      const after = run(state, command)
+      expect([roomOfCable(after), cableEnds(after, 'spare')]).toEqual([roomId, [null, null]])
+    })
   })
 })
 

@@ -97,8 +97,6 @@ const commandErrorSchema = z.enum([
   'notAComputer',
   'emptyInput',
   'commandRunning',
-  'cableAttached',
-  'stillPlugged',
   'wrongDiagnosis',
   'permissionDenied',
   'invalidIp',

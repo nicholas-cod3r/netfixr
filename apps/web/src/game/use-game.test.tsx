@@ -23,12 +23,12 @@ const setup = (overrides: Partial<GameSession>) => {
     ...overrides,
   }
 
-  const [onAccepted, onSolved] = [vi.fn(), vi.fn()]
+  const [onAccepted, onRefused] = [vi.fn(), vi.fn()]
 
   return {
     onAccepted,
-    onSolved,
-    ...renderHook(() => useGame(session, view('start'), onAccepted, onSolved)),
+    onRefused,
+    ...renderHook(() => useGame(session, view('start'), onAccepted, onRefused)),
   }
 }
 
@@ -178,8 +178,9 @@ describe('useGame', () => {
       .mockResolvedValueOnce({ view: view('a'), error: 'portOccupied' })
       .mockResolvedValue({ view: view('c') })
 
-    const { result, onAccepted } = setup({ dispatch })
+    const { result, onAccepted, onRefused } = setup({ dispatch })
     expect(await act(() => result.current.run(move('a'), move('b')))).toBe(false)
+    expect(onRefused.mock.calls).toEqual([[move('a')]])
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(onAccepted).not.toHaveBeenCalled()
     expect(result.current.notice).toBe('portOccupied')
@@ -236,14 +237,61 @@ describe('useGame', () => {
     expect(result.current.view.currentRoomId).toBe('b')
   })
 
+  it('has no message when nothing happens', async () => {
+    const press = { type: 'pressPower', deviceId: 'pc' } as const
+    const dispatch = async () => ({ view: view('a'), error: 'nothingHappens' }) as const
+    const { result, onRefused } = setup({ dispatch })
+    expect(await act(() => result.current.run(press))).toBe(false)
+    expect(onRefused.mock.calls).toEqual([[press]])
+    expect([result.current.notice, result.current.refusedPort]).toEqual([null, null])
+  })
+
+  it('tells where a plug was refused, until something else is done', async () => {
+    const port = { deviceId: 'sw', portId: '1' }
+    const plug = { type: 'plugCable', cableId: 'c', end: 0, port } as const
+
+    const dispatch = vi
+      .fn<GameSession['dispatch']>()
+      .mockResolvedValue({ view: view('a') })
+      .mockResolvedValueOnce({ view: view('a'), error: 'wrongConnector' })
+
+    const { result } = setup({ dispatch })
+    await act(() => result.current.run(plug))
+    expect([result.current.notice, result.current.refusedPort]).toEqual(['wrongConnector', port])
+    await act(() => result.current.run(move('b')))
+    expect([result.current.notice, result.current.refusedPort]).toEqual([null, null])
+  })
+
+  it('takes a message away before the same one comes again', async () => {
+    let answer = (): void => undefined
+
+    const check = vi
+      .fn<GameSession['check']>()
+      .mockResolvedValueOnce({ solved: false })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = () => resolve({ solved: false })
+        }),
+      )
+
+    const { result } = setup({ check })
+    await act(() => result.current.check())
+    expect(result.current.notice).toBe('notSolved')
+    await act(async () => void result.current.check())
+    expect(result.current.notice).toBeNull()
+    await act(async () => answer())
+    expect(result.current.notice).toBe('notSolved')
+  })
+
   it.each([
-    [true, 'solved'],
+    [true, null],
     [false, 'notSolved'],
-  ])('reports a ticket closed with solved=%s as %s', async (solved, notice) => {
-    const { result, onSolved } = setup({ check: async () => ({ solved }) })
-    await act(() => result.current.closeTicket())
+  ])('checks a ticket with solved=%s, which gives the message %s', async (solved, notice) => {
+    const { result } = setup({ check: async () => ({ solved }) })
+    expect(await act(() => result.current.check())).toBe(solved)
     expect(result.current.notice).toBe(notice)
-    expect(onSolved).toHaveBeenCalledTimes(solved ? 1 : 0)
+    act(() => result.current.announce('solved'))
+    expect(result.current.notice).toBe('solved')
     act(() => result.current.dismissNotice())
     expect(result.current.notice).toBeNull()
   })

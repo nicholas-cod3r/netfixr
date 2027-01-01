@@ -95,6 +95,7 @@ button.primary:disabled {
 }
 
 .ticket-program {
+  position: relative;
   flex: 1;
   display: grid;
   grid-template-columns: minmax(250px, 42%) 1fr;
@@ -430,22 +431,118 @@ button.primary:disabled {
   width: max-content;
   max-width: 90%;
   margin: 0;
-  padding: 0.6rem 1.1rem;
   transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.notice {
+  --glow: #f97316;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1.2rem 0.6rem 0.7rem;
   border-radius: 8px;
   background: #9a3412;
   color: #fff;
   font-weight: 600;
+  text-align: left;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
-  pointer-events: none;
+  animation:
+    drop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5),
+    glow 0.9s ease-out 0.25s;
 }
 
-.toast.good {
+.notice.good {
+  --glow: #4ade80;
   background: #166534;
 }
 
-.toast:empty {
-  display: none;
+.notice svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  animation: pop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.8) 0.2s backwards;
+}
+
+.notice circle {
+  fill: #fff;
+}
+
+.notice path {
+  fill: none;
+  stroke: #9a3412;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.notice.good path {
+  stroke: #166534;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -48px;
+    scale: 0.8;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@keyframes glow {
+  from {
+    outline: 0 solid var(--glow);
+  }
+
+  to {
+    outline: 16px solid transparent;
+  }
+}
+
+/* A cross on the port that has refused a plug. It is gone again by the time that the player goes on. */
+.refusal {
+  opacity: 0;
+  pointer-events: none;
+  animation: refuse 1.2s ease-out;
+}
+
+.refusal circle {
+  fill: rgb(255 255 255 / 0.94);
+  stroke: #b4473c;
+  stroke-width: 1.5;
+}
+
+.refusal path {
+  fill: none;
+  stroke: #b4473c;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+@keyframes refuse {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+
+  15%,
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes refuse-calmly {
+  0%,
+  80% {
+    opacity: 1;
+  }
 }
 
 .card {
@@ -1704,8 +1801,14 @@ button.primary:disabled {
   .power.blinking,
   .monitor-layer.opening,
   .opening .monitor,
-  .popup {
+  .popup,
+  .notice,
+  .notice svg {
     animation: none;
+  }
+
+  .refusal {
+    animation-name: refuse-calmly;
   }
 
   .drawer,
@@ -2233,10 +2336,6 @@ button.primary:disabled {
 }
 
 /* There is no room left below it. */
-.laptop .monitor-notice {
-  bottom: 8px;
-}
-
 /* The front of the lower half of the laptop. */
 .laptop-deck {
   display: flex;
@@ -2320,18 +2419,29 @@ button.primary:disabled {
 .monitor-notice {
   /* Out of the flow: the monitor must not move when a message appears. */
   position: absolute;
-  /* A long one grows upwards, because there is little room below. */
-  bottom: -36px;
+  z-index: 1;
+  /* As high as in the room, where it covers a little of the screen. */
+  top: -22px;
   left: 50%;
   width: max-content;
   max-width: min(1000px, 92vw);
   margin: 0;
-  padding: 0.3rem 0.9rem;
-  border-radius: 6px;
-  background: #1d2733;
-  color: #fff;
-  text-align: center;
   transform: translateX(-50%);
+}
+
+.monitor-notice .notice {
+  padding: 0.25rem 0.9rem 0.25rem 0.4rem;
+}
+
+.monitor-notice svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* The printer is so narrow that the button for leaving it would be covered. */
+.panel .monitor-notice {
+  top: auto;
+  bottom: min(100% + 18px, 50% + 50cqh - 52px);
 }
 
 .monitor-close {
@@ -2871,6 +2981,10 @@ dl.settings-row {
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}
+
+.edit-settings p {
+  margin: 0;
 }
 
 .edit-settings h4 {

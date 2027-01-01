@@ -8,6 +8,7 @@ import type {
 } from '@netfixr/engine'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
+import { RouterScreen } from '../browser/RouterScreen.tsx'
 import { BootMenu } from '../desktop/BootMenu.tsx'
 import {
   newDesktop,
@@ -164,7 +165,7 @@ export const GameScreen = ({
   const { view } = game
   const used = view.devices.find(({ id }) => id === usedIds[view.currentRoomId])
 
-  const use = (roomId: string, computerId: string | undefined): void =>
+  const setUsed = (roomId: string, computerId: string | undefined): void =>
     setUsedIds((current) => ({ ...current, [roomId]: computerId }))
 
   /** Where the player is going. A slow answer from the server may still show the room before. */
@@ -207,7 +208,7 @@ export const GameScreen = ({
   }
 
   useSteps(({ roomId, computerId }) => {
-    use(roomId, computerId)
+    setUsed(roomId, computerId)
     void goTo(roomId)
   })
 
@@ -346,8 +347,34 @@ export const GameScreen = ({
     )
   }
 
+  const startUsing = (deviceId: string, position: Point): void => {
+    setOrigin(position)
+    setToolsOpen(false)
+    game.dismissNotice()
+    opener.current = document.activeElement as HTMLElement
+    setUsed(view.currentRoomId, deviceId)
+    sitDown({ roomId: view.currentRoomId, computerId: deviceId })
+  }
+
+  /** The page of a router opens only if the router is running. */
+  const openRouter = async ({ id, label }: VisibleDevice, position: Point): Promise<void> => {
+    if (await game.run({ type: 'browse', deviceId: id, address: label })) {
+      startUsing(id, position)
+    }
+  }
+
   /** What the device in front of the player shows. */
   const renderUsed = (device: VisibleDevice): ReactNode => {
+    if (device.routerPage) {
+      return (
+        <RouterScreen
+          label={device.label}
+          settings={device.routerPage}
+          onSave={(input) => game.run({ type: 'configureRouter', deviceId: device.id, ...input })}
+        />
+      )
+    }
+
     if (device.panel) {
       const phase = power.phaseOf(device)
 
@@ -440,12 +467,13 @@ export const GameScreen = ({
               onCommands={(commands) => game.run(...commands)}
               onPressPower={pressPower}
               onUseDevice={(deviceId, position) => {
-                setOrigin(position)
-                setToolsOpen(false)
-                game.dismissNotice()
-                opener.current = document.activeElement as HTMLElement
-                use(view.currentRoomId, deviceId)
-                sitDown({ roomId: view.currentRoomId, computerId: deviceId })
+                const device = view.devices.find(({ id }) => id === deviceId)!
+
+                if (device.kind === 'router') {
+                  void openRouter(device, position)
+                } else {
+                  startUsing(deviceId, position)
+                }
               }}
             />
             <div className="help">
@@ -476,11 +504,11 @@ export const GameScreen = ({
             origin={origin}
             kind={monitorKinds[used.kind] ?? 'monitor'}
             deck={<LaptopDeck device={used} t={t} onPressPower={() => pressPower(used)} />}
-            standby={!used.desktop && !used.panel}
+            standby={!used.desktop && !used.panel && !used.routerPage}
             notice={game.notice}
             t={t}
             onLeave={() => {
-              use(view.currentRoomId, undefined)
+              setUsed(view.currentRoomId, undefined)
               standUp(view.currentRoomId)
             }}
           >

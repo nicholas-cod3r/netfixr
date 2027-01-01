@@ -26,7 +26,7 @@ const hostOf = (address: string): string =>
     .replace(/^https?:\/\//, '')
     .replace(/[/:?#].*$/, '')
 
-const isRouter = (device: Device): device is Router =>
+export const isRouter = (device: Device): device is Router =>
   device.router !== undefined && device.network !== undefined
 
 const failures = {
@@ -75,8 +75,18 @@ export const observeBrowser = (state: GameState, device: Device): VisibleBrowser
   return address === undefined ? undefined : { address, page: openPage(state, device, address) }
 }
 
-/** The router whose page is open in the browser of a computer. */
+/** The page of a router that has been opened on the router itself, without a computer. Helps testing. */
+export const observeRouterPage = (state: GameState, device: Device): RouterInfo | undefined =>
+  isRouter(device) && state.browsers[device.id] !== undefined
+    ? describeRouter(state, device)
+    : undefined
+
+/** The router whose page is open in the browser of a computer, or on the router itself. */
 export const findOpenRouter = (state: GameState, device: Device): Router | undefined => {
+  if (isRouter(device)) {
+    return state.browsers[device.id] === undefined ? undefined : device
+  }
+
   const target = resolve(state, device, hostOf(state.browsers[device.id] ?? ''))
 
   const host = target.type === 'found' ? reach(state, device, target.address).host : undefined

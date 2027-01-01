@@ -17,7 +17,7 @@ import type {
   WaitingPrinter,
 } from './model.ts'
 import { isComputer, systemOf } from './computer.ts'
-import { observeBrowser, type VisibleBrowser } from './browser.ts'
+import { observeBrowser, observeRouterPage, type VisibleBrowser } from './browser.ts'
 import { canWrite, listPaths, readFile } from './files.ts'
 import { describeNetwork } from './network-info.ts'
 import { findWaitingOnts } from './ont.ts'
@@ -29,6 +29,7 @@ import {
   findWaitingPrinters,
   type PrinterInfo,
 } from './printing.ts'
+import type { RouterInfo } from './router-settings.ts'
 import { findLamps, isTester } from './tester.ts'
 import { promptOf, terminalOf } from './terminal.ts'
 import { isTool } from './tool.ts'
@@ -99,6 +100,8 @@ export interface VisibleDevice {
   readonly desktop?: VisibleDesktop
   /** Present only on running printers: what they show on their own small screen. */
   readonly panel?: VisiblePanel
+  /** Routers only, when their page has been opened without a computer. */
+  readonly routerPage?: RouterInfo
   /** Printers only, when pages lie on them: the names of the computers on these, that on top last. */
   readonly printedPages?: readonly string[]
   /** Present only on a running ONT: what its lamps tell. */
@@ -178,6 +181,11 @@ const observeTerminal = (state: GameState, device: Device): VisibleTerminal => {
   }
 }
 
+const withRouterPage = (state: GameState, device: Device): Pick<VisibleDevice, 'routerPage'> => {
+  const routerPage = observeRouterPage(state, device)
+  return routerPage ? { routerPage } : {}
+}
+
 /** Every field is copied by name, so a new field in the model stays hidden until it is added here. */
 export const observe = (state: GameState): VisibleState => ({
   rooms: state.rooms.map(({ id }) => ({ id })),
@@ -217,6 +225,7 @@ export const observe = (state: GameState): VisibleState => ({
             },
           }
         : {}),
+      ...withRouterPage(state, device),
       ...(state.printedPages[device.id] ? { printedPages: state.printedPages[device.id] } : {}),
       ...(state.onts[device.id] ? { ont: state.onts[device.id] } : {}),
       ...(isTester(device) ? { lamps: findLamps(state, device) } : {}),

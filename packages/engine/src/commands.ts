@@ -1,5 +1,5 @@
 import { formatIp } from './address.ts'
-import { findOpenRouter } from './browser.ts'
+import { findOpenRouter, isRouter } from './browser.ts'
 import { isComputer, withDefaultSystem, withOtherSystem } from './computer.ts'
 import { dropAddress, settleAddresses } from './dhcp.ts'
 import { canWrite, readDnsServers, RESOLV_CONF } from './files.ts'
@@ -160,6 +160,10 @@ const findRunning = (
 const findRunningComputer = (state: GameState, deviceId: string): Result<Device, CommandError> =>
   findRunning(state, deviceId, isComputer)
 
+/** A router can show its own page without a computer, whatever the address is. */
+const findRunningBrowser = (state: GameState, deviceId: string): Result<Device, CommandError> =>
+  findRunning(state, deviceId, (device) => isComputer(device) || isRouter(device))
+
 const hasNetworkSettings = (device: Device): boolean =>
   isComputer(device) || device.kind === 'printer'
 
@@ -195,13 +199,13 @@ const configureRouter = (
   deviceId: string,
   input: RouterInput,
 ): Result<GameState, CommandError> => {
-  const computer = findRunningComputer(state, deviceId)
+  const browser = findRunningBrowser(state, deviceId)
 
-  if (!computer.ok) {
-    return computer
+  if (!browser.ok) {
+    return browser
   }
 
-  const router = findOpenRouter(state, computer.value)
+  const router = findOpenRouter(state, browser.value)
 
   if (!router) {
     return fail('notHere')
@@ -527,10 +531,10 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
     }
 
     case 'browse': {
-      const computer = findRunningComputer(state, command.deviceId)
+      const browser = findRunningBrowser(state, command.deviceId)
 
-      if (!computer.ok) {
-        return computer
+      if (!browser.ok) {
+        return browser
       }
 
       return command.address.trim() === ''

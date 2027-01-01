@@ -35,7 +35,7 @@ import { cableColours, type Messages } from '../i18n/messages.ts'
 import { LAPTOP_SIZE } from '../tools/LaptopShape.tsx'
 import { isToolKind } from '../tools/tool-sizes.ts'
 import type { Carry, DragHandlers } from '../tools/use-carry.ts'
-import { onActivate } from './activate.ts'
+import { middleOf, onActivate } from './activate.ts'
 import { Backdrop } from './Backdrop.tsx'
 import type { PowerPhase } from '../desktop/use-power.ts'
 import { DeviceShape } from './DeviceShape.tsx'
@@ -280,6 +280,16 @@ export const RoomView = ({
     })
   }
 
+  /** Only while the game is being developed: nothing tells the player that a router can be clicked. */
+  const openRouter = (target: Element): void => {
+    const shape = target.closest('.rack-device.router')
+
+    if (shape) {
+      const { id } = view.devices.find(({ kind }) => kind === 'router')!
+      onUseDevice(id, middleOf(shape))
+    }
+  }
+
   const pointerUp = (event: PointerEvent<SVGSVGElement>): void => {
     const point = scenePoint(event)
     const port = findPortNear(layout, point)
@@ -296,6 +306,8 @@ export const RoomView = ({
       toggle(drag.plug)
     } else if (selected && port) {
       movePlug(selected, port)
+    } else if (import.meta.env.DEV && !selected) {
+      openRouter(event.target as Element)
     }
   }
 

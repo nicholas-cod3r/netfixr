@@ -656,6 +656,25 @@ describe('the rear of the rack', () => {
     expect(names(/cable 1|Blue cable/)).toHaveLength(1)
   })
 
+  it('opens the page of the router by a click, but only during development', () => {
+    const { svg, onUseDevice } = setup(rack)
+
+    const click = (selector: string) =>
+      pointer('pointerUp', svg.querySelector(selector)!, { x: 700, y: 100 })
+
+    click('.rack-device.switch .body')
+    expect(onUseDevice).not.toHaveBeenCalled()
+    click('.rack-device.router .body')
+    expect(onUseDevice).toHaveBeenCalledExactlyOnceWith('rt', expect.anything())
+    vi.stubEnv('DEV', false)
+    click('.rack-device.router .body')
+    vi.unstubAllEnvs()
+    // Nor while a port is being chosen for a plug.
+    fireEvent.keyDown(plug('c1', 1), { key: 'Enter' })
+    click('.rack-device.router .body')
+    expect(onUseDevice).toHaveBeenCalledOnce()
+  })
+
   it('has the sticker of the router', () => {
     const sticker = '192.168.1.1'
 

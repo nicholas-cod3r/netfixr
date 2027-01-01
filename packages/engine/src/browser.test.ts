@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { observeBrowser } from './browser.ts'
 import { apply, type Command } from './commands.ts'
 import { createInitialState, type GameState, type Scenario } from './model.ts'
+import { observe } from './observe.ts'
 import {
   at,
   office,
@@ -273,6 +274,42 @@ describe('configureRouter', () => {
   ])('is refused when %s', (_name, state) =>
     expect(refusal(state)).toEqual({ ok: false, error: 'notHere' }),
   )
+
+  describe('without a computer', () => {
+    const inRack = (scenario: Scenario) => createInitialState({ ...scenario, startRoomId: 'rack' })
+
+    const openRouter: Command = { type: 'browse', deviceId: 'router', address: 'RT' }
+    const configureHere: Command = { ...configure, deviceId: 'router', ip: '192.168.1.2' }
+
+    const pageHere = (state: GameState) =>
+      observe(state).devices.find(({ id }) => id === 'router')?.routerPage
+
+    it('shows the page on the router itself once it is opened, even without a cable', () => {
+      const unplugged = withCables(office, patch('c-router', 'rack', null, null))
+      const state = inRack(unplugged)
+      expect(pageHere(state)).toBeUndefined()
+      expect(pageHere(run(state, openRouter))).toEqual({ ...settings, devices: [] })
+      expect(pageHere(run(inRack(office), openRouter))).toEqual(settings)
+    })
+
+    it('saves the settings, and keeps the page open at a new address', () => {
+      const state = inRack(office)
+      expect(apply(state, configureHere)).toEqual({ ok: false, error: 'notHere' })
+
+      expect(pageHere(run(state, openRouter, configureHere))).toMatchObject({
+        ip: '192.168.1.2',
+        dhcp: { enabled: true },
+      })
+    })
+
+    it('needs a running router in the room', () => {
+      expect(apply(createInitialState(office), openRouter)).toEqual({ ok: false, error: 'notHere' })
+      const unplug: Command = { type: 'unplugCable', cableId: 'p-router', end: 1 }
+      const state = run(inRack(poweredOffice), openRouter, unplug)
+      expect(pageHere(state)).toBeUndefined()
+      expect(apply(state, openRouter)).toEqual({ ok: false, error: 'poweredOff' })
+    })
+  })
 
   it('refuses a computer that cannot be used, and settings that are not valid', () => {
     const state = open('192.168.1.1')

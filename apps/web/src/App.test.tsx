@@ -654,6 +654,31 @@ describe('playing', () => {
     expect(monitor.getByRole<HTMLInputElement>('checkbox').checked).toBe(true)
   })
 
+  it('sets up the router without a computer', async () => {
+    const { user, container } = await play()
+    await user.click(button('Server room'))
+    await isInRoom('server-room')
+    await user.click(container.querySelector('.rack-device.router .body')!)
+    const monitor = within(await screen.findByRole('dialog', { name: 'IT-013' }))
+    const address = monitor.getByLabelText<HTMLInputElement>('IP address of the router')
+    await user.clear(address)
+    await user.type(address, '192.168.1.2')
+    await user.click(monitor.getByRole('button', { name: 'Save' }))
+    await monitor.findByText('The settings have been saved.')
+    expect(address.value).toBe('192.168.1.2')
+    await user.click(button('Back to the room'))
+    await user.click(button('Rear of the rack'))
+
+    fireEvent.keyDown(container.querySelector('[data-cable="power-5"][data-end="1"]')!, {
+      key: 'Enter',
+    })
+
+    await user.click(button('Pull out'))
+    await user.click(container.querySelector('.rack-device.router .body')!)
+    await screen.findByText('The computer is not running.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('returns the focus to the prompt when the output is clicked', async () => {
     const { user } = await play()
     await openTerminal(user, 'PC-02')

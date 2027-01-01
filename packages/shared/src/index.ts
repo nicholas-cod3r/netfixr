@@ -266,6 +266,7 @@ export const visibleStateSchema = z.strictObject({
         })
         .optional(),
       panel: z.strictObject({ network: networkInfoSchema, starts: z.int() }).optional(),
+      routerPage: routerInfoSchema.optional(),
       printedPages: z.array(z.string()).optional(),
       ont: z.enum(['starting', 'registering', 'online', 'lost']).optional(),
       lamps: z.array(z.boolean()).length(8).optional(),

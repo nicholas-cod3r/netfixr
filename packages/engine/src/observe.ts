@@ -12,7 +12,9 @@ import type {
   TerminalEntry,
   ToolKind,
   WaitingOnt,
+  WaitingPage,
   WaitingPing,
+  WaitingPrinter,
 } from './model.ts'
 import { isComputer, systemOf } from './computer.ts'
 import { observeBrowser, type VisibleBrowser } from './browser.ts'
@@ -21,6 +23,12 @@ import { describeNetwork } from './network-info.ts'
 import { findWaitingOnts } from './ont.ts'
 import { findWaitingPings } from './ping.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
+import {
+  describePrinter,
+  findWaitingPages,
+  findWaitingPrinters,
+  type PrinterInfo,
+} from './printing.ts'
 import { findLamps, isTester } from './tester.ts'
 import { promptOf, terminalOf } from './terminal.ts'
 import { isTool } from './tool.ts'
@@ -63,6 +71,8 @@ export interface VisibleDesktop {
   readonly network: NetworkInfo
   /** Left out until something is opened in it. */
   readonly browser?: VisibleBrowser
+  /** Left out until one is added. */
+  readonly printer?: PrinterInfo
   /** Differs after every start: whatever was open before is gone. */
   readonly starts: number
 }
@@ -89,6 +99,8 @@ export interface VisibleDevice {
   readonly desktop?: VisibleDesktop
   /** Present only on running printers: what they show on their own small screen. */
   readonly panel?: VisiblePanel
+  /** Printers only, when pages lie on them: the names of the computers on these, that on top last. */
+  readonly printedPages?: readonly string[]
   /** Present only on a running ONT: what its lamps tell. */
   readonly ont?: OntPhase
   /** Cable testers only: the lamps of the wires 1 to 8. */
@@ -121,11 +133,12 @@ export interface VisibleState {
   /** What the player carries around. Those in the current room are among the devices and cables as well. */
   readonly tools: readonly VisibleTool[]
   /** In any room, as the time passes for all of them. */
-  readonly waiting: readonly (WaitingOnt | WaitingPing)[]
+  readonly waiting: readonly (WaitingOnt | WaitingPage | WaitingPing | WaitingPrinter)[]
 }
 
 const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
   const browser = observeBrowser(state, device)
+  const printer = describePrinter(state, device)
 
   return {
     system: systemOf(device),
@@ -133,6 +146,7 @@ const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
     terminal: observeTerminal(state, device),
     network: describeNetwork(state, device),
     ...(browser ? { browser } : {}),
+    ...(printer ? { printer } : {}),
     starts: state.starts[device.id] ?? 0,
   }
 }
@@ -203,6 +217,7 @@ export const observe = (state: GameState): VisibleState => ({
             },
           }
         : {}),
+      ...(state.printedPages[device.id] ? { printedPages: state.printedPages[device.id] } : {}),
       ...(state.onts[device.id] ? { ont: state.onts[device.id] } : {}),
       ...(isTester(device) ? { lamps: findLamps(state, device) } : {}),
     })),
@@ -224,5 +239,10 @@ export const observe = (state: GameState): VisibleState => ({
         roomId: roomId ?? null,
       })),
   ],
-  waiting: [...findWaitingOnts(state), ...findWaitingPings(state)],
+  waiting: [
+    ...findWaitingOnts(state),
+    ...findWaitingPings(state),
+    ...findWaitingPages(state),
+    ...findWaitingPrinters(state),
+  ],
 })

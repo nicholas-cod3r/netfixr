@@ -14,7 +14,7 @@ export interface OpenWindow {
   readonly maximized: boolean
 }
 
-export type SettingsPage = 'network' | 'ethernet'
+export type SettingsPage = 'devices' | 'printers' | 'network' | 'ethernet'
 
 /**
  * What the editor is asking. `save` is the question before saving, `saveAndExit` the same on the way
@@ -40,6 +40,8 @@ export interface DesktopState {
   readonly page: SettingsPage
   /** What has been typed over the network settings, or null when they are not being edited. */
   readonly edit: NetworkInput | null
+  /** The address of the printer that is being typed, or null when it is not being edited. */
+  readonly printerEdit: string | null
   readonly browser: BrowserState
   /** The line that is being typed into the command prompt. */
   readonly input: string
@@ -54,6 +56,7 @@ export const newDesktop: DesktopState = {
   ticketId: null,
   page: 'network',
   edit: null,
+  printerEdit: null,
   browser: { address: null, router: {}, loads: 0 },
   input: '',
   nano: null,

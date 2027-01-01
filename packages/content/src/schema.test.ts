@@ -204,6 +204,11 @@ describe('findReferenceErrors', () => {
       { goals: [{ type: 'canReach', deviceId: 'x', target: '8.8.8.8' }] },
       'goal: unknown device x',
     ],
+    [
+      'goal for an unknown printer',
+      { goals: [{ type: 'canPrint', deviceId: 'pc-1', printerId: 'x' }] },
+      'goal: unknown device x',
+    ],
   ])('reports %s', (_name, change, message) =>
     expect(findReferenceErrors({ ...valid, ...change })).toEqual([message]),
   )

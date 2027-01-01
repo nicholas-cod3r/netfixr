@@ -24,6 +24,7 @@ import type { Messages } from '../i18n/messages.ts'
 import { enterRoom, sitDown, standUp, useSteps } from '../navigation/places.ts'
 import type { Point } from '../office/layout.ts'
 import { PrinterPanel } from '../printer/PrinterPanel.tsx'
+import { usePrinting } from '../printer/use-printing.ts'
 import { RoomView } from '../office/RoomView.tsx'
 import { ToolShelf } from '../office/ToolShelf.tsx'
 import { createRoomSounds } from '../sound/room-sounds.ts'
@@ -89,6 +90,7 @@ export const GameScreen = ({
   useEffect(() => sounds.stop, [sounds])
 
   const power = usePower()
+  const printing = usePrinting()
 
   const game = useGame(
     session,
@@ -105,6 +107,7 @@ export const GameScreen = ({
         playButton()
       }
     },
+    printing.watch,
   )
 
   /**
@@ -330,6 +333,9 @@ export const GameScreen = ({
         onRun={(input) => void game.run({ type: 'runTerminal', deviceId, input })}
         onInterrupt={() => void game.run({ type: 'interrupt', deviceId })}
         onConfigure={(input) => game.run({ type: 'configureNetwork', deviceId, ...input })}
+        onConfigurePrinter={(address) => game.run({ type: 'configurePrinter', deviceId, address })}
+        onRemovePrinter={() => void game.run({ type: 'removePrinter', deviceId })}
+        onPrintTestPage={() => void game.run({ type: 'printTestPage', deviceId })}
         onBrowse={(address) => void game.run({ type: 'browse', deviceId, address })}
         onConfigureRouter={(input) => game.run({ type: 'configureRouter', deviceId, ...input })}
         onSaveFile={(text) => game.run({ type: 'saveFile', deviceId, text })}
@@ -350,6 +356,7 @@ export const GameScreen = ({
       ) : (
         <PrinterPanel
           network={device.panel.network}
+          isPrinting={printing.isPrinting(device)}
           onConfigure={(input) =>
             game.run({ type: 'configureNetwork', deviceId: device.id, ...input })
           }
@@ -428,6 +435,7 @@ export const GameScreen = ({
               }
               renderScreen={(device) => renderScreen(device, false)}
               phaseOf={power.phaseOf}
+              isPrinting={printing.isPrinting}
               onPlace={layCable}
               onCommands={(commands) => game.run(...commands)}
               onPressPower={pressPower}

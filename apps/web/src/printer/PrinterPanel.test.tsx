@@ -14,9 +14,17 @@ const manual: NetworkInfo = {
   status: 'noInternet',
 }
 
-const setup = (network: Partial<NetworkInfo> = {}, accepted = true) => {
+const setup = (network: Partial<NetworkInfo> = {}, accepted = true, isPrinting = false) => {
   const onConfigure = vi.fn(async () => accepted)
-  render(<PrinterPanel network={{ ...manual, ...network }} onConfigure={onConfigure} />)
+
+  render(
+    <PrinterPanel
+      network={{ ...manual, ...network }}
+      isPrinting={isPrinting}
+      onConfigure={onConfigure}
+    />,
+  )
+
   return { onConfigure, user: userEvent.setup() }
 }
 
@@ -38,6 +46,14 @@ it('shows the settings', () => {
     '192.168.1.1',
     '02:00:00:00:00:0A',
   ])
+})
+
+it.each([
+  [false, 'Ready'],
+  [true, 'Printing…'],
+])('shows whether it is printing: %s', (isPrinting, title) => {
+  setup({}, true, isPrinting)
+  expect(screen.getByRole('heading').textContent).toBe(title)
 })
 
 it('shows when it has got no settings', () => {

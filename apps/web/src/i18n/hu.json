@@ -71,6 +71,7 @@
     "on": "{device} kapcsolója, világít",
     "off": "{device} kapcsolója, nem világít"
   },
+  "discardPages": "A kinyomtatott lapok kidobása, legfelül: {computer}",
   "noSignal": "Nincs jel",
   "leaveComputer": "Vissza a szobába",
   "commandLine": "Parancs",

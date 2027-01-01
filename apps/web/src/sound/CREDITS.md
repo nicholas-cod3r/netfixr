@@ -10,6 +10,8 @@ All sounds are published under [CC0 1.0](https://creativecommons.org/publicdomai
 | `power-button.mp3` | [Push button](https://freesound.org/people/xkeril/sounds/613919/) | xkeril |
 | `rocker-on.mp3`, `rocker-off.mp3` | [Power Strip Rocker Switch - Heavy Expressive Clicks](https://freesound.org/people/lihachoff/sounds/879759/) | lihachoff |
 | `relay-battery.mp3`, `relay-mains.mp3` | [12 Volt Solenoid Clicks](https://freesound.org/people/shdwtek/sounds/679204/) | shdwtek |
+| `printer.mp3` | [Laser printer multiple pages](https://freesound.org/people/SamsterBirdies/sounds/758569/) | SamsterBirdies |
+| `paper-bin.mp3` | [Throwing Paper Away Done](https://freesound.org/people/DeantheDinosauce/sounds/177853/) | DeantheDinosauce |
 
 `mistake.wav` and `success.wav` are not recordings. They were computed for this game.
 

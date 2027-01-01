@@ -32,6 +32,7 @@ const show = (view: VisibleState): Element =>
       refusedPort={null}
       renderScreen={() => null}
       phaseOf={() => undefined}
+      isPrinting={() => false}
       onPlace={vi.fn()}
       onCommands={vi.fn()}
       onPressPower={vi.fn()}

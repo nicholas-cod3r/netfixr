@@ -5,6 +5,7 @@ import type {
   DeviceKind,
   DispatchResult,
   NetworkInfo,
+  PrinterInfo,
   RouterInfo,
   SaveGame,
   TesterKind,
@@ -13,7 +14,9 @@ import type {
   VisibleState,
   VisibleTerminal,
   WaitingOnt,
+  WaitingPage,
   WaitingPing,
+  WaitingPrinter,
 } from '@netfixr/engine'
 import { z } from 'zod'
 
@@ -40,6 +43,18 @@ const waitingPingSchema = z.strictObject({
   sent: z.int().min(0),
 }) satisfies z.ZodType<WaitingPing>
 
+const waitingPageSchema = z.strictObject({
+  deviceId: id,
+  phase: z.literal('sendingPage'),
+  printed: z.int().min(0),
+}) satisfies z.ZodType<WaitingPage>
+
+const waitingPrinterSchema = z.strictObject({
+  deviceId: id,
+  phase: z.literal('warmingUp'),
+  starts: z.int().min(0),
+}) satisfies z.ZodType<WaitingPrinter>
+
 export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move'), roomId: id }),
   z.strictObject({ type: z.literal('plugCable'), cableId: id, end: endIndex, port: portRef }),
@@ -61,6 +76,11 @@ export const commandSchema = z.discriminatedUnion('type', [
     preferredDns: address,
     alternateDns: address,
   }),
+  z.strictObject({ type: z.literal('configurePrinter'), deviceId: id, address }),
+  z.strictObject({
+    type: z.enum(['removePrinter', 'printTestPage', 'discardPages']),
+    deviceId: id,
+  }),
   z.strictObject({ type: z.literal('browse'), deviceId: id, address: z.string().max(200) }),
   z.strictObject({
     type: z.literal('configureRouter'),
@@ -74,6 +94,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   }),
   waitingOntSchema.extend({ type: z.literal('advanceOnt') }),
   waitingPingSchema.extend({ type: z.literal('advancePing') }),
+  waitingPageSchema.extend({ type: z.literal('advancePrinting') }),
+  waitingPrinterSchema.extend({ type: z.literal('finishWarmUp') }),
   z.strictObject({ type: z.literal('placeTool'), toolId: id }),
   z.strictObject({ type: z.literal('packTool'), toolId: id }),
   z.strictObject({
@@ -172,6 +194,12 @@ const browserSchema = z.strictObject({
   ]),
 }) satisfies z.ZodType<VisibleBrowser>
 
+const printerInfoSchema = z.strictObject({
+  address: z.string(),
+  status: z.enum(['ready', 'offline']),
+  waiting: z.int().min(0),
+}) satisfies z.ZodType<PrinterInfo>
+
 const cableEndSchema = portRef.nullable() satisfies z.ZodType<CableEnd>
 
 const testerKindSchema = z.enum(['testerMain', 'testerRemote']) satisfies z.ZodType<TesterKind>
@@ -226,10 +254,12 @@ export const visibleStateSchema = z.strictObject({
           terminal: terminalSchema,
           network: networkInfoSchema,
           browser: browserSchema.optional(),
+          printer: printerInfoSchema.optional(),
           starts: z.int(),
         })
         .optional(),
       panel: z.strictObject({ network: networkInfoSchema, starts: z.int() }).optional(),
+      printedPages: z.array(z.string()).optional(),
       ont: z.enum(['starting', 'registering', 'online', 'lost']).optional(),
       lamps: z.array(z.boolean()).length(8).optional(),
     }),
@@ -250,7 +280,9 @@ export const visibleStateSchema = z.strictObject({
       roomId: id.nullable(),
     }),
   ),
-  waiting: z.array(z.union([waitingOntSchema, waitingPingSchema])),
+  waiting: z.array(
+    z.union([waitingOntSchema, waitingPingSchema, waitingPageSchema, waitingPrinterSchema]),
+  ),
 }) satisfies z.ZodType<VisibleState>
 
 export const dispatchResultSchema = z.strictObject({

@@ -1,10 +1,13 @@
 import type { Command, VisibleDevice, VisibleState } from '@netfixr/engine'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { playPlug } from './plug-sounds.ts'
+import { playBin } from './printer-sound.ts'
 import { BUTTON_TIME, createRoomSounds, TO_BATTERY_TIME, TO_MAINS_TIME } from './room-sounds.ts'
 import { playButton, playRelay, playRocker } from './switch-sounds.ts'
 
 vi.mock('./plug-sounds.ts', () => ({ playPlug: vi.fn() }))
+
+vi.mock('./printer-sound.ts', () => ({ playBin: vi.fn() }))
 
 vi.mock('./switch-sounds.ts', () => ({
   playButton: vi.fn(),
@@ -54,6 +57,11 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describe('room sounds', () => {
+  it('let the printed pages be heard as they fall into the bin', () => {
+    createRoomSounds().play({ type: 'discardPages', deviceId: 'printer' }, onMains, onMains)
+    expect(playBin).toHaveBeenCalledOnce()
+  })
+
   it.each([
     [{ ...pull, cableId: 'patch' }, 'patch', 'out'],
     [plug, 'power', 'in'],

@@ -1,4 +1,4 @@
-import type { NetworkInfo, VisibleDesktop } from '@netfixr/engine'
+import type { NetworkInfo, PrinterInfo, VisibleDesktop } from '@netfixr/engine'
 import { cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -21,6 +21,7 @@ interface Options {
   readonly tickets?: { readonly title: string; readonly content: string }
   readonly status?: NetworkInfo['status']
   readonly automatic?: boolean
+  readonly printer?: PrinterInfo
   /** What has been done on the desktop before. */
   readonly before?: readonly DesktopChange[]
   readonly accepted?: boolean
@@ -34,14 +35,18 @@ const setup = ({
   accepted = true,
   live = true,
   tickets,
+  printer,
 }: Options = {}) => {
   const [onRun, onConfigure] = [vi.fn(), vi.fn(async () => accepted)]
   const [onShutDown, onRestart, onBrowse] = [vi.fn(), vi.fn(), vi.fn()]
+  const [onRemovePrinter, onPrintTestPage] = [vi.fn(), vi.fn()]
+  const onConfigurePrinter = vi.fn(async () => accepted)
 
   const shown: VisibleDesktop = {
     system: 'windows',
     terminal: { entries: [], prompt: 'C:\\>' },
     network: { ...network, status, automatic },
+    ...(printer ? { printer } : {}),
     starts: 0,
   }
 
@@ -60,6 +65,9 @@ const setup = ({
         onRun={onRun}
         onInterrupt={vi.fn()}
         onConfigure={onConfigure}
+        onConfigurePrinter={onConfigurePrinter}
+        onRemovePrinter={onRemovePrinter}
+        onPrintTestPage={onPrintTestPage}
         onBrowse={onBrowse}
         onConfigureRouter={async () => true}
         onSaveFile={async () => true}
@@ -72,7 +80,18 @@ const setup = ({
   }
 
   render(<Owner />)
-  return { onRun, onConfigure, onBrowse, onShutDown, onRestart, user: userEvent.setup() }
+
+  return {
+    onRun,
+    onConfigure,
+    onConfigurePrinter,
+    onRemovePrinter,
+    onPrintTestPage,
+    onBrowse,
+    onShutDown,
+    onRestart,
+    user: userEvent.setup(),
+  }
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
@@ -115,6 +134,7 @@ describe('the start menu', () => {
     ['  SETT', 'Network & internet'],
     ['network', 'Network & internet'],
     ['ip', 'Ethernet'],
+    ['printer', 'Printers & scanners'],
   ])('finds a program or a setting by "%s"', async (query, heading) => {
     const { user } = setup()
     await user.click(button('Start'))
@@ -141,8 +161,8 @@ describe('the start menu', () => {
     const { user } = setup()
     await user.click(button('Start'))
     await user.keyboard('{Enter}')
-    await user.keyboard('printer{Enter}')
-    expect(screen.getByText('No results found for “printer”')).toBeTruthy()
+    await user.keyboard('camera{Enter}')
+    expect(screen.getByText('No results found for “camera”')).toBeTruthy()
     expect(windows()).toEqual([])
   })
 })
@@ -371,7 +391,8 @@ describe('the settings', () => {
       '02:00:00:00:00:0A',
     ])
 
-    await user.click(button('Network & internet'))
+    await user.click(within(screen.getByRole('heading', { name: /Ethernet$/ })).getByRole('button'))
+
     expect(screen.queryByRole('definition')).toBeNull()
   })
 
@@ -452,6 +473,97 @@ describe('automatic addresses', () => {
     expect(document.activeElement).toBe(assignment())
     await user.selectOptions(assignment(), 'manual')
     expect(field('IP address').value).toBe('192.168.10.22')
+  })
+})
+
+describe('the areas of the settings', () => {
+  const area = (name: string) =>
+    within(screen.getByRole('navigation', { name: 'Settings' })).getByRole('button', { name })
+
+  it('lead to their first page, and show where the player is', async () => {
+    const { user } = setup({ before: [showSettings('ethernet')] })
+    const [devices, network] = [area('Bluetooth & devices'), area('Network & internet')]
+    const current = () => [devices, network].map((item) => item.getAttribute('aria-current'))
+    expect(current()).toEqual([null, 'true'])
+    await user.click(devices)
+    expect(current()).toEqual(['true', null])
+    expect(button(/^Printers & scanners/).textContent).toContain('No printer has been added')
+    await user.click(network)
+    expect(button(/^Ethernet/)).toBeTruthy()
+  })
+})
+
+describe('the settings of the printer', () => {
+  const before = [showSettings('printers')]
+
+  const printer = (change: Partial<PrinterInfo> = {}): PrinterInfo => ({
+    address: '192.168.1.30',
+    status: 'ready',
+    waiting: 0,
+    ...change,
+  })
+
+  const address = () => field('IP address of the printer')
+
+  it('are reached through the devices, and lead back there', async () => {
+    const { user } = setup({ before: [showSettings('devices')], printer: printer() })
+    expect(button(/^Printers & scanners/).textContent).toContain('Network printer')
+    await user.click(button(/^Printers & scanners/))
+    const heading = screen.getByRole('heading', { name: /Printers & scanners$/ })
+    await user.click(within(heading).getByRole('button'))
+    expect(button(/^Printers & scanners/)).toBeTruthy()
+  })
+
+  it.each([
+    ['ready', 'Ready', 'can be reached'],
+    ['offline', 'Offline', 'No printer answers'],
+  ] as const)('tell when it is %s', (status, name, detail) => {
+    setup({ before, printer: printer({ status, waiting: 2 }) })
+    const { textContent } = screen.getByRole('region')
+    expect(textContent).toContain(`Network printer: ${name}`)
+    expect(textContent).toContain(detail)
+    expect(textContent).toContain('print queue: 2')
+  })
+
+  it('let a printer be added', async () => {
+    const { user, onConfigurePrinter } = setup({ before })
+    await user.click(button('Add a printer'))
+    expect(popup('Add a printer')).not.toBeNull()
+    expect(document.activeElement).toBe(address())
+    await user.keyboard('192.168.1.30{Enter}')
+    expect(onConfigurePrinter.mock.calls).toEqual([['192.168.1.30']])
+    expect(popup('Add a printer')).toBeNull()
+  })
+
+  it('let its address be changed, and corrected when it is refused', async () => {
+    const { user } = setup({ before, printer: printer(), accepted: false })
+    await user.click(button('Change the IP address of the printer'))
+    expect(popup('Change the IP address')).not.toBeNull()
+    await user.keyboard('x{Enter}')
+    expect(address().value).toBe('192.168.1.30x')
+    await user.click(button('Cancel'))
+    await user.click(button('Change the IP address of the printer'))
+    expect(address().value).toBe('192.168.1.30')
+  })
+
+  it.each([
+    [1, 'ready', 'is being sent to the printer'],
+    [0, 'ready', 'has been sent to the printer'],
+    [1, 'offline', 'waits until the printer can be reached'],
+  ] as const)('say that a test page (%i, %s) %s', async (waiting, status, message) => {
+    const { user, onPrintTestPage } = setup({ before, printer: printer({ waiting, status }) })
+    expect(screen.queryByRole('status')).toBeNull()
+    await user.click(button('Print test page'))
+    expect(onPrintTestPage).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status').textContent).toContain(message)
+  })
+
+  it('let the printer be removed', async () => {
+    const { user, onRemovePrinter } = setup({ before, printer: printer() })
+    await user.click(button('Print test page'))
+    await user.click(button('Remove the printer'))
+    expect(onRemovePrinter).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })
 

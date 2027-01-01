@@ -1,5 +1,6 @@
 import type { Command, VisibleState } from '@netfixr/engine'
 import { playPlug } from './plug-sounds.ts'
+import { playBin } from './printer-sound.ts'
 import { playButton, playRelay, playRocker } from './switch-sounds.ts'
 
 /** The relay of a UPS answers its own button only when that has been heard. */
@@ -104,14 +105,22 @@ export const createRoomSounds = (): RoomSounds => {
         case 'saveFile':
         case 'closeEditor':
         case 'configureNetwork':
+        case 'configurePrinter':
+        case 'removePrinter':
+        case 'printTestPage':
         case 'browse':
         case 'configureRouter':
         case 'advanceOnt':
         case 'advancePing':
+        case 'advancePrinting':
+        case 'finishWarmUp':
         case 'shutDown':
         case 'restart':
         case 'startSystem':
         case 'callTechnician':
+          return
+        case 'discardPages':
+          playBin()
           return
         case 'placeTool':
 

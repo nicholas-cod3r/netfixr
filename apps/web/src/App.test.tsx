@@ -4,7 +4,10 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import { CLOSING_TIME, DARK_TIME, STARTING_TIME, WARM_UP_TIME } from './desktop/use-power.ts'
+import { PRINT_TIMES } from './game/use-game.ts'
+import { PRINTING_TIME } from './printer/use-printing.ts'
 import { playPlug } from './sound/plug-sounds.ts'
+import { playPrinter } from './sound/printer-sound.ts'
 import { playSignal } from './sound/signal-sounds.ts'
 import { playButton } from './sound/switch-sounds.ts'
 import { pointer, sizeScene } from './test-support/render-room.ts'
@@ -19,6 +22,12 @@ import {
 
 vi.mock('./sound/plug-sounds.ts', () => ({ playPlug: vi.fn() }))
 
+vi.mock('./sound/printer-sound.ts', () => ({
+  playBin: vi.fn(),
+  playPrinter: vi.fn(),
+  stopPrinter: vi.fn(),
+}))
+
 vi.mock('./sound/signal-sounds.ts', () => ({ playSignal: vi.fn() }))
 
 vi.mock('./sound/switch-sounds.ts', () => ({
@@ -31,6 +40,7 @@ const ticket = findTicket('no-internet-secretariat')!
 const powerTicket = findTicket('computer-does-not-start')!
 const wallTicket = findTicket('broken-wall-cable')!
 const addressTicket = findTicket('wrong-ip-address')!
+const printerTicket = findTicket('printer-not-found')!
 const namesTicket = findTicket('no-name-resolution')!
 
 const setup = (openSession: OpenSession = openLocalSession) => {
@@ -547,6 +557,68 @@ describe('playing', () => {
     expect(printer.textContent).toBe('')
     fireEvent.click(printer)
     expect(screen.getByRole('dialog', { name: 'PRN-01' }).textContent).toBe('PRN-01')
+  })
+
+  it('prints a page that can be thrown away, on a printer that was removed and added again', async () => {
+    const { user } = await play(printerTicket)
+    const openPrinters = () => user.keyboard('print{Enter}')
+    const page = () => document.querySelector('.printed-page')?.textContent
+    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await user.click(button('Start'))
+    await openPrinters()
+    const monitor = within(screen.getByRole('dialog', { name: 'PC-02' }))
+    expect(monitor.getByText(/^Network printer/).textContent).toContain('Offline')
+    await user.click(monitor.getByRole('button', { name: 'Remove the printer' }))
+    await user.click(await monitor.findByRole('button', { name: 'Add a printer' }))
+    await user.keyboard('192.168.1.103{Enter}')
+    const print = await monitor.findByRole('button', { name: 'Print test page' })
+    expect(monitor.getByText(/^Network printer/).textContent).toContain('Ready')
+    const queue = () => monitor.getByText(/print queue/).textContent
+    stopTime()
+    fireEvent.click(print)
+    await wait(0)
+    expect([queue(), page()]).toEqual([expect.stringContaining('queue: 1'), undefined])
+    await wait(PRINT_TIMES.sendingPage)
+    expect([queue(), page()]).toEqual([expect.stringContaining('queue: 0'), 'Test pagePC-02'])
+    expect(playPrinter).toHaveBeenCalledOnce()
+    fireEvent.click(button('Back to the room'))
+    const printer = button('Use PRN-01')
+    expect(printer.textContent).toBe('Printing…192.168.1.103')
+    fireEvent.click(printer)
+    const heading = () => screen.getByRole('heading', { name: /^(Printing…|Ready)$/ }).textContent
+    expect(heading()).toBe('Printing…')
+    await wait(PRINTING_TIME)
+    expect([heading(), printer.textContent]).toEqual(['Ready', 'Ready192.168.1.103'])
+    fireEvent.click(button('Back to the room'))
+    fireEvent.click(button('Throw away the printed pages, PC-02 on top'))
+    await wait(0)
+    expect(page()).toBeUndefined()
+  })
+
+  it('shows the printer on a computer as offline until it is warm', async () => {
+    const { user } = await play(namesTicket)
+    await user.click(button('Secretariat'))
+    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    await user.click(button('Start'))
+    await user.keyboard('print{Enter}')
+    await user.click(button('Back to the room'))
+    // As it is seen on the monitor in the room.
+    const status = () => screen.getByText(/^Network printer/).textContent
+    expect(status()).toBe('Network printer: Ready')
+    stopTime()
+    fireEvent.click(button('Power button of PRN-01, light on'))
+    await wait(CLOSING_TIME)
+    fireEvent.click(button('Power button of PRN-01, light off'))
+    await wait(0)
+    await wait(DARK_TIME + WARM_UP_TIME - 100)
+
+    expect([status(), screen.getByText('Starting…')]).toEqual([
+      'Network printer: Offline',
+      expect.anything(),
+    ])
+
+    await wait(200)
+    expect([status(), screen.queryByText('Starting…')]).toEqual(['Network printer: Ready', null])
   })
 
   it('lets the printer warm up before it can be used', async () => {

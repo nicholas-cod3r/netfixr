@@ -550,6 +550,52 @@ test('there is internet only when the ONT is registered with the provider', asyn
   await expect(lamps).toHaveAccessibleName('Lamps of ISP-01, lit: POWER, PON')
 })
 
+test('the player finds the printer that got a new address, and the waiting page comes out', async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const field = (name: string) => page.getByRole('textbox', { name, exact: true })
+
+  const openPrinters = async (computer: string): Promise<void> => {
+    await button(`Use ${computer}`).click()
+    await button('Start').click()
+    await page.keyboard.type('printer')
+    await page.keyboard.press('Enter')
+  }
+
+  await startTicket(page, /^Nobody can print/, 'Secretariat')
+  await expect(button('Use PRN-01')).toContainText('192.168.1.103')
+  await openPrinters('PC-02')
+  const monitor = page.getByRole('dialog', { name: 'PC-02' })
+  await expect(monitor).toContainText('Network printer: Offline')
+  await button('Print test page').click()
+  await expect(monitor).toContainText('Documents in the print queue: 1')
+  await button('Back to the room').click()
+  await expect(page.locator('.printed-page')).toBeHidden()
+
+  await button('Use PRN-01').click()
+  await button('Network settings').click()
+  await page.getByRole('combobox', { name: 'IP assignment' }).selectOption('Manual')
+  await field('IP address').fill('192.168.1.30')
+  await button('Save').click()
+  await button('Back to the room').click()
+  await expect(page.locator('.printed-page')).toContainText('PC-02')
+
+  await button('Open-plan office').click()
+  await openPrinters('PC-01')
+  await expect(page.getByRole('dialog')).toContainText('Network printer: Ready')
+  await button('Print test page').click()
+  await expect(page.getByRole('dialog')).toContainText('Documents in the print queue: 1')
+  await expect(page.getByRole('dialog')).toContainText('Documents in the print queue: 0')
+  await button('Back to the room').click()
+  await button('Secretariat').click()
+  await expect(page.locator('.printed-page').last()).toContainText('PC-01')
+  await button('Throw away the printed pages, PC-01 on top').click()
+  await expect(page.locator('.printed-page')).toHaveCount(0)
+  await closeTicket(page)
+  await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
+})
+
 test('the game can be switched to Hungarian', async ({ page }) => {
   await page.getByRole('combobox').selectOption('hu')
   await page.getByRole('button', { name: 'PC-04 használata' }).click()

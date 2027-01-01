@@ -69,7 +69,7 @@ We found none that covers the whole operation of a small office, from the cable 
 | 4 | Wrong static IP address | Windows | done |
 | 5 | There is an IP address but no name resolution: wrong DNS | Linux | done |
 | 6 | The new computer gets no address: the DHCP range is full | router | done |
-| 7 | Nobody can print: the printer got a new address | printer, DHCP | planned |
+| 7 | Nobody can print: the printer got a new address | printer, DHCP | done |
 | 8 | Connecting a new workstation from end to end | physical, Windows, printer | planned |
 | 9 | The WiFi password has changed | WiFi, router | planned |
 | 10 | Weak WiFi signal: installing an access point | physical, WiFi | planned |

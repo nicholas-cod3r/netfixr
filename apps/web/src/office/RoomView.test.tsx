@@ -119,6 +119,7 @@ const setup = (
         renderScreen={({ label, powerLight }) => (powerLight === 'on' ? <b>{label}</b> : null)}
         {...{ spots, carry, onPlace, onCommands, onPressPower, onUseDevice, refusedPort }}
         phaseOf={() => phase}
+        isPrinting={() => false}
       />
     )
   }

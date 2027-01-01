@@ -101,11 +101,21 @@ export interface NetworkInfo {
 
 export type OperatingSystem = 'windows' | 'linux'
 
+/**
+ * The printer that has been added to a computer. All that the computer knows about it is where it is.
+ *
+ * Simplification: there can only be one, and only on Windows.
+ */
+export interface PrinterSettings {
+  readonly address: string
+}
+
 /** Installed beside the system that is running, with settings of its own. */
 export interface OtherSystem {
   readonly system: OperatingSystem
   readonly network?: NetworkConfig
   readonly automatic?: boolean
+  readonly printer?: PrinterSettings
 }
 
 export interface Device {
@@ -126,6 +136,8 @@ export interface Device {
   readonly system?: OperatingSystem
   /** Computers with two systems only. The player chooses between them when the computer starts. */
   readonly otherSystem?: OtherSystem
+  /** Computers only. */
+  readonly printer?: PrinterSettings
   /** Routers only. A router also answers questions about names. */
   readonly router?: RouterSettings
   /** Devices with a power button or switch only: whether it is on. The others run on their own. */
@@ -204,6 +216,22 @@ export interface WaitingPing {
   readonly sent: number
 }
 
+/** A page that a computer is sending to its printer. It comes out by itself after a while. */
+export interface WaitingPage {
+  readonly deviceId: string
+  readonly phase: 'sendingPage'
+  /** How many pages of the computer have come out before. */
+  readonly printed: number
+}
+
+/** A printer that has been turned on and is still getting warm. */
+export interface WaitingPrinter {
+  readonly deviceId: string
+  readonly phase: 'warmingUp'
+  /** How many times it has been started, as in the state. */
+  readonly starts: number
+}
+
 export interface Terminal {
   readonly entries: readonly TerminalEntry[]
   /** Linux only: where the player is among the files. */
@@ -239,6 +267,14 @@ export interface GameState {
   readonly starts: Readonly<Record<string, number>>
   /** The ONTs that have power. */
   readonly onts: Readonly<Record<string, OntPhase>>
+  /** Which start of each printer was the last one after which it got warm, as counted in `starts`. */
+  readonly warmedUp: Readonly<Record<string, number>>
+  /** How many pages each computer has not sent to its printer yet. */
+  readonly waitingPages: Readonly<Record<string, number>>
+  /** How many pages of each computer have come out of a printer, also if they have been thrown away. */
+  readonly sentPages: Readonly<Record<string, number>>
+  /** The pages that lie on each printer, the last one on top: the names of the computers on them. */
+  readonly printedPages: Readonly<Record<string, readonly string[]>>
 }
 
 export type Goal =
@@ -249,6 +285,8 @@ export type Goal =
       /** An address or a name. */
       readonly target: string
     }
+  /** What the computer prints comes out of that printer. */
+  | { readonly type: 'canPrint'; readonly deviceId: string; readonly printerId: string }
 
 export interface Scenario {
   readonly id: string
@@ -278,6 +316,10 @@ export const createInitialState = (scenario: Scenario): GameState =>
         browsers: {},
         starts: {},
         onts: {},
+        warmedUp: {},
+        waitingPages: {},
+        sentPages: {},
+        printedPages: {},
       }),
     ),
   )

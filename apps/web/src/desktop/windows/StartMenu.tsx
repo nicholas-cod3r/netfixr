@@ -48,6 +48,13 @@ const ownEntries: readonly Entry[] = [
       'ip address ipv4 subnet mask default gateway static automatic dhcp network adapter dns server',
     open: showSettings('ethernet'),
   },
+  {
+    program: 'settings',
+    title: 'Printers & scanners settings',
+    kind: 'System settings',
+    keywords: 'bluetooth devices add a printer printing print queue test page',
+    open: showSettings('printers'),
+  },
 ]
 
 const search = (entries: readonly Entry[], query: string): readonly Entry[] =>

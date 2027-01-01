@@ -1,0 +1,40 @@
+{
+  "reserved-address": [
+    { "type": "browse", "deviceId": "pc-04", "address": "192.168.1.1" },
+    {
+      "type": "configureRouter",
+      "deviceId": "pc-04",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.199",
+      "reservations": [{ "mac": "02:B6:58:0E:D3:41", "ip": "192.168.1.30" }]
+    },
+    { "type": "move", "roomId": "secretariat" },
+    { "type": "shutDown", "deviceId": "printer-01" },
+    { "type": "pressPower", "deviceId": "printer-01" }
+  ],
+  "address-set-on-the-printer": [
+    { "type": "move", "roomId": "secretariat" },
+    { "type": "printTestPage", "deviceId": "pc-02" },
+    {
+      "type": "configureNetwork",
+      "deviceId": "printer-01",
+      "automatic": false,
+      "ip": "192.168.1.30",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "preferredDns": "",
+      "alternateDns": ""
+    }
+  ],
+  "new-address-on-the-computers": [
+    { "type": "move", "roomId": "secretariat" },
+    { "type": "configurePrinter", "deviceId": "pc-02", "address": "192.168.1.103" },
+    { "type": "printTestPage", "deviceId": "pc-02" },
+    { "type": "move", "roomId": "open-office" },
+    { "type": "removePrinter", "deviceId": "pc-01" },
+    { "type": "configurePrinter", "deviceId": "pc-01", "address": "192.168.1.103" }
+  ]
+}

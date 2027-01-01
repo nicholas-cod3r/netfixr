@@ -57,6 +57,8 @@ export interface Messages {
   readonly openTerminal: (device: string) => string
   readonly powerButton: (device: string, light: PowerLight | null) => string
   readonly rockerSwitch: (device: string, light: PowerLight | null) => string
+  /** `computer` is the one that has printed the page on top. */
+  readonly discardPages: (computer: string) => string
   readonly noSignal: string
   readonly leaveComputer: string
   readonly commandLine: string
@@ -124,6 +126,7 @@ const createMessages = (texts: typeof en): Messages => ({
   powerButton: (device, light) => fill(texts.powerButton[light ?? 'off'], { device }),
   rockerSwitch: (device, light) =>
     fill(texts.rockerSwitch[light === 'on' ? 'on' : 'off'], { device }),
+  discardPages: (computer) => fill(texts.discardPages, { computer }),
   cableEnd: (cable, end, place) => {
     const values = { cable: capitalize(cable), end }
     return place === null

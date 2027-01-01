@@ -15,13 +15,25 @@ interface Props {
   readonly placed: PlacedDevice
   readonly side: RackSide
   readonly phase: PowerPhase | undefined
+  /** Printers only, just as what happens to their pages. */
+  readonly isPrinting: boolean
   readonly t: Messages
   readonly onUse: (position: Point) => void
   readonly onPressPower: () => void
+  readonly onDiscardPages: () => void
 }
 
 /** The body of a device. Ports are drawn separately, on top, because cables attach to them. */
-export const DeviceShape = ({ placed, side, phase, t, onUse, onPressPower }: Props) => {
+export const DeviceShape = ({
+  placed,
+  side,
+  phase,
+  isPrinting,
+  t,
+  onUse,
+  onPressPower,
+  onDiscardPages,
+}: Props) => {
   switch (placed.device.kind) {
     case 'workstation':
       return <Workstation placed={placed} t={t} onUse={onUse} onPressPower={onPressPower} />
@@ -29,7 +41,15 @@ export const DeviceShape = ({ placed, side, phase, t, onUse, onPressPower }: Pro
       return <Laptop placed={placed} t={t} onUse={onUse} onPressPower={onPressPower} />
     case 'printer':
       return (
-        <Printer placed={placed} phase={phase} t={t} onUse={onUse} onPressPower={onPressPower} />
+        <Printer
+          placed={placed}
+          phase={phase}
+          isPrinting={isPrinting}
+          t={t}
+          onUse={onUse}
+          onPressPower={onPressPower}
+          onDiscardPages={onDiscardPages}
+        />
       )
     case 'ont':
       return <Ont placed={placed} side={side} t={t} />

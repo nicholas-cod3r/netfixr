@@ -26,6 +26,10 @@ describe('commandSchema', () => {
       preferredDns: '',
       alternateDns: '',
     },
+    { type: 'configurePrinter', deviceId: 'pc', address: '192.168.1.30' },
+    { type: 'removePrinter', deviceId: 'pc' },
+    { type: 'printTestPage', deviceId: 'pc' },
+    { type: 'discardPages', deviceId: 'printer' },
     { type: 'browse', deviceId: 'pc', address: '192.168.1.1' },
     {
       type: 'configureRouter',
@@ -39,6 +43,8 @@ describe('commandSchema', () => {
     },
     { type: 'advanceOnt', deviceId: 'ont', phase: 'starting' },
     { type: 'advancePing', deviceId: 'pc', phase: 'nextPacket', sent: 1 },
+    { type: 'advancePrinting', deviceId: 'pc', phase: 'sendingPage', printed: 0 },
+    { type: 'finishWarmUp', deviceId: 'printer', phase: 'warmingUp', starts: 1 },
     { type: 'placeTool', toolId: 'tester' },
     { type: 'packTool', toolId: 'tester' },
     { type: 'callTechnician', port, fault: 'brokenWire' },
@@ -85,10 +91,44 @@ describe('visibleStateSchema', () => {
     waiting: [
       { deviceId: 'ont', phase: 'registering' },
       { deviceId: 'pc', phase: 'noAnswer', sent: 0 },
+      { deviceId: 'pc', phase: 'sendingPage', printed: 3 },
+      { deviceId: 'printer', phase: 'warmingUp', starts: 1 },
     ],
   }
 
   it('accepts a view', () => expect(visibleStateSchema.parse(view)).toEqual(view))
+
+  it('accepts the printer of a computer, and the pages on a printer', () => {
+    const device = { ports: [], powerLight: 'on', powerButton: true, rocker: null }
+
+    const network = {
+      mac: '',
+      automatic: false,
+      ip: '',
+      mask: '',
+      gateway: '',
+      dns: [],
+      status: 'connected',
+    }
+
+    const desktop = {
+      system: 'windows',
+      terminal: { entries: [], prompt: '' },
+      network,
+      printer: { address: '192.168.1.30', status: 'offline', waiting: 2 },
+      starts: 0,
+    }
+
+    const office = {
+      ...view,
+      devices: [
+        { ...device, id: 'pc', kind: 'workstation', label: 'PC', desktop },
+        { ...device, id: 'printer', kind: 'printer', label: 'PRN', printedPages: ['PC'] },
+      ],
+    }
+
+    expect(visibleStateSchema.parse(office)).toEqual(office)
+  })
 
   it('rejects leaked hidden state', () =>
     expect(visibleStateSchema.safeParse({ ...view, goals: [] }).success).toBe(false))

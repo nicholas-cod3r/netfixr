@@ -1,3 +1,4 @@
+import { formatIp } from './address.ts'
 import { findOpenRouter } from './browser.ts'
 import { isComputer, withDefaultSystem, withOtherSystem } from './computer.ts'
 import { dropAddress, settleAddresses } from './dhcp.ts'
@@ -10,9 +11,16 @@ import type {
   OperatingSystem,
   PortRef,
   WaitingOnt,
+  WaitingPage,
   WaitingPing,
+  WaitingPrinter,
 } from './model.ts'
-import { readNetworkSettings, type NetworkInput, type SettingsError } from './network-settings.ts'
+import {
+  readAddress,
+  readNetworkSettings,
+  type NetworkInput,
+  type SettingsError,
+} from './network-settings.ts'
 import { advanceOnt, settleOnts } from './ont.ts'
 import {
   connectorFor,
@@ -22,6 +30,13 @@ import {
   switchOffUnpowered,
   withoutKeys,
 } from './power.ts'
+import {
+  advancePrinting,
+  discardPages,
+  finishWarmUp,
+  printTestPage,
+  withPrinter,
+} from './printing.ts'
 import { fail, ok, type Result } from './result.ts'
 import { readRouterSettings, type RouterInput } from './router-settings.ts'
 import { advancePing, execute, interrupt, terminalOf, withTerminal } from './terminal.ts'
@@ -63,6 +78,11 @@ export type Command =
     }
   /** Replaces the network settings of a Windows computer or a printer. */
   | ({ readonly type: 'configureNetwork'; readonly deviceId: string } & NetworkInput)
+  /** Adds a printer to a Windows computer, or changes the address of the one that it has. */
+  | { readonly type: 'configurePrinter'; readonly deviceId: string; readonly address: string }
+  | { readonly type: 'removePrinter' | 'printTestPage'; readonly deviceId: string }
+  /** Throws away all the pages that lie on a printer. */
+  | { readonly type: 'discardPages'; readonly deviceId: string }
   /** Opens an address in the browser of a computer. */
   | { readonly type: 'browse'; readonly deviceId: string; readonly address: string }
   /** Saves the settings of the router whose page is open in the browser of a computer. */
@@ -74,6 +94,10 @@ export type Command =
   | ({ readonly type: 'advanceOnt' } & WaitingOnt)
   /** The same for a ping that sends its packets one after the other. */
   | ({ readonly type: 'advancePing' } & WaitingPing)
+  /** The same for a page that is on its way to a printer. */
+  | ({ readonly type: 'advancePrinting' } & WaitingPage)
+  /** The same for a printer that has been turned on. */
+  | ({ readonly type: 'finishWarmUp' } & WaitingPrinter)
   /** Puts a tool into the current room, from the bag or from where it was left. */
   | { readonly type: 'placeTool'; readonly toolId: string }
   /** Puts a tool into the bag. */
@@ -138,6 +162,33 @@ const findRunningComputer = (state: GameState, deviceId: string): Result<Device,
 
 const hasNetworkSettings = (device: Device): boolean =>
   isComputer(device) || device.kind === 'printer'
+
+/**
+ * For what is set in a window. On Linux there is none: some settings are in files, and it cannot print.
+ */
+const findRunningWindows = (state: GameState, deviceId: string): Result<Device, CommandError> => {
+  const computer = findRunningComputer(state, deviceId)
+  return computer.ok && computer.value.system === 'linux' ? fail('notHere') : computer
+}
+
+/** Refuses only what cannot be an address. Whether there is a printer at it is for the player to see. */
+const configurePrinter = (
+  state: GameState,
+  deviceId: string,
+  address: string,
+): Result<GameState, CommandError> => {
+  const computer = findRunningWindows(state, deviceId)
+
+  if (!computer.ok) {
+    return computer
+  }
+
+  const ip = readAddress(address)
+
+  return ip === null
+    ? fail('invalidIp')
+    : ok(withPrinter(state, computer.value, { address: formatIp(ip) }))
+}
 
 const configureRouter = (
   state: GameState,
@@ -444,6 +495,37 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
         : network
     }
 
+    case 'configurePrinter':
+      return configurePrinter(state, command.deviceId, command.address)
+
+    case 'removePrinter':
+
+    case 'printTestPage': {
+      const computer = findRunningWindows(state, command.deviceId)
+
+      if (!computer.ok) {
+        return computer
+      }
+
+      if (!computer.value.printer) {
+        return fail('notHere')
+      }
+
+      return ok(
+        command.type === 'removePrinter'
+          ? withPrinter(state, computer.value, undefined)
+          : printTestPage(state, computer.value),
+      )
+    }
+
+    case 'discardPages': {
+      const printer = findDeviceHere(state, command.deviceId)
+
+      return printer && state.printedPages[printer.id]
+        ? ok(discardPages(state, printer))
+        : fail('notHere')
+    }
+
     case 'browse': {
       const computer = findRunningComputer(state, command.deviceId)
 
@@ -467,6 +549,16 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
     case 'advancePing': {
       const advanced = advancePing(state, command)
       return advanced ? ok(advanced) : fail('nothingHappens')
+    }
+
+    case 'advancePrinting': {
+      const advanced = advancePrinting(state, command)
+      return advanced ? ok(advanced) : fail('nothingHappens')
+    }
+
+    case 'finishWarmUp': {
+      const warm = finishWarmUp(state, command)
+      return warm ? ok(warm) : fail('nothingHappens')
     }
 
     case 'placeTool':

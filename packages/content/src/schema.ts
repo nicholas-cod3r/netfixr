@@ -28,6 +28,8 @@ const routerSchema = z.strictObject({
     .default([]),
 })
 
+const printerSchema = z.strictObject({ address: z.ipv4() })
+
 /** The office as it is when everything works. Tickets start from it and break something. */
 export const officeSchema = z.strictObject({
   /** Raise it whenever the office changes, so that old saves of all its tickets are recognised. */
@@ -73,11 +75,13 @@ export const officeSchema = z.strictObject({
           system: systemSchema,
           network: networkSchema.optional(),
           automatic: z.boolean().optional(),
+          printer: printerSchema.optional(),
         })
         .optional(),
       network: networkSchema.optional(),
       mac: macSchema.optional(),
       automatic: z.boolean().optional(),
+      printer: printerSchema.optional(),
       router: routerSchema.optional(),
       on: z.boolean().optional(),
     }),
@@ -130,6 +134,7 @@ const ticketSchema = z.strictObject({
           deviceId: id,
           target: z.ipv4().or(z.hostname()),
         }),
+        z.strictObject({ type: z.literal('canPrint'), deviceId: id, printerId: id }),
       ]),
     )
     .min(1),
@@ -240,8 +245,10 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
   }
 
   for (const goal of scenario.goals) {
-    if (!devices.has(goal.deviceId)) {
-      errors.push(`goal: unknown device ${goal.deviceId}`)
+    const used = goal.type === 'canPrint' ? [goal.deviceId, goal.printerId] : [goal.deviceId]
+
+    for (const deviceId of used.filter((item) => !devices.has(item))) {
+      errors.push(`goal: unknown device ${deviceId}`)
     }
   }
 

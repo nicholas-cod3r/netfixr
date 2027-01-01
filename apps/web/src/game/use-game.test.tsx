@@ -28,7 +28,7 @@ const setup = (overrides: Partial<GameSession>) => {
   return {
     onAccepted,
     onRefused,
-    ...renderHook(() => useGame(session, view('start'), onAccepted, onRefused)),
+    ...renderHook(() => useGame(session, view('start'), onAccepted, onRefused, vi.fn())),
   }
 }
 

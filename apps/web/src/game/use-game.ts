@@ -4,9 +4,12 @@ import type {
   PortRef,
   VisibleState,
   WaitingOnt,
+  WaitingPage,
   WaitingPing,
+  WaitingPrinter,
 } from '@netfixr/engine'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { DARK_TIME, WARM_UP_TIME } from '../desktop/use-power.ts'
 import type { Notice } from '../i18n/messages.ts'
 
 /** How long an ONT is busy with each. A real one needs a minute or so for both together. */
@@ -22,9 +25,29 @@ export const PING_TIMES: Readonly<Record<WaitingPing['phase'], number>> = {
   noAnswer: 4000,
 }
 
-const waitingTimes = { ...ONT_TIMES, ...PING_TIMES }
+/** How long a page is in the queue of a computer before the printer has it. */
+export const PRINT_TIMES: Readonly<Record<WaitingPage['phase'], number>> = { sendingPage: 3000 }
+
+/** As long as the screen of the printer shows that it is starting. */
+export const WARM_UP_TIMES: Readonly<Record<WaitingPrinter['phase'], number>> = {
+  warmingUp: DARK_TIME + WARM_UP_TIME,
+}
+
+const waitingTimes = { ...ONT_TIMES, ...PING_TIMES, ...PRINT_TIMES, ...WARM_UP_TIMES }
 
 type Waiting = VisibleState['waiting'][number]
+
+const toCommand = (item: Waiting): Command => {
+  if ('sent' in item) {
+    return { type: 'advancePing', ...item }
+  }
+
+  if ('starts' in item) {
+    return { type: 'finishWarmUp', ...item }
+  }
+
+  return 'printed' in item ? { type: 'advancePrinting', ...item } : { type: 'advanceOnt', ...item }
+}
 
 export interface Game {
   readonly view: VisibleState
@@ -48,6 +71,8 @@ export const useGame = (
   initialView: VisibleState,
   onAccepted: (command: Command, before: VisibleState, after: VisibleState) => void,
   onRefused: (command: Command) => void,
+  /** Something has changed by itself, as time passes. */
+  onAdvanced: (before: VisibleState, after: VisibleState) => void,
 ): Game => {
   const [view, setView] = useState(initialView)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -78,12 +103,11 @@ export const useGame = (
   const advance = useEffectEvent((item: Waiting): void => {
     queue.current = queue.current
       .then(async () => {
-        const { view } = await session.dispatch(
-          'sent' in item ? { type: 'advancePing', ...item } : { type: 'advanceOnt', ...item },
-        )
-
+        const before = latest.current
+        const { view } = await session.dispatch(toCommand(item))
         latest.current = view
         setView(view)
+        onAdvanced(before, view)
       })
       .catch(() => undefined)
   })

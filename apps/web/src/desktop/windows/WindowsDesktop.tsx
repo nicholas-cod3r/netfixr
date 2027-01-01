@@ -30,6 +30,9 @@ export const WindowsDesktop = ({
   onRun,
   onInterrupt,
   onConfigure,
+  onConfigurePrinter,
+  onRemovePrinter,
+  onPrintTestPage,
   onBrowse,
   onConfigureRouter,
   onShutDown,
@@ -52,6 +55,12 @@ export const WindowsDesktop = ({
         onEdit={(edit) => onChange((current) => ({ ...current, edit }))}
         onPage={(page) => onChange((current) => ({ ...current, page }))}
         onSave={onConfigure}
+        printer={shown.printer}
+        printerEdit={state.printerEdit}
+        onPrinterEdit={(printerEdit) => onChange((current) => ({ ...current, printerEdit }))}
+        onSavePrinter={onConfigurePrinter}
+        onRemovePrinter={onRemovePrinter}
+        onPrintTestPage={onPrintTestPage}
       />
     ),
     browser: (

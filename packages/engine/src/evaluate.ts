@@ -3,6 +3,7 @@ import type { GameState, Goal } from './model.ts'
 import { resolve } from './names.ts'
 import { ping } from './network.ts'
 import { isRunning } from './power.ts'
+import { findPrinter } from './printing.ts'
 import { findDevice } from './topology.ts'
 
 /**
@@ -22,6 +23,11 @@ const isMet = (state: GameState, goal: Goal): boolean => {
 
   if (goal.type === 'isRunning') {
     return isRunning(state, device)
+  }
+
+  if (goal.type === 'canPrint') {
+    // Nobody has to wait for a printer to get warm.
+    return findPrinter(state, device)?.id === goal.printerId
   }
 
   const target = resolve(state, device, goal.target)

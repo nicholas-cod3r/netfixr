@@ -10,9 +10,14 @@ export const isComputer = (device: Device): device is Computer =>
 export const systemOf = (device: Device): OperatingSystem => device.system ?? 'windows'
 
 /** An address that a router has given does not outlive the system that has asked for it. */
-const settingsOf = ({ automatic, network }: Pick<Device, 'automatic' | 'network'>) => ({
+const settingsOf = ({
+  automatic,
+  network,
+  printer,
+}: Pick<Device, 'automatic' | 'network' | 'printer'>) => ({
   automatic,
   network: automatic ? undefined : network,
+  printer,
 })
 
 /** The computer with its other system running, and the present one waiting with its own settings. */

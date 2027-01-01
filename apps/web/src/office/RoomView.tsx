@@ -78,6 +78,7 @@ interface Props {
   readonly onCommands: (commands: Command[]) => Promise<unknown>
   /** Undefined while the device is not being turned on or off. */
   readonly phaseOf: (device: VisibleDevice) => PowerPhase | undefined
+  readonly isPrinting: (device: VisibleDevice) => boolean
   readonly onPressPower: (device: VisibleDevice) => void
   /** `position` is the middle of the device's screen on the page. */
   readonly onUseDevice: (deviceId: string, position: Point) => void
@@ -131,6 +132,7 @@ export const RoomView = ({
   onPlace,
   onCommands,
   phaseOf,
+  isPrinting,
   onPressPower,
   onUseDevice,
 }: Props) => {
@@ -341,9 +343,11 @@ export const RoomView = ({
         placed={placed}
         side={side}
         phase={phaseOf(placed.device)}
+        isPrinting={isPrinting(placed.device)}
         t={t}
         onUse={(position) => onUseDevice(id, position)}
         onPressPower={() => onPressPower(placed.device)}
+        onDiscardPages={() => void onCommands([{ type: 'discardPages', deviceId: id }])}
       />
     )
 

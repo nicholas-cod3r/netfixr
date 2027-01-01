@@ -52,6 +52,9 @@ const setup = ({ editor, open = false, live = true }: Options = {}) => {
           onRun={onRun}
           onInterrupt={vi.fn()}
           onConfigure={async () => true}
+          onConfigurePrinter={async () => true}
+          onRemovePrinter={vi.fn()}
+          onPrintTestPage={vi.fn()}
           onBrowse={onBrowse}
           onConfigureRouter={async () => true}
           onSaveFile={onSaveFile}

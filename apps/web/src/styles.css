@@ -1809,7 +1809,8 @@ button.primary:disabled {
   .opening .monitor,
   .popup,
   .notice,
-  .notice svg {
+  .notice svg,
+  .printed-page.new {
     animation: none;
   }
 
@@ -2816,7 +2817,7 @@ button.primary:disabled {
 .window.settings {
   top: 44px;
   right: 24px;
-  width: min(520px, 100% - 48px);
+  width: min(660px, 100% - 48px);
   height: min(500px, 100% - 60px);
 }
 
@@ -2895,9 +2896,42 @@ button.primary:disabled {
   stroke: currentColor;
 }
 
-.settings-page {
+.settings-areas {
   position: relative;
   flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.settings-areas nav {
+  flex: none;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 148px;
+  padding: 0.9rem 0 0.9rem 0.6rem;
+}
+
+.settings-areas nav button {
+  padding: 0.45rem 0.6rem;
+  border-color: transparent;
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.settings-areas nav button:hover,
+.settings-areas nav button[aria-current] {
+  background: #e3e9ee;
+}
+
+.settings-areas nav button[aria-current] {
+  border-left-color: #14618f;
+}
+
+.settings-page {
+  flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   padding: 0.9rem 1.3rem 1.3rem;
@@ -3627,6 +3661,46 @@ dl.settings-row {
 
 .paper-guide {
   fill: #67737e;
+}
+
+.output-tray {
+  fill: #7f8b96;
+}
+
+.printed-pages {
+  cursor: pointer;
+}
+
+.printed-pages:hover .paper {
+  stroke: #d9730d;
+}
+
+.device.printer .printed-page text {
+  font-size: 9.5px;
+  text-anchor: middle;
+}
+
+.device.printer .printed-page .page-computer {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.printed-page .print {
+  fill: none;
+  stroke: #aeb9c3;
+  stroke-width: 2;
+}
+
+.printed-page.new {
+  /* As it is heard: first the printer takes in the paper. */
+  animation: print-out 1.8s 1s ease-out backwards;
+}
+
+/* From behind the printer, which covers it at first. */
+@keyframes print-out {
+  from {
+    transform: translateX(92px);
+  }
 }
 
 .print-slot {

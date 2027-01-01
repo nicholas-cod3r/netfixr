@@ -34,7 +34,9 @@ export {
   type TesterKind,
   type ToolKind,
   type WaitingOnt,
+  type WaitingPage,
   type WaitingPing,
+  type WaitingPrinter,
 } from './model.ts'
 
 export {
@@ -51,6 +53,7 @@ export {
 
 export type { NetworkInput } from './network-settings.ts'
 export { connectorFor, connectorOf, type PowerLight } from './power.ts'
+export type { PrinterInfo } from './printing.ts'
 export { fail, ok, type Result } from './result.ts'
 
 export {

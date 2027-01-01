@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "home": {
     "roomId": "it-office",
     "computerId": "pc-04"
@@ -44,6 +44,9 @@
         "prefix": 24,
         "gateway": "192.168.1.1",
         "dns": ["192.168.1.1"]
+      },
+      "printer": {
+        "address": "192.168.1.30"
       },
       "on": true
     },
@@ -163,6 +166,9 @@
         "gateway": "192.168.1.1",
         "dns": ["192.168.1.1"]
       },
+      "printer": {
+        "address": "192.168.1.30"
+      },
       "on": true
     },
     {
@@ -260,6 +266,9 @@
         "gateway": "192.168.1.1",
         "dns": ["192.168.1.1"]
       },
+      "printer": {
+        "address": "192.168.1.30"
+      },
       "on": true
     },
     {
@@ -321,6 +330,9 @@
         "prefix": 24,
         "gateway": "192.168.1.1",
         "dns": ["192.168.1.1"]
+      },
+      "printer": {
+        "address": "192.168.1.30"
       },
       "on": true
     },

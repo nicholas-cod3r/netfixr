@@ -5,12 +5,13 @@ import { printerStatuses } from './printer-status.ts'
 
 interface Props {
   readonly network: NetworkInfo
+  readonly isPrinting: boolean
   /** Resolves to whether the settings were accepted. */
   readonly onConfigure: (input: NetworkInput) => Promise<boolean>
 }
 
 /** What the small touch screen of the printer shows. It is in English, as the computers are. */
-export const PrinterPanel = ({ network, onConfigure }: Props) => {
+export const PrinterPanel = ({ network, isPrinting, onConfigure }: Props) => {
   /** What has been typed over the settings, or null when they are not being edited. */
   const [typed, setTyped] = useState<NetworkInput | null>(null)
 
@@ -19,7 +20,7 @@ export const PrinterPanel = ({ network, onConfigure }: Props) => {
 
     return (
       <div className="printer-panel">
-        <h3>Ready</h3>
+        <h3>{isPrinting ? 'Printing…' : 'Ready'}</h3>
         <dl>
           <dt>Network</dt>
           <dd>{printerStatuses[status]}</dd>

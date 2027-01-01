@@ -1,0 +1,52 @@
+{
+  "id": "printer-not-found",
+  "version": 1,
+  "level": 2,
+  "roomId": "secretariat",
+  "devices": [
+    {
+      "id": "printer-01",
+      "automatic": true
+    },
+    {
+      "id": "router-01",
+      "router": {
+        "internetIp": "198.51.100.24",
+        "dhcp": {
+          "enabled": true,
+          "first": "192.168.1.100",
+          "last": "192.168.1.199"
+        },
+        "leases": [
+          {
+            "mac": "02:E1:07:5B:20:9C",
+            "name": "Phone-Anna",
+            "ip": "192.168.1.100"
+          },
+          {
+            "mac": "0A:3F:D2:81:6E:14",
+            "name": "Galaxy-Peter",
+            "ip": "192.168.1.101"
+          },
+          {
+            "mac": "0A:B0:16:CD:7E:53",
+            "name": "Tablet-Eva",
+            "ip": "192.168.1.102"
+          }
+        ]
+      }
+    }
+  ],
+  "goals": [
+    {
+      "type": "canPrint",
+      "deviceId": "pc-01",
+      "printerId": "printer-01"
+    },
+    {
+      "type": "canPrint",
+      "deviceId": "pc-02",
+      "printerId": "printer-01"
+    }
+  ]
+}

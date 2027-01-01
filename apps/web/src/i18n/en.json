@@ -71,6 +71,7 @@
     "on": "Switch of {device}, light on",
     "off": "Switch of {device}, light off"
   },
+  "discardPages": "Throw away the printed pages, {computer} on top",
   "noSignal": "No signal",
   "leaveComputer": "Back to the room",
   "commandLine": "Command",

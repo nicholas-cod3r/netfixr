@@ -19,6 +19,10 @@ export interface DesktopProps {
   readonly onInterrupt: () => void
   /** Resolves to whether the settings were accepted. */
   readonly onConfigure: (input: NetworkInput) => Promise<boolean>
+  /** Adds a printer or changes its address. Resolves to whether the address was accepted. */
+  readonly onConfigurePrinter: (address: string) => Promise<boolean>
+  readonly onRemovePrinter: () => void
+  readonly onPrintTestPage: () => void
   /** The player opens an address in the browser. */
   readonly onBrowse: (address: string) => void
   /** Saves the settings of the router in the browser. Resolves to whether they were accepted. */

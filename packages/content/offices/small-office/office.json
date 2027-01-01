@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "home": {
     "roomId": "it-office",
     "computerId": "pc-04"
@@ -92,6 +92,51 @@
           "id": "outlet-2",
           "label": "2",
           "connector": "schuko"
+        }
+      ]
+    },
+    {
+      "id": "pc-05",
+      "kind": "workstation",
+      "roomId": "open-office",
+      "label": "PC-05",
+      "system": "linux",
+      "ports": [
+        {
+          "id": "lan",
+          "label": "LAN"
+        },
+        {
+          "id": "ac",
+          "label": "AC",
+          "connector": "inlet"
+        }
+      ],
+      "mac": "02:7D:10:C4:A3:58",
+      "network": {
+        "ip": "192.168.1.25",
+        "prefix": 24,
+        "gateway": "192.168.1.1",
+        "dns": ["192.168.1.1"]
+      },
+      "on": true
+    },
+    {
+      "id": "socket-05",
+      "kind": "wallSocket",
+      "roomId": "open-office",
+      "label": "W6",
+      "ports": [
+        {
+          "id": "front-1",
+          "label": "W6",
+          "through": "back-1"
+        },
+        {
+          "id": "back-1",
+          "label": "W6",
+          "through": "front-1",
+          "concealed": true
         }
       ]
     },
@@ -197,7 +242,6 @@
       "kind": "workstation",
       "roomId": "manager-office",
       "label": "PC-03",
-      "system": "linux",
       "ports": [
         {
           "id": "lan",
@@ -222,7 +266,7 @@
       "id": "socket-03",
       "kind": "wallSocket",
       "roomId": "manager-office",
-      "label": "W5–W6",
+      "label": "W5",
       "ports": [
         {
           "id": "front-1",
@@ -233,17 +277,6 @@
           "id": "back-1",
           "label": "W5",
           "through": "front-1",
-          "concealed": true
-        },
-        {
-          "id": "front-2",
-          "label": "W6",
-          "through": "back-2"
-        },
-        {
-          "id": "back-2",
-          "label": "W6",
-          "through": "front-2",
           "concealed": true
         }
       ]
@@ -764,8 +797,8 @@
       "kind": "fixed",
       "ends": [
         {
-          "deviceId": "socket-03",
-          "portId": "back-2"
+          "deviceId": "socket-05",
+          "portId": "back-1"
         },
         {
           "deviceId": "panel-01",
@@ -1142,6 +1175,51 @@
         },
         {
           "deviceId": "pc-04",
+          "portId": "ac"
+        }
+      ]
+    },
+    {
+      "id": "patch-13",
+      "kind": "patch",
+      "roomId": "open-office",
+      "ends": [
+        {
+          "deviceId": "pc-05",
+          "portId": "lan"
+        },
+        {
+          "deviceId": "socket-05",
+          "portId": "front-1"
+        }
+      ]
+    },
+    {
+      "id": "patch-14",
+      "kind": "patch",
+      "roomId": "server-room",
+      "ends": [
+        {
+          "deviceId": "panel-01",
+          "portId": "front-6"
+        },
+        {
+          "deviceId": "switch-01",
+          "portId": "port-7"
+        }
+      ]
+    },
+    {
+      "id": "power-10",
+      "kind": "power",
+      "roomId": "open-office",
+      "ends": [
+        {
+          "deviceId": "outlet-01",
+          "portId": "outlet-2"
+        },
+        {
+          "deviceId": "pc-05",
           "portId": "ac"
         }
       ]

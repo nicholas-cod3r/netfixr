@@ -40,7 +40,8 @@
       "green": "zöld kábel",
       "purple": "lila kábel",
       "orange": "narancssárga kábel",
-      "white": "fehér kábel"
+      "white": "fehér kábel",
+      "brown": "barna kábel"
     },
     "fibre": "optikai kábel",
     "power": "{number}. tápkábel",

@@ -1,13 +1,13 @@
 {
   "id": "no-name-resolution",
-  "version": 5,
+  "version": 6,
   "level": 2,
-  "roomId": "manager-office",
+  "roomId": "open-office",
   "devices": [
     {
-      "id": "pc-03",
+      "id": "pc-05",
       "network": {
-        "ip": "192.168.1.23",
+        "ip": "192.168.1.25",
         "prefix": 24,
         "gateway": "192.168.1.1",
         "dns": ["192.168.1.10"]
@@ -17,7 +17,7 @@
   "goals": [
     {
       "type": "canReach",
-      "deviceId": "pc-03",
+      "deviceId": "pc-05",
       "target": "www.example.com"
     }
   ]

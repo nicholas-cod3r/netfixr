@@ -212,10 +212,10 @@ const Archive = memo(() => (
   </g>
 ))
 
-/** A whiteboard with some notes, and a plant below the window. */
+/** A whiteboard with some notes, and a plant beside the desk. */
 const Whiteboard = () => (
   <g>
-    <g className="whiteboard" transform="translate(320 70)">
+    <g className="whiteboard" transform="translate(488 72) scale(0.78)">
       <rect className="board-frame" width={210} height={130} rx={3} />
       <rect className="board" x={6} y={6} width={198} height={118} />
       <path className="note blue" d="M 22 28 H 92 M 22 44 H 78 M 22 60 H 86" />
@@ -223,7 +223,7 @@ const Whiteboard = () => (
       <rect className="sticky" x={24} y={78} width={28} height={28} />
       <rect className="sticky pink" x={60} y={82} width={28} height={28} />
     </g>
-    <g transform="translate(150 372)">
+    <g transform="translate(14 387) scale(0.85)">
       <path
         className="leaf"
         d="M 0 40 Q -52 10 -44 -46 Q -8 -22 0 40 Q -14 -34 6 -74 Q 26 -30 0 40 Q 10 -22 52 -40 Q 50 14 0 40 Z"

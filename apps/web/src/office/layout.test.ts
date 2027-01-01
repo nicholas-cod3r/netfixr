@@ -57,7 +57,16 @@ const furniture = [
 ]
 
 const office = layoutRoom(furniture, 'left')
-const mirrored = layoutRoom(furniture, 'right')
+
+const twice = [
+  device('pc', 'workstation', 'rj45', 'inlet'),
+  device('double', 'wallSocket', 'rj45', 'rj45'),
+  device('outlet', 'powerOutlet', 'schuko', 'schuko'),
+  device('pc-2', 'workstation', 'rj45', 'inlet'),
+  device('single', 'wallSocket', 'rj45'),
+]
+
+const shared = layoutRoom(twice, 'bothSides')
 const centred = layoutRoom(furniture, 'centre')
 
 describe('layoutRoom', () => {
@@ -128,9 +137,26 @@ describe('layoutRoom', () => {
     expect(layoutRoom([printer, ...furniture], 'left').devices.slice(1)).toEqual(office.devices)
   })
 
-  it('can place the same furniture from the other side', () => {
-    const [pc, socket] = mirrored.devices
-    expect(socket!.x + socket!.width).toBeLessThan(pc!.x)
+  it('can place two desks, with the sockets in between', () => {
+    const [pc, socket, outlet, otherPc, otherSocket] = shared.devices
+
+    for (const item of [socket!, outlet!, otherSocket!]) {
+      expect(item.x).toBeGreaterThan(pc!.x + pc!.width)
+      expect(item.x + item.width).toBeLessThan(otherPc!.x)
+    }
+
+    expect([pc!.mirrored, otherPc!.mirrored]).toEqual([false, true])
+  })
+
+  it('has no place for a third desk', () => {
+    const third = device('pc-3', 'workstation', 'rj45', 'inlet')
+    expect(() => layoutRoom([...twice, third], 'bothSides')).toThrow('pc-3')
+  })
+
+  it('makes a wall socket with a single jack narrower, with the jack in the middle', () => {
+    const [, double, , , single] = shared.devices
+    expect(single!.width).toBeLessThan(double!.width)
+    expect(single!.ports[0]!.x).toBe(single!.x + single!.width / 2)
   })
 
   it('can place the desk in the middle', () => {
@@ -143,7 +169,7 @@ describe('layoutRoom', () => {
     ['rack', rack],
     ['rear of the rack', rear],
     ['office', office],
-    ['mirrored office', mirrored],
+    ['office with two desks', shared],
     ['office with the desk in the middle', centred],
   ])('keeps the ports of the %s far enough from each other to aim at', (_name, { ports }) => {
     for (const [index, port] of ports.entries()) {
@@ -157,7 +183,7 @@ describe('layoutRoom', () => {
     ['rack', rack],
     ['rear of the rack', rear],
     ['office', office],
-    ['mirrored office', mirrored],
+    ['office with two desks', shared],
     ['office with the desk in the middle', centred],
   ])('keeps every port of the %s on its device and in the scene', (_name, layout) => {
     for (const port of layout.ports) {
@@ -226,7 +252,7 @@ describe('tools', () => {
 
   it.each([
     ['an office', layoutRoom([...furniture, ...tools], 'left'), office],
-    ['a mirrored office', layoutRoom([...tools, ...furniture], 'right'), mirrored],
+    ['an office with two desks', layoutRoom([...tools, ...twice], 'bothSides'), shared],
     [
       'an office with the desk in the middle',
       layoutRoom([...furniture, ...tools], 'centre'),

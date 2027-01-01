@@ -2082,6 +2082,10 @@ button.primary:disabled {
   --cable: #f1f4f6;
 }
 
+.cable-7 {
+  --cable: #9a6233;
+}
+
 .cable-power {
   --cable: #6b7680;
 }

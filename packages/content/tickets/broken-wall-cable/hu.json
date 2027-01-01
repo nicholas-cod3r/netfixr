@@ -2,5 +2,5 @@
   "title": "Nincs internet, mióta felszerelték a táblát",
   "description": "„Szia! Tegnap délután felszereltek egy táblát a nagy irodában. Ehhez fúrtak a falba, és azóta nincs internetem (PC-01). Megnéztem a kábeleket, mind be van dugva. Ki tudnád deríteni, mi a baj?”",
   "briefing": "Akkor zárd le a jegyet, ha a PC-01-nek újra van internetkapcsolata.",
-  "hint": "A kábeltesztert az Eszközök között találod. A vonal egyik végét a MASTER, a másikat a REMOTE felébe dugd, akkor is, ha két külön szobában vannak. Az 1–8. lámpa sorban felvillan, a szakadt ér lámpája sötét marad. A falban futó kábelt a szerelő tudja kicserélni, ha megmondod neki, melyik vonalnak mi a baja. Minden fali aljzathoz két külön vonal vezet."
+  "hint": "A kábeltesztert az Eszközök között találod. A vonal egyik végét a MASTER, a másikat a REMOTE felébe dugd, akkor is, ha két külön szobában vannak. Az 1–8. lámpa sorban felvillan, a szakadt ér lámpája sötét marad. A falban futó kábelt a szerelő tudja kicserélni, ha megmondod neki, melyik vonalnak mi a baja. A PC-01 fali aljzatához két külön vonal vezet."
 }

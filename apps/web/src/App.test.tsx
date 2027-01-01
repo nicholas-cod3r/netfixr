@@ -831,7 +831,7 @@ describe('playing', () => {
 
   it('is solved by correcting the DNS server in a file on Linux', async () => {
     const { user } = await play(namesTicket)
-    await user.click(await screen.findByRole('button', { name: 'Use PC-03' }))
+    await user.click(await screen.findByRole('button', { name: 'Use PC-05' }))
     await user.click(button('Terminal'))
     await user.keyboard('ping www.example.com{Enter}')
     const log = () => screen.getByRole('log').textContent
@@ -844,7 +844,7 @@ describe('playing', () => {
     expect(button('System menu, network: Connected')).toBeTruthy()
     await user.click(button('System menu, network: Connected'))
     await user.click(button('Restart'))
-    expect(screen.getByRole('dialog', { name: 'PC-03' }).textContent).toContain('Restarting')
+    expect(screen.getByRole('dialog', { name: 'PC-05' }).textContent).toContain('Restarting')
     await user.click(button('Back to the room'))
     await user.click(button('Done'))
     await screen.findByText(/^Fixed!/)

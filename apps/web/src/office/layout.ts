@@ -88,7 +88,7 @@ export interface PlacedDevice extends Point {
   readonly device: VisibleDevice
   readonly width: number
   readonly height: number
-  /** A computer in a mirrored room, with everything at its rear the other way round. */
+  /** A computer with everything at its rear the other way round, as its desk is right of the sockets. */
   readonly mirrored: boolean
   readonly ports: readonly PlacedPort[]
 }
@@ -105,16 +105,32 @@ const rackKinds = new Set<DeviceKind>(['patchPanel', 'switch', 'router', 'ups', 
 /** How close a dropped plug has to be to snap into a port. */
 const SNAP_DISTANCE = 24
 
-/** Where the desk of an office is. The sockets on the wall are to the right of it, or to the left if it is there. */
-export type DeskPlace = 'left' | 'right' | 'centre'
+/** Where the desk of an office is, with the sockets on the wall to the right of it, or in between two desks. */
+export type DeskPlace = 'left' | 'centre' | 'bothSides'
 
-/** How far the desk is from the wall on its side, and the space between the things in the room. */
-const arrangements: Readonly<Record<DeskPlace, { readonly start: number; readonly gap: number }>> =
-  {
-    left: { start: 70, gap: 40 },
-    right: { start: 70, gap: 40 },
-    centre: { start: 330, gap: 24 },
-  }
+/** How far the desk is from the left edge, and the space between the things in the room. */
+const arrangements: Readonly<
+  Record<Exclude<DeskPlace, 'bothSides'>, { readonly start: number; readonly gap: number }>
+> = {
+  left: { start: 70, gap: 40 },
+  centre: { start: 330, gap: 24 },
+}
+
+/**
+ * The places in a room with two desks, by kind, in the order of the devices. The second desk is mirrored, so
+ * that both computers have their power cable on the side of the sockets.
+ */
+const betweenDesks: Readonly<Partial<Record<DeviceKind, readonly Point[]>>> = {
+  workstation: [
+    { x: 66, y: 160 },
+    { x: 640, y: 160 },
+  ],
+  wallSocket: [
+    { x: 384, y: 232 },
+    { x: 546, y: 232 },
+  ],
+  powerOutlet: [{ x: 438, y: 344 }],
+}
 
 /** Position of the first port within the device, and the distance to the next one. */
 interface PortRow extends Point {
@@ -200,12 +216,18 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
   testerRemote: testerShape('testerRemote'),
 }
 
+/** A wall socket with a single jack is narrower, with the jack in the middle. */
+const singleSocket: Shape = { ...shapes.wallSocket, width: 74 }
+
+const shapeOf = ({ kind, ports }: VisibleDevice): Shape =>
+  kind === 'wallSocket' && ports.length === 1 ? singleSocket : shapes[kind]
+
 /** The middle of a computer case, from the corner of its desk. */
 export const CASE_MIDDLE = 215
 
 const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): PlacedDevice => {
   const mirrored = inMirrored && device.kind === 'workstation'
-  const { width, height, ports } = shapes[device.kind]
+  const { width, height, ports } = shapeOf(device)
 
   const used: Record<Connector, number> = {
     rj45: 0,
@@ -260,15 +282,16 @@ const toolPlaces: Readonly<Record<'rack' | DeskPlace, Readonly<Record<ToolDevice
     testerRemote: onFloor('testerRemote', 580),
     laptop: { x: 60, y: 364 },
   },
-  right: {
-    testerMain: onFloor('testerMain', 404),
-    testerRemote: onFloor('testerRemote', 258),
-    laptop: { x: 580, y: 364 },
-  },
   centre: {
     testerMain: onFloor('testerMain', 642),
     testerRemote: onFloor('testerRemote', 812),
     laptop: { x: 320, y: 364 },
+  },
+  // Nearer to the player, below the power outlet.
+  bothSides: {
+    testerMain: { x: 392, y: 424 },
+    testerRemote: { x: 562, y: 448 },
+    laptop: { x: 56, y: 364 },
   },
 }
 
@@ -348,6 +371,25 @@ const layoutRack = (
 /** Rooms with a printer have to have a filing cabinet, see room-look.ts. */
 const onCabinet: Point = { x: 735, y: 200 }
 
+const layoutBothSides = (visible: readonly VisibleDevice[], toolSpots: ToolSpots): RoomLayout => {
+  const devices = visible.map((device) => {
+    if (isToolKind(device.kind)) {
+      return place(device, toolSpots[device.id] ?? toolPlaces.bothSides[device.kind])
+    }
+
+    const index = visible.filter(({ kind }) => kind === device.kind).indexOf(device)
+    const spot = betweenDesks[device.kind]?.[index]
+
+    if (!spot) {
+      throw new Error(`no place for ${device.id} in a room with two desks`)
+    }
+
+    return place(device, spot, index > 0)
+  })
+
+  return { kind: 'office', devices, ports: devices.flatMap((device) => device.ports) }
+}
+
 export const layoutRoom = (
   visible: readonly VisibleDevice[],
   desk: DeskPlace,
@@ -358,7 +400,10 @@ export const layoutRoom = (
     return layoutRack(visible, side, toolSpots)
   }
 
-  const mirrored = desk === 'right'
+  if (desk === 'bothSides') {
+    return layoutBothSides(visible, toolSpots)
+  }
+
   const { start, gap } = arrangements[desk]
   let roomX = start
 
@@ -371,10 +416,10 @@ export const layoutRoom = (
       return place(device, onCabinet)
     }
 
-    const { width } = shapes[device.kind]
-    const x = mirrored ? SCENE.width - roomX - width : roomX
+    const { width } = shapeOf(device)
+    const x = roomX
     roomX += width + gap
-    return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 }, mirrored)
+    return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 })
   })
 
   return { kind: 'office', devices, ports: devices.flatMap((device) => device.ports) }

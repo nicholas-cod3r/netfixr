@@ -82,16 +82,16 @@ describe.each(locales)('messages in %s', (locale) => {
   })
 
   it('name cables of one room differently', () => {
-    const names = [0, 1, 2, 3, 4, 5, 6].flatMap((n) => [
+    const names = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((n) => [
       t.cable('patch', n),
       t.cable('power', n),
       t.cable('cord', n),
     ])
 
-    expect(new Set(names).size).toBe(21)
+    expect(new Set(names).size).toBe(24)
     expect(names.join()).not.toContain('undefined')
     // There are only so many colours.
-    expect(t.cable('patch', 7)).toBe(t.cable('patch', 0))
+    expect(t.cable('patch', 8)).toBe(t.cable('patch', 0))
   })
 
   it('name the ends of cables', () => {

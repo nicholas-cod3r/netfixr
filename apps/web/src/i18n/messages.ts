@@ -96,6 +96,7 @@ export const cableColours = [
   'purple',
   'orange',
   'white',
+  'brown',
 ] as const
 
 /** Puts the values into the places marked as `{name}`. */

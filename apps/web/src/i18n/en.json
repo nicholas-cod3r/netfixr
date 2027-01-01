@@ -40,7 +40,8 @@
       "green": "green cable",
       "purple": "purple cable",
       "orange": "orange cable",
-      "white": "white cable"
+      "white": "white cable",
+      "brown": "brown cable"
     },
     "fibre": "optical cable",
     "power": "power cable {number}",

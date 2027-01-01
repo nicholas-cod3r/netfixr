@@ -2,32 +2,32 @@
   "router": [
     {
       "type": "move",
-      "roomId": "manager-office"
+      "roomId": "open-office"
     },
     {
       "type": "runTerminal",
-      "deviceId": "pc-03",
+      "deviceId": "pc-05",
       "input": "sudo nano /etc/resolv.conf"
     },
     {
       "type": "saveFile",
-      "deviceId": "pc-03",
+      "deviceId": "pc-05",
       "text": "nameserver 192.168.1.1\n"
     }
   ],
   "public-server": [
     {
       "type": "move",
-      "roomId": "manager-office"
+      "roomId": "open-office"
     },
     {
       "type": "runTerminal",
-      "deviceId": "pc-03",
+      "deviceId": "pc-05",
       "input": "sudo nano /etc/resolv.conf"
     },
     {
       "type": "saveFile",
-      "deviceId": "pc-03",
+      "deviceId": "pc-05",
       "text": "nameserver 192.168.1.10\nnameserver 8.8.8.8\n"
     }
   ]

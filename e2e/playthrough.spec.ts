@@ -105,7 +105,7 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   )
 
   await startTicket(page, /does not start/, 'Open-plan office')
-  await page.getByRole('button', { name: /^Power button/ }).click()
+  await page.getByRole('button', { name: /^Power button of PC-01/ }).click()
   await expect(page.getByRole('status')).toBeEmpty()
 
   await drag(
@@ -115,8 +115,12 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   )
 
   await expect(page.getByRole('button', { name: /wall plug: Outlet 1/ })).toBeVisible()
-  await page.getByRole('button', { name: /^Power button/ }).click()
-  await expect(page.getByRole('button', { name: /^Power button/ })).toHaveAccessibleName(/light on/)
+  await page.getByRole('button', { name: /^Power button of PC-01/ }).click()
+
+  await expect(page.getByRole('button', { name: /^Power button of PC-01/ })).toHaveAccessibleName(
+    /light on/,
+  )
+
   await closeTicket(page)
   await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 
@@ -469,8 +473,8 @@ test('the player corrects the DNS server of a Linux computer', async ({ page }) 
     await page.keyboard.press('Enter')
   }
 
-  await startTicket(page, /on the manager's computer/, "Manager's office")
-  await button('Use PC-03').click()
+  await startTicket(page, /since the holiday/, 'Open-plan office')
+  await button('Use PC-05').click()
   await button('Terminal').click()
   await expect(page.getByRole('textbox', { name: 'Command' })).toBeFocused()
   await type('ping 8.8.8.8')

@@ -1,5 +1,8 @@
 # NetFixr
 
+> [!WARNING]
+> **NetFixr is still under construction and not ready for use yet.** There are only a few tickets so far, and even those may be incomplete. Feel free to look around, but please wait for the first release before you rely on it.
+
 A browser game that teaches IT troubleshooting. You look after the network of a small office: trace cables, read link lights, use the computers and close tickets.
 
 ## Run it
@@ -66,5 +69,7 @@ To see what has changed in English since an earlier commit, use `git diff <commi
 To add a language, add it to `locales` in `packages/content/src/index.ts` and put a translated file next to every `en.json`. The type checker lists the places where the new files have to be registered.
 
 ## License
+
+Copyright (C) 2027 [nicholas.coder](https://github.com/nicholas-cod3r)
 
 Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

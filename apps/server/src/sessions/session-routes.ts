@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { findTicket } from '@netfixr/content'
+import { findScenario } from '@netfixr/content'
 import { createLocalSession, type GameSession } from '@netfixr/engine'
 import { commandSchema, createSessionRequestSchema } from '@netfixr/shared'
 import type { FastifyInstance } from 'fastify'
@@ -23,13 +23,13 @@ export const registerSessionRoutes = (app: FastifyInstance, store: SessionStore)
 
   app.post('/api/sessions', async (request, reply) => {
     const { scenarioId } = createSessionRequestSchema.parse(request.body)
-    const ticket = findTicket(scenarioId)
+    const scenario = findScenario(scenarioId)
 
-    if (!ticket) {
+    if (!scenario) {
       throw new HttpError(404, 'unknownScenario')
     }
 
-    const session = createLocalSession(ticket.scenario, randomInt(2 ** 31))
+    const session = createLocalSession(scenario, randomInt(2 ** 31))
     reply.code(201)
     return { sessionId: store.add(session), view: await session.view() }
   })

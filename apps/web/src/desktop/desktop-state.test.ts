@@ -5,6 +5,7 @@ import {
   minimize,
   moveTo,
   newDesktop,
+  newHomeDesktop,
   show,
   showSettings,
   toggleMaximized,
@@ -69,4 +70,10 @@ describe('showSettings', () => {
     const state = after(show('terminal'), showSettings('ethernet'))
     expect([findFront(state), state.page]).toEqual(['settings', 'ethernet'])
   })
+})
+
+it('begins with the tickets on the computer of the player', () => {
+  const state = newHomeDesktop('a')
+  expect([findFront(state), state.ticketId]).toEqual(['tickets', 'a'])
+  expect(state.windows).toMatchObject([{ maximized: true, minimized: false }])
 })

@@ -1,4 +1,4 @@
-import { tickets } from '@netfixr/content'
+import { idleScenario, tickets } from '@netfixr/content'
 import { createInitialState, observe, type VisibleState } from '@netfixr/engine'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,8 +8,8 @@ import { layoutRoom, type Point, type RackSide } from './layout.ts'
 import { lookOf } from './room-look.ts'
 import { RoomView } from './RoomView.tsx'
 
-/** Every room of every ticket, as the player finds them. */
-const rooms = tickets.flatMap(({ scenario }) =>
+/** Every room with and without a ticket, as the player finds them. */
+const rooms = [idleScenario, ...tickets.map(({ scenario }) => scenario)].flatMap((scenario) =>
   scenario.rooms.map(({ id }): [string, string, VisibleState] => [
     scenario.id,
     id,
@@ -50,7 +50,7 @@ const pointsOf = (cord: Element): Point[] => {
 
 /** How much of the ports, with their lights and plugs, is covered by each cable. */
 const coveredIn = (container: Element, view: VisibleState, side: RackSide): number[] => {
-  const boxes = layoutRoom(view.devices, lookOf(view.currentRoomId).mirrored, side).ports.map(
+  const boxes = layoutRoom(view.devices, lookOf(view.currentRoomId).desk, side).ports.map(
     ({ x, y, port }) => portBox({ x, y }, port.connector),
   )
 

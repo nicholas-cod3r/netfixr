@@ -18,6 +18,7 @@ const network: NetworkInfo = {
 }
 
 interface Options {
+  readonly tickets?: { readonly title: string; readonly content: string }
   readonly status?: NetworkInfo['status']
   readonly automatic?: boolean
   /** What has been done on the desktop before. */
@@ -32,6 +33,7 @@ const setup = ({
   before = [],
   accepted = true,
   live = true,
+  tickets,
 }: Options = {}) => {
   const [onRun, onConfigure] = [vi.fn(), vi.fn(async () => accepted)]
   const [onShutDown, onRestart, onBrowse] = [vi.fn(), vi.fn(), vi.fn()]
@@ -53,6 +55,7 @@ const setup = ({
         shown={shown}
         state={state}
         t={messages.en}
+        tickets={tickets}
         onChange={setState}
         onRun={onRun}
         onInterrupt={vi.fn()}
@@ -248,6 +251,34 @@ describe('the taskbar', () => {
   it('has no button for programs that do not run', () => {
     setup()
     expect(taskbar().queryByRole('button', { name: 'Settings' })).toBeNull()
+  })
+})
+
+describe('the tickets', () => {
+  const tickets = { title: 'Hibajegyek', content: 'Nincs internet' }
+
+  it('are only on a computer that has them', async () => {
+    const { user } = setup()
+    expect(taskbar().queryByRole('button', { name: 'Hibajegyek' })).toBeNull()
+    await user.click(button('Start'))
+    await user.keyboard('help desk')
+    expect(screen.getByText(/No results found/)).toBeTruthy()
+  })
+
+  it('can always be opened from the taskbar', async () => {
+    const { user } = setup({ tickets })
+    const shortcut = taskbar().getByRole('button', { name: 'Hibajegyek' })
+    expect(shortcut.className).toBe('')
+    await user.click(shortcut)
+    expect(screen.getByRole('region', { name: 'Hibajegyek' }).textContent).toContain('internet')
+    expect(shortcut.className).toBe('running')
+  })
+
+  it('are found in the start menu too', async () => {
+    const { user } = setup({ tickets })
+    await user.click(button('Start'))
+    await user.keyboard('help desk{Enter}')
+    expect(windows()).toEqual(['Hibajegyek'])
   })
 })
 

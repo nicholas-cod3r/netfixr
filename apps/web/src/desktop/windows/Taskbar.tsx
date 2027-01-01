@@ -7,24 +7,27 @@ import {
   show,
   type DesktopChange,
   type DesktopState,
+  type Program,
 } from '../desktop-state.ts'
 import { NetworkIcon, networkStatuses, ProgramIcon, SoundIcon } from '../programs.tsx'
 import { StartIcon } from './StartIcon.tsx'
-import { titles } from './titles.ts'
 
 export type Popup = 'start' | 'network'
 
 interface Props {
   readonly state: DesktopState
+  /** Of the programs that the computer has. */
+  readonly titles: Readonly<Partial<Record<Program, string>>>
   readonly status: NetworkInfo['status']
   readonly popup: Popup | null
   readonly onPopup: (popup: Popup | null) => void
   readonly onChange: (change: DesktopChange) => void
 }
 
-export const Taskbar = ({ state, status, popup, onPopup, onChange }: Props) => {
+export const Taskbar = ({ state, titles, status, popup, onPopup, onChange }: Props) => {
   const front = findFront(state)
   const toggle = (which: Popup) => onPopup(popup === which ? null : which)
+  const isOpen = (program: Program) => state.windows.some((window) => window.program === program)
   const networkTitle = `Network: ${networkStatuses[status]}`
 
   return (
@@ -41,12 +44,13 @@ export const Taskbar = ({ state, status, popup, onPopup, onChange }: Props) => {
           <StartIcon />
         </button>
         {programs
-          .filter((program) => state.windows.some((window) => window.program === program))
+          // The tickets are always at hand.
+          .filter((program) => isOpen(program) || (program === 'tickets' && titles[program]))
           .map((program) => (
             <button
               key={program}
               type="button"
-              className="running"
+              className={isOpen(program) ? 'running' : ''}
               aria-label={titles[program]}
               title={titles[program]}
               aria-current={program === front}

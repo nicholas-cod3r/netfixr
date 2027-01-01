@@ -1,6 +1,6 @@
 import type { Cable, Device, Scenario } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
-import { buildTicket, findReferenceErrors } from './schema.ts'
+import { buildIdle, buildTicket, findReferenceErrors } from './schema.ts'
 
 const pc = (id: string, roomId = 'a'): Device => ({
   id,
@@ -211,11 +211,16 @@ describe('findReferenceErrors', () => {
 
 describe('buildTicket', () => {
   const { id, version, officeVersion, startRoomId, goals, ...rest } = valid
-  const office = { ...rest, version: officeVersion }
-  const ticket = { id, version, level: 2, startRoomId, goals }
+  const home = { roomId: startRoomId, computerId: 'pc-1' }
+  const office = { ...rest, version: officeVersion, home }
+  const ticket = { id, version, level: 2, roomId: 'b', goals }
 
   it('starts from the working office', () =>
-    expect(buildTicket(office, ticket)).toEqual({ level: 2, scenario: valid }))
+    expect(buildTicket(office, ticket)).toEqual({
+      level: 2,
+      roomId: 'b',
+      scenario: valid,
+    }))
 
   it('changes only the cables of the ticket', () => {
     const cables = [{ id: 'c-1', ends: [null, null] }]
@@ -250,13 +255,28 @@ describe('buildTicket', () => {
       devices: [{ id: 'y', network: { ip: '192.168.1.5', prefix: 24 } }],
     }
 
-    expect(() => buildTicket(office, { ...ticket, startRoomId: 'x', ...changes })).toThrow(
-      'test: change of unknown cable x; change of unknown device y; startRoomId: unknown room x',
+    expect(() => buildTicket(office, { ...ticket, roomId: 'x', ...changes })).toThrow(
+      'test: change of unknown cable x; change of unknown device y; roomId: unknown room x',
     )
   })
 
   it('rejects unknown fields, so typing mistakes surface', () => {
     expect(() => buildTicket(office, { ...ticket, golas: [] })).toThrow('golas')
     expect(() => buildTicket({ ...office, cabels: [] }, ticket)).toThrow('cabels')
+  })
+
+  describe('without a ticket', () => {
+    it('is the working office', () =>
+      expect(buildIdle(office)).toEqual({ ...valid, id: 'no-ticket', version: 1, goals: [] }))
+
+    it.each([
+      { roomId: 'a', computerId: 'x' },
+      { roomId: 'b', computerId: 'pc-1' },
+      { roomId: 'a', computerId: 'back' },
+    ])('needs a computer for the player: %j', (home) =>
+      expect(() => buildIdle({ ...office, home })).toThrow(
+        `home: ${home.computerId} is not a workstation in ${home.roomId}`,
+      ),
+    )
   })
 })

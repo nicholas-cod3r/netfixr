@@ -85,16 +85,6 @@ button.primary:disabled {
   text-align: right;
 }
 
-.top .back {
-  margin-left: 1.2rem;
-  border-color: #59646e;
-  background: transparent;
-}
-
-.top .back:hover {
-  background: #39444d;
-}
-
 .top select {
   color: #1d2733;
 }
@@ -104,42 +94,84 @@ button.primary:disabled {
   text-align: center;
 }
 
-.tickets {
-  width: min(720px, 92%);
-  margin: 0 auto;
-  padding: 1.5rem 0 3rem;
+.ticket-program {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(250px, 42%) 1fr;
+  min-height: 0;
+  background: #fff;
 }
 
-.tickets h2 {
-  margin: 1.6rem 0 0.6rem;
-  font-size: 1.05rem;
+.ticket-program nav {
+  overflow: auto;
+  padding: 0 0.9rem 1rem;
+  border-right: 1px solid #d5dbe1;
+  background: #f4f6f8;
+}
+
+.ticket-program h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.95rem;
   color: #4c5862;
 }
 
-.tickets ul {
+.ticket-program ul {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.45rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tickets li {
-  display: flex;
-  gap: 0.7rem;
-}
-
-.ticket-card {
-  flex: 1;
+.ticket-program li button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.1rem;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
   border-color: #c3cbd2;
-  border-radius: 10px;
+  border-radius: 8px;
   text-align: left;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
+}
+
+.ticket-program li button[aria-current='true'] {
+  border-color: #14618f;
+  background: #e3f0f8;
+}
+
+.ticket-program article {
+  overflow: auto;
+  padding: 0.4rem 1.4rem 1.4rem;
+}
+
+.ticket-program article h3 {
+  margin-bottom: 0.2rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: inherit;
+}
+
+.ticket-none {
+  margin: auto;
+  padding: 1rem;
+  color: #55626e;
+}
+
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ticket-active {
+  color: #14618f;
+  font-weight: 600;
+}
+
+.ticket-place {
+  margin: 0.2rem 0 0;
+  color: #55626e;
 }
 
 .ticket-title {
@@ -157,6 +189,11 @@ button.primary:disabled {
 .status.started {
   background: #fdeccb;
   color: #7a4a05;
+}
+
+.status.active {
+  background: #14618f;
+  color: #fff;
 }
 
 .status.solved {
@@ -205,6 +242,21 @@ button.primary:disabled {
   border-color: #59646e;
   border-radius: 999px;
   background: transparent;
+}
+
+.top nav .home {
+  display: grid;
+  place-items: center;
+}
+
+.home-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .top nav button:hover {
@@ -424,18 +476,75 @@ button.primary:disabled {
   }
 }
 
+/* It comes out of its button, and goes back into it. */
 .card.beside {
-  /* Beside the buttons that show it. */
+  --from: 25px;
+
   right: calc(100% + 12px);
   bottom: 0;
   left: auto;
-  display: grid;
-  gap: 0.6rem;
+  display: block;
   width: min(520px, 100cqw - 100px);
   max-width: none;
-  padding: 0.9rem 1.1rem;
+  padding: 0;
   transform: none;
-  animation: rise 0.35s ease-out;
+  transform-origin: calc(100% + 37px) calc(100% - var(--from));
+  transition:
+    transform 0.32s ease-out,
+    opacity 0.2s ease-out,
+    display 0.32s allow-discrete;
+}
+
+/* Its button is above the other one. */
+.card.beside.order {
+  --from: 85px;
+}
+
+.card.beside[hidden] {
+  display: none;
+  transform: scale(0.04);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@starting-style {
+  .card.beside:not([hidden]) {
+    transform: scale(0.04);
+    opacity: 0;
+  }
+}
+
+.beside-content,
+.beside-content form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.beside-content {
+  max-height: calc(100cqh - 32px);
+  overflow: auto;
+  padding: 0.9rem 2.9rem 0.9rem 1.1rem;
+}
+
+.card-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.card-close svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .hint p {
@@ -490,12 +599,6 @@ button.primary:disabled {
 
 .beside .primary {
   justify-self: start;
-}
-
-/* How the game is operated. */
-.hint p + p {
-  color: #55626e;
-  font-size: 0.85rem;
 }
 
 .turn {
@@ -614,13 +717,6 @@ button.primary:disabled {
   visibility: visible;
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-}
-
 .backdrop .floor {
   fill: #b99f80;
 }
@@ -708,6 +804,334 @@ button.primary:disabled {
 
 .sticky.pink {
   fill: #ef9ab0;
+}
+
+.poster-paper {
+  fill: #fdfdfb;
+  stroke: #b7c2cc;
+}
+
+.poster-title {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #1d2733;
+}
+
+.poster-number {
+  font-size: 6.5px;
+  fill: #4c5862;
+}
+
+.poster-wire {
+  stroke-width: 5;
+}
+
+.poster-stripe {
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+
+.poster-contact {
+  fill: #d9a520;
+}
+
+.poster-plug {
+  fill: rgb(150 180 205 / 0.28);
+  stroke: #7d95a8;
+  stroke-width: 1.5;
+}
+
+.shelf {
+  fill: #a87b4a;
+}
+
+.bracket {
+  fill: none;
+  stroke: #67737e;
+  stroke-width: 3;
+}
+
+.carton {
+  fill: #cfa672;
+  stroke: #a67f4d;
+}
+
+.carton.dark {
+  fill: #bb905c;
+}
+
+.carton-tape {
+  stroke: #ead2ac;
+  stroke-width: 7;
+}
+
+.binder-label {
+  fill: #fff;
+}
+
+.coil {
+  fill: none;
+  stroke-width: 4;
+}
+
+.coil .hook {
+  stroke: #4c5862;
+  stroke-width: 3;
+}
+
+.scrap {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.scrap.blue {
+  stroke: #2f7fd1;
+}
+
+.scrap.yellow {
+  stroke: #e0a526;
+}
+
+.crumpled {
+  fill: #fff;
+  stroke: #aab4bd;
+}
+
+.crumpled-fold {
+  fill: none;
+  stroke: #aab4bd;
+}
+
+.bin {
+  fill: #59646e;
+  stroke: #39424a;
+}
+
+.bin-ribs {
+  stroke: #434d56;
+  stroke-width: 3;
+}
+
+.bin-rim {
+  fill: #39424a;
+}
+
+.shelf-back {
+  fill: #c3a37c;
+}
+
+.shelf-side {
+  fill: #946a3c;
+}
+
+.spare-device {
+  fill: #50677a;
+}
+
+.spare-port {
+  fill: #1b232a;
+}
+
+.spare-router {
+  fill: #f7f9fa;
+  stroke: #aab4bd;
+}
+
+.antenna {
+  stroke: #e4e9ed;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.spare-light {
+  fill: #59646e;
+}
+
+.crate {
+  fill: #4f7f9b;
+  stroke: #38617a;
+}
+
+.crate-hole {
+  fill: #2b4b5f;
+}
+
+.tangle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.tangle.blue {
+  stroke: #2f7fd1;
+}
+
+.tangle.yellow {
+  stroke: #e0a526;
+}
+
+.tangle.grey {
+  stroke: #6b7680;
+}
+
+.old-keyboard {
+  fill: #d8d2c1;
+  stroke: #9d9786;
+}
+
+.old-keys {
+  stroke: #a9a392;
+  stroke-width: 5;
+  stroke-dasharray: 5 1.5;
+}
+
+.tool-case {
+  cursor: pointer;
+}
+
+.case-grip {
+  fill: transparent;
+}
+
+.tool-case:hover .case-grip,
+.tool-case:focus-visible .case-grip {
+  fill: rgb(255 255 255 / 0.35);
+  stroke: #d9730d;
+  stroke-width: 2.5;
+}
+
+.box-post,
+.box-bar {
+  fill: #8f2f27;
+  stroke: #8f2f27;
+}
+
+.box-post {
+  stroke-width: 5;
+}
+
+.box-body {
+  fill: #c2453a;
+  stroke: #8f2f27;
+}
+
+.box-edge {
+  fill: #a3382e;
+}
+
+.box-pocket {
+  fill: rgb(255 255 255 / 0.3);
+  stroke: rgb(255 255 255 / 0.6);
+}
+
+.tip-body {
+  fill: #eef4f8;
+  stroke: #7d95a8;
+  stroke-width: 0.8;
+}
+
+.tip-contacts {
+  stroke: #c99a2e;
+  stroke-width: 1;
+}
+
+.steel {
+  fill: #b4bec7;
+  stroke: #59646e;
+}
+
+.steel-rod {
+  stroke: #8d9aa5;
+  stroke-width: 3.5;
+}
+
+.driver-handle {
+  fill: #f0a52c;
+  stroke: #1b232a;
+}
+
+.driver-groove {
+  stroke: #a86a10;
+}
+
+.punch-body {
+  fill: #ece7d8;
+  stroke: #85806f;
+}
+
+.pliers .grip,
+.crimper .grip {
+  fill: none;
+  stroke: #2f6fb0;
+  stroke-width: 6;
+}
+
+.crimper .grip {
+  stroke: #2f8f5b;
+}
+
+.pivot {
+  fill: #59646e;
+}
+
+.crimper-head {
+  fill: #39424a;
+  stroke: #1b232a;
+}
+
+.crimper-hole {
+  fill: #d5dfe7;
+}
+
+.tester-body {
+  fill: #e3a621;
+  stroke: #39424a;
+  stroke-width: 1.5;
+}
+
+.tester-panel,
+.tester-socket {
+  fill: #1b232a;
+}
+
+.tester-light {
+  fill: #4ade80;
+}
+
+.small-coil {
+  fill: none;
+  stroke: #2f7fd1;
+  stroke-width: 3.5;
+}
+
+.bag-handle {
+  fill: none;
+  stroke: #1b232a;
+  stroke-width: 4.5;
+}
+
+.bag-body {
+  fill: #37434f;
+  stroke: #1b232a;
+}
+
+.bag-seam {
+  stroke: #1b232a;
+  stroke-width: 2;
+}
+
+.bag-slider {
+  fill: #aab4bd;
+}
+
+.bag-screen {
+  fill: none;
+  stroke: #d5dfe7;
+  stroke-width: 2.5;
+}
+
+.bag-keyboard {
+  fill: #d5dfe7;
 }
 
 .leaf {
@@ -1278,7 +1702,6 @@ button.primary:disabled {
   .led.light,
   .led.busy,
   .power.blinking,
-  .hint,
   .monitor-layer.opening,
   .opening .monitor,
   .popup {
@@ -1286,6 +1709,7 @@ button.primary:disabled {
   }
 
   .drawer,
+  .card.beside,
   .rocker-half path,
   .rocker-half circle {
     transition: none;
@@ -1529,6 +1953,10 @@ button.primary:disabled {
 
 .cable-5 {
   --cable: #ee7f35;
+}
+
+.cable-6 {
+  --cable: #f1f4f6;
 }
 
 .cable-power {
@@ -2234,6 +2662,13 @@ button.primary:disabled {
 
 .window.active {
   box-shadow: 0 12px 34px rgb(0 0 0 / 0.55);
+}
+
+.window.tickets {
+  top: 20px;
+  left: 40px;
+  width: min(820px, 100% - 64px);
+  height: min(540px, 100% - 40px);
 }
 
 .window.terminal {

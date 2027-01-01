@@ -7,7 +7,7 @@ import type {
   VisibleCable,
   VisiblePort,
 } from '@netfixr/engine'
-import type { TicketStatus } from '../tickets/TicketList.tsx'
+import type { TicketStatus } from '../tickets/TicketProgram.tsx'
 import en from './en.json' with { type: 'json' }
 import hu from './hu.json' with { type: 'json' }
 
@@ -27,13 +27,20 @@ export interface Messages {
   readonly statuses: Readonly<Record<TicketStatus, string>>
   readonly startOver: string
   readonly ticket: string
+  readonly ticketPlace: (room: string) => string
+  readonly chooseTicket: string
+  readonly startTicket: string
+  readonly resumeTicket: string
+  /** What to do next. */
+  readonly ticketActive: string
   readonly ticketClosed: string
-  readonly backToTickets: string
+  readonly backToOffice: string
   readonly closeTicket: string
-  /** How the game is operated. */
-  readonly controls: string
+  /** The first thing to read: where the tickets are. */
+  readonly welcome: string
   readonly openHint: string
   readonly closeHint: string
+  readonly close: string
   readonly showRear: string
   readonly showFront: string
   /** `number` counts the cables of the same kind from 0. */
@@ -51,6 +58,7 @@ export interface Messages {
   readonly cableEnd: (cable: string, end: string, place: string | null) => string
   readonly port: (device: string, port: Pick<VisiblePort, 'label' | 'connector' | 'led'>) => string
   readonly tools: string
+  readonly toolbox: string
   readonly cableTester: string
   /** The player's own computer. */
   readonly adminLaptop: string
@@ -75,7 +83,15 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 const litWires = (lamps: readonly boolean[]): string =>
   lamps.flatMap((lit, index) => (lit ? [index + 1] : [])).join(', ')
 
-export const cableColours = ['blue', 'yellow', 'pink', 'green', 'purple', 'orange'] as const
+export const cableColours = [
+  'blue',
+  'yellow',
+  'pink',
+  'green',
+  'purple',
+  'orange',
+  'white',
+] as const
 
 /** Puts the values into the places marked as `{name}`. */
 const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
@@ -91,6 +107,7 @@ const listLamps = (
 const createMessages = (texts: typeof en): Messages => ({
   ...texts,
   level: (level) => fill(texts.level, { level }),
+  ticketPlace: (room) => fill(texts.ticketPlace, { room }),
   cable: (kind, number) =>
     kind === 'patch'
       ? texts.cable.patch[cableColours[number % cableColours.length]!]

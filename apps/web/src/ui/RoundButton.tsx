@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 interface Props {
+  readonly ref?: Ref<HTMLButtonElement>
   readonly label: string
   /** For a button that shows and hides something. */
   readonly expanded?: boolean
@@ -10,8 +11,9 @@ interface Props {
 }
 
 /** Floats above the room. Its label appears next to it. */
-export const RoundButton = ({ label, expanded, onClick, children }: Props) => (
+export const RoundButton = ({ ref, label, expanded, onClick, children }: Props) => (
   <button
+    ref={ref}
     type="button"
     className="round"
     aria-label={label}

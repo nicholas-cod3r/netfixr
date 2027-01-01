@@ -40,6 +40,11 @@ export interface Point {
   readonly y: number
 }
 
+export interface Area extends Point {
+  readonly width: number
+  readonly height: number
+}
+
 /**
  * Converts a position on the page to one in the room. The room is centred in its box and as large as
  * fits; what remains around it is just more wall and floor.
@@ -99,7 +104,17 @@ const networkConnectors = new Set<Connector>(['rj45', 'sc'])
 const rackKinds = new Set<DeviceKind>(['patchPanel', 'switch', 'router', 'ups', 'powerStrip'])
 /** How close a dropped plug has to be to snap into a port. */
 const SNAP_DISTANCE = 24
-const ROOM_GAP = 40
+
+/** Where the desk of an office is. The sockets on the wall are to the right of it, or to the left if it is there. */
+export type DeskPlace = 'left' | 'right' | 'centre'
+
+/** How far the desk is from the wall on its side, and the space between the things in the room. */
+const arrangements: Readonly<Record<DeskPlace, { readonly start: number; readonly gap: number }>> =
+  {
+    left: { start: 70, gap: 40 },
+    right: { start: 70, gap: 40 },
+    centre: { start: 330, gap: 24 },
+  }
 
 /** Position of the first port within the device, and the distance to the next one. */
 interface PortRow extends Point {
@@ -232,9 +247,7 @@ const onFloor = (kind: ToolDeviceKind, x: number): Point => ({
  * Where the tools stand until the player moves them: clear of everything else in the room, and of the tip
  * below. In an office the laptop is in front of the desk, nearer to the player than the others.
  */
-const toolPlaces: Readonly<
-  Record<'rack' | 'office' | 'mirrored', Readonly<Record<ToolDeviceKind, Point>>>
-> = {
+const toolPlaces: Readonly<Record<'rack' | DeskPlace, Readonly<Record<ToolDeviceKind, Point>>>> = {
   rack: {
     // Lower than the others, clear of the socket that is there at the rear.
     testerMain: { x: 2, y: 418 },
@@ -242,15 +255,20 @@ const toolPlaces: Readonly<
     // By the wall, with the smaller half of the tester in front of it.
     laptop: { x: 787, y: 280 },
   },
-  office: {
+  left: {
     testerMain: onFloor('testerMain', 402),
     testerRemote: onFloor('testerRemote', 580),
     laptop: { x: 60, y: 364 },
   },
-  mirrored: {
+  right: {
     testerMain: onFloor('testerMain', 404),
     testerRemote: onFloor('testerRemote', 258),
     laptop: { x: 580, y: 364 },
+  },
+  centre: {
+    testerMain: onFloor('testerMain', 642),
+    testerRemote: onFloor('testerRemote', 812),
+    laptop: { x: 320, y: 364 },
   },
 }
 
@@ -332,7 +350,7 @@ const onCabinet: Point = { x: 735, y: 200 }
 
 export const layoutRoom = (
   visible: readonly VisibleDevice[],
-  mirrored: boolean,
+  desk: DeskPlace,
   side: RackSide = 'front',
   toolSpots: ToolSpots = {},
 ): RoomLayout => {
@@ -340,12 +358,13 @@ export const layoutRoom = (
     return layoutRack(visible, side, toolSpots)
   }
 
-  let roomX = 70
+  const mirrored = desk === 'right'
+  const { start, gap } = arrangements[desk]
+  let roomX = start
 
   const devices = visible.map((device) => {
     if (isToolKind(device.kind)) {
-      const places = toolPlaces[mirrored ? 'mirrored' : 'office']
-      return place(device, toolSpots[device.id] ?? places[device.kind])
+      return place(device, toolSpots[device.id] ?? toolPlaces[desk][device.kind])
     }
 
     if (device.kind === 'printer') {
@@ -354,7 +373,7 @@ export const layoutRoom = (
 
     const { width } = shapes[device.kind]
     const x = mirrored ? SCENE.width - roomX - width : roomX
-    roomX += width + ROOM_GAP
+    roomX += width + gap
     return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 }, mirrored)
   })
 

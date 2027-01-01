@@ -1,8 +1,8 @@
 {
   "id": "no-name-resolution",
-  "version": 4,
+  "version": 5,
   "level": 2,
-  "startRoomId": "manager-office",
+  "roomId": "manager-office",
   "devices": [
     {
       "id": "pc-03",

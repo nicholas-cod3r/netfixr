@@ -36,11 +36,15 @@ const pressPower = async () => {
 const chooseWith = (...keys: string[]): void =>
   keys.forEach((key) => fireEvent.keyDown(document.activeElement!, { key }))
 
-/** Takes the laptop out in the first room and sits down at it. */
+/** Takes the laptop out in the room of the ticket and sits down at it. */
 beforeEach(async () => {
   vi.useFakeTimers()
   render(<App tickets={tickets} openSession={openLocalSession} initialLocale="en" />)
+  await wait(0)
+  await click('Use PC-04')
   await click(new RegExp(`^${ticket.text.en.title}`))
+  await click('Start working on it')
+  await click('Secretariat')
   await click('Tools')
   await click('Admin laptop, NB-01: take out')
   await click('Use NB-01')

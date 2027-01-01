@@ -1,8 +1,8 @@
 {
   "id": "broken-wall-cable",
-  "version": 5,
+  "version": 6,
   "level": 1,
-  "startRoomId": "open-office",
+  "roomId": "open-office",
   "cables": [
     {
       "id": "wall-1",

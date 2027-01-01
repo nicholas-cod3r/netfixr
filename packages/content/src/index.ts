@@ -1,4 +1,5 @@
-import office from '../offices/small-office/office.json' with { type: 'json' }
+import type { Scenario } from '@netfixr/engine'
+import officeData from '../offices/small-office/office.json' with { type: 'json' }
 import officeEn from '../offices/small-office/en.json' with { type: 'json' }
 import officeHu from '../offices/small-office/hu.json' with { type: 'json' }
 import brokenCableEn from '../tickets/broken-wall-cable/en.json' with { type: 'json' }
@@ -20,7 +21,9 @@ import wrongIpEn from '../tickets/wrong-ip-address/en.json' with { type: 'json' 
 import wrongIpHu from '../tickets/wrong-ip-address/hu.json' with { type: 'json' }
 import wrongIpTicket from '../tickets/wrong-ip-address/ticket.json' with { type: 'json' }
 import {
+  buildIdle,
   buildTicket,
+  officeSchema,
   officeTextSchema,
   ticketTextSchema,
   type TicketData,
@@ -44,12 +47,18 @@ const inEveryLanguage = <Text>(read: (locale: Locale) => Text): Readonly<Record<
 
 const officeTexts: Texts = { en: officeEn, hu: officeHu }
 
+/** What the tickets have in common. */
+export const office = {
+  home: officeSchema.parse(officeData).home,
+  roomNames: inEveryLanguage((locale) => officeTextSchema.parse(officeTexts[locale]).rooms),
+}
+
+/** For looking around before the first ticket is started. */
+export const idleScenario = buildIdle(officeData)
+
 const load = (ticket: unknown, texts: Texts): Ticket => ({
-  ...buildTicket(office, ticket),
-  text: inEveryLanguage((locale) => ({
-    ...ticketTextSchema.parse(texts[locale]),
-    ...officeTextSchema.parse(officeTexts[locale]),
-  })),
+  ...buildTicket(officeData, ticket),
+  text: inEveryLanguage((locale) => ticketTextSchema.parse(texts[locale])),
 })
 
 /** In the order in which they are offered to the player. */
@@ -64,3 +73,7 @@ export const tickets: readonly Ticket[] = [
 
 export const findTicket = (scenarioId: string): Ticket | undefined =>
   tickets.find((ticket) => ticket.scenario.id === scenarioId)
+
+/** That of a ticket, or the one without any. */
+export const findScenario = (scenarioId: string): Scenario | undefined =>
+  scenarioId === idleScenario.id ? idleScenario : findTicket(scenarioId)?.scenario

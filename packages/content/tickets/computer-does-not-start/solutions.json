@@ -1,6 +1,10 @@
 {
   "plug-in": [
     {
+      "type": "move",
+      "roomId": "open-office"
+    },
+    {
       "type": "plugCable",
       "cableId": "power-1",
       "end": 0,

@@ -1,6 +1,7 @@
 import type { VisibleTool } from '@netfixr/engine'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState, type ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../i18n/messages.ts'
 import { ToolBag } from './ToolBag.tsx'
@@ -32,12 +33,18 @@ const idle: Carry = {
 const laptop: VisibleTool = { id: 'nb', kind: 'laptop', label: 'NB', roomId: null }
 const spare: VisibleTool = { id: 'spare', kind: 'patchCable', label: null, roomId: null }
 
+/** Closed at first. */
+const Bag = (props: Omit<ComponentProps<typeof ToolBag>, 'open' | 'onToggle'>) => {
+  const [open, setOpen] = useState(false)
+  return <ToolBag {...props} open={open} onToggle={() => setOpen(!open)} />
+}
+
 it('offers for every tool what can be done with it, and tells where it is', async () => {
   const user = userEvent.setup()
   const [onPlace, onPack] = [vi.fn(), vi.fn()]
 
   const { container } = render(
-    <ToolBag
+    <Bag
       tools={[tool('here', 'office'), tool('bag', null), tool('away', 'rack'), laptop, spare]}
       currentRoomId="office"
       roomNames={{ office: 'Office', rack: 'Server room' }}
@@ -77,7 +84,7 @@ describe('dragging', () => {
 
   const show = (change: Partial<Carry>, ...tools: VisibleTool[]) =>
     render(
-      <ToolBag
+      <Bag
         tools={tools}
         currentRoomId="office"
         roomNames={{ rack: 'Server room' }}
@@ -126,7 +133,7 @@ describe('dragging', () => {
 
 it('shows the main half larger than the other', () => {
   const { container } = render(
-    <ToolBag
+    <Bag
       tools={[tool('main', null), { ...tool('remote', null), kind: 'testerRemote' }]}
       currentRoomId="office"
       roomNames={{}}

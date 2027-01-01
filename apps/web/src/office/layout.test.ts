@@ -47,8 +47,8 @@ const equipment = [
   device('outlet', 'powerOutlet', 'schuko', 'schuko'),
 ]
 
-const rack = layoutRoom(equipment, false)
-const rear = layoutRoom(equipment, false, 'rear')
+const rack = layoutRoom(equipment, 'left')
+const rear = layoutRoom(equipment, 'left', 'rear')
 
 const furniture = [
   device('pc', 'workstation', 'rj45', 'inlet'),
@@ -56,8 +56,9 @@ const furniture = [
   device('outlet', 'powerOutlet', 'schuko', 'schuko'),
 ]
 
-const office = layoutRoom(furniture, false)
-const mirrored = layoutRoom(furniture, true)
+const office = layoutRoom(furniture, 'left')
+const mirrored = layoutRoom(furniture, 'right')
+const centred = layoutRoom(furniture, 'centre')
 
 describe('layoutRoom', () => {
   it.each([
@@ -83,7 +84,7 @@ describe('layoutRoom', () => {
     )
 
     expect(router!.y + router!.height).toBe(ups!.y)
-    const [alone] = layoutRoom([device('router', 'router', 'rj45')], false).devices
+    const [alone] = layoutRoom([device('router', 'router', 'rj45')], 'left').devices
     expect(alone!.y + alone!.height).toBe(RACK.top + RACK.units * RACK_UNIT)
   })
 
@@ -120,11 +121,11 @@ describe('layoutRoom', () => {
     const printer = device('printer', 'printer', 'rj45', 'inlet')
 
     const places = [[printer, ...furniture], [printer]].map(
-      (visible) => layoutRoom(visible, false).devices[0]!,
+      (visible) => layoutRoom(visible, 'left').devices[0]!,
     )
 
     expect(places[0]).toEqual(places[1])
-    expect(layoutRoom([printer, ...furniture], false).devices.slice(1)).toEqual(office.devices)
+    expect(layoutRoom([printer, ...furniture], 'left').devices.slice(1)).toEqual(office.devices)
   })
 
   it('can place the same furniture from the other side', () => {
@@ -132,11 +133,18 @@ describe('layoutRoom', () => {
     expect(socket!.x + socket!.width).toBeLessThan(pc!.x)
   })
 
+  it('can place the desk in the middle', () => {
+    const [pc, socket] = centred.devices
+    expect(pc!.x + pc!.width / 2).toBe(SCENE.width / 2)
+    expect(socket!.x).toBeGreaterThan(pc!.x + pc!.width)
+  })
+
   it.each([
     ['rack', rack],
     ['rear of the rack', rear],
     ['office', office],
     ['mirrored office', mirrored],
+    ['office with the desk in the middle', centred],
   ])('keeps the ports of the %s far enough from each other to aim at', (_name, { ports }) => {
     for (const [index, port] of ports.entries()) {
       for (const other of ports.slice(index + 1)) {
@@ -150,6 +158,7 @@ describe('layoutRoom', () => {
     ['rear of the rack', rear],
     ['office', office],
     ['mirrored office', mirrored],
+    ['office with the desk in the middle', centred],
   ])('keeps every port of the %s on its device and in the scene', (_name, layout) => {
     for (const port of layout.ports) {
       const owner = layout.devices.find((item) => item.device.id === port.ref.deviceId)!
@@ -216,10 +225,15 @@ describe('tools', () => {
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
   it.each([
-    ['an office', layoutRoom([...furniture, ...tools], false), office],
-    ['a mirrored office', layoutRoom([...tools, ...furniture], true), mirrored],
-    ['front of a rack', layoutRoom([...tools, ...equipment], false), rack],
-    ['rear of a rack', layoutRoom([...tools, ...equipment], false, 'rear'), rear],
+    ['an office', layoutRoom([...furniture, ...tools], 'left'), office],
+    ['a mirrored office', layoutRoom([...tools, ...furniture], 'right'), mirrored],
+    [
+      'an office with the desk in the middle',
+      layoutRoom([...furniture, ...tools], 'centre'),
+      centred,
+    ],
+    ['front of a rack', layoutRoom([...tools, ...equipment], 'left'), rack],
+    ['rear of a rack', layoutRoom([...tools, ...equipment], 'left', 'rear'), rear],
   ])('stand apart in %s and leave everything else in its place', (_name, layout, before) => {
     const placed = layout.devices.filter(isTool)
     expect(layout.devices.filter((item) => !isTool(item))).toEqual(before.devices)
@@ -246,7 +260,7 @@ describe('tools', () => {
     ['an office', furniture],
     ['a rack', equipment],
   ])('stay where the player has put them in %s', (_name, others) => {
-    const layout = layoutRoom([...others, ...tools], false, 'front', { remote: { x: 20, y: 30 } })
+    const layout = layoutRoom([...others, ...tools], 'left', 'front', { remote: { x: 20, y: 30 } })
     const remote = layout.devices.find(({ device: { id } }) => id === 'remote')!
     expect([remote.x, remote.y]).toEqual([20, 30])
     expect(remote.ports[0]!.x).toBeGreaterThan(20)
@@ -264,11 +278,11 @@ describe('tools', () => {
 
   it('are at the same place, with their ports, when the rack is turned around', () => {
     const [front, back] = (['front', 'rear'] as const).map((side) =>
-      layoutRoom([...equipment, ...tools], false, side).devices.filter(isTool),
+      layoutRoom([...equipment, ...tools], 'left', side).devices.filter(isTool),
     )
 
     expect(back).toEqual(front)
-    const { ports } = layoutRoom([...equipment, ...tools], false, 'rear')
+    const { ports } = layoutRoom([...equipment, ...tools], 'left', 'rear')
     expect(ports.filter(({ port }) => port.connector === 'rj45')).toHaveLength(tools.length)
   })
 })

@@ -10,16 +10,23 @@
   "statuses": {
     "new": "Új",
     "started": "Folyamatban",
+    "active": "Ezen dolgozol",
     "solved": "Megoldva"
   },
   "startOver": "Újrakezdés",
   "ticket": "Hibajegy",
+  "ticketPlace": "Helyszín: {room}",
+  "chooseTicket": "Válassz egy hibajegyet a listából.",
+  "startTicket": "Elkezdem",
+  "resumeTicket": "Folytatom",
+  "ticketActive": "Ezen a hibajegyen dolgozol. Az oldal tetején lévő gombokkal bármelyik szobába átmehetsz.",
   "ticketClosed": "Ez a hibajegy le van zárva.",
-  "backToTickets": "Vissza a hibajegyekhez",
+  "backToOffice": "Vissza az irodámba",
   "closeTicket": "Hibajegy lezárása",
-  "controls": "Húzd a csatlakozót egy portra, vagy kattints előbb a csatlakozóra, aztán a portra. A számítógépet és a nyomtatót a képernyőjére kattintva használhatod.",
+  "welcome": "Ez a saját irodád. A hibajegyek a számítógépeden várnak: kattints a képernyőjére, ott elolvashatod és el is kezdheted őket. A laptopod és a szerszámaid mindig nálad vannak, a többi szobában is: nyisd ki bal oldalt az Eszközöket.",
   "openHint": "Tipp",
   "closeHint": "Tipp bezárása",
+  "close": "Bezárás",
   "showRear": "A rack hátulról",
   "showFront": "A rack elölről",
   "cable": {
@@ -29,7 +36,8 @@
       "pink": "rózsaszín kábel",
       "green": "zöld kábel",
       "purple": "lila kábel",
-      "orange": "narancssárga kábel"
+      "orange": "narancssárga kábel",
+      "white": "fehér kábel"
     },
     "fibre": "optikai kábel",
     "power": "{number}. tápkábel",
@@ -73,6 +81,7 @@
     }
   },
   "tools": "Eszközök",
+  "toolbox": "Szerszámosláda és laptoptáska",
   "cableTester": "Kábelteszter",
   "adminLaptop": "Admin laptop",
   "spareCable": "Tartalék UTP kábel",

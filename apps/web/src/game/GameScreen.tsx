@@ -9,7 +9,12 @@ import type {
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
 import { BootMenu } from '../desktop/BootMenu.tsx'
-import { newDesktop, type DesktopState } from '../desktop/desktop-state.ts'
+import {
+  newDesktop,
+  newHomeDesktop,
+  type DesktopChange,
+  type DesktopState,
+} from '../desktop/desktop-state.ts'
 import { LaptopDeck } from '../desktop/LaptopDeck.tsx'
 import { Monitor } from '../desktop/Monitor.tsx'
 import { PowerScreen } from '../desktop/PowerScreen.tsx'
@@ -20,12 +25,16 @@ import { enterRoom, sitDown, standUp, useSteps } from '../navigation/places.ts'
 import type { Point } from '../office/layout.ts'
 import { PrinterPanel } from '../printer/PrinterPanel.tsx'
 import { RoomView } from '../office/RoomView.tsx'
+import { ToolShelf } from '../office/ToolShelf.tsx'
 import { createRoomSounds } from '../sound/room-sounds.ts'
 import { playButton } from '../sound/switch-sounds.ts'
 import { CarriedTool } from '../tools/CarriedTool.tsx'
 import { ToolBag } from '../tools/ToolBag.tsx'
-import { useCarry } from '../tools/use-carry.ts'
+import { TOOL_BAG_ID, useCarry } from '../tools/use-carry.ts'
 import { TicketDrawer } from '../tickets/TicketDrawer.tsx'
+import type { TicketSelection } from '../tickets/TicketProgram.tsx'
+import { HomeIcon } from '../ui/HomeIcon.tsx'
+import { usePressOutside } from '../ui/use-press-outside.ts'
 import { Hint } from './Hint.tsx'
 import { Technician } from './Technician.tsx'
 import { useGame } from './use-game.ts'
@@ -35,34 +44,45 @@ const monitorKinds: Readonly<Partial<Record<DeviceKind, 'laptop' | 'panel'>>> = 
   printer: 'panel',
 }
 
+/** How long the player sees the room before the first tip opens, in milliseconds. */
+const WELCOME_DELAY = 600
+
+interface ActiveTicket {
+  readonly id: string
+  /** Where the user is who needs help. */
+  readonly roomId: string
+  readonly text: TicketText
+  /** It has been solved. */
+  readonly closed: boolean
+}
+
 interface Props {
-  readonly ticketId: string
   readonly session: GameSession
   readonly initialView: VisibleState
-  /** The one that the player is sitting at in the first room. */
-  readonly initialComputerId: string | undefined
-  readonly text: TicketText
+  /** The player's own room, and the computer there that has the tickets. */
+  readonly home: { readonly roomId: string; readonly computerId: string }
+  readonly roomNames: Readonly<Record<string, string>>
+  /** The player has started it at their own computer, and still sits there. Null before the first one. */
+  readonly ticket: ActiveTicket | null
   readonly t: Messages
   /** Draws the bar above the page with something in its middle. */
   readonly renderTop: (middle: ReactNode) => ReactNode
-  readonly onSolved: () => void
-  /** Back to the list of tickets. */
-  readonly onLeave: () => void
+  /** Draws the ticket system. */
+  readonly renderTickets: (selection: TicketSelection) => ReactNode
+  readonly onSolved: (ticketId: string) => void
 }
 
 export const GameScreen = ({
-  ticketId,
   session,
   initialView,
-  initialComputerId,
-  text,
+  home,
+  roomNames,
+  ticket,
   t,
   renderTop,
+  renderTickets,
   onSolved,
-  onLeave,
 }: Props) => {
-  const [closed, setClosed] = useState(false)
-
   const [sounds] = useState(createRoomSounds)
   useEffect(() => sounds.stop, [sounds])
 
@@ -75,17 +95,15 @@ export const GameScreen = ({
       sounds.play(command, before, after)
       power.watch(command, before, after)
     },
-    () => {
-      setClosed(true)
-      onSolved()
-    },
+    // Without a ticket there is nothing to close.
+    () => onSolved(ticket!.id),
   )
 
   /**
    * The computer that the player is sitting at, by room. It waits while the player is in another room.
    */
   const [usedIds, setUsedIds] = useState<Readonly<Record<string, string | undefined>>>({
-    [initialView.currentRoomId]: initialComputerId,
+    [home.roomId]: ticket ? home.computerId : undefined,
   })
 
   /** Where the clicked monitor is on the page, from which the large one grows. */
@@ -93,6 +111,11 @@ export const GameScreen = ({
 
   /** By screen, so that everything is found as it was left, but nothing outlives a restart. */
   const [desktops, setDesktops] = useState<Readonly<Record<string, DesktopState>>>({})
+
+  const [homeDesktop] = useState(() => newHomeDesktop(ticket && ticket.id))
+
+  const desktopOf = ({ id }: VisibleDevice, saved: DesktopState | undefined): DesktopState =>
+    saved ?? (id === home.computerId ? homeDesktop : newDesktop)
 
   /** What is selected in the boot menu, by screen, as it is seen on the computer in the room too. */
   const [selections, setSelections] = useState<Readonly<Record<string, OperatingSystem>>>({})
@@ -102,9 +125,30 @@ export const GameScreen = ({
     {},
   )
 
-  const [ticketOpen, setTicketOpen] = useState(true)
+  const [ticketOpen, setTicketOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   /** They open in the same place, so only one at a time. */
   const [help, setHelp] = useState<'hint' | 'technician' | null>(null)
+  const isBeginning = ticket === null
+
+  // Not at once, so that the player can see where it comes from.
+  useEffect(() => {
+    if (!isBeginning) {
+      return
+    }
+
+    const timer = setTimeout(() => setHelp((current) => current ?? 'hint'), WELCOME_DELAY)
+    return () => clearTimeout(timer)
+  }, [isBeginning])
+
+  usePressOutside(help !== null, '.help', () => setHelp(null))
+
+  // The toolbox closes the drawer itself. Otherwise it would open again at once. Neither does it close when
+  // the player takes hold of a tool in the room, because it would have to open again for it.
+  usePressOutside(toolsOpen, `[data-drawer="${TOOL_BAG_ID}"], .tool-case, [data-tool]`, () =>
+    setToolsOpen(false),
+  )
+
   const { view } = game
   const used = view.devices.find(({ id }) => id === usedIds[view.currentRoomId])
 
@@ -130,12 +174,17 @@ export const GameScreen = ({
     }
   }
 
-  useSteps((entry) => {
-    // Otherwise the player is leaving this game.
-    if (entry?.ticketId === ticketId && entry.roomId) {
-      use(entry.roomId, entry.computerId)
-      void goTo(entry.roomId)
+  /** With a step that the back button takes back. */
+  const walkTo = (roomId: string): void => {
+    if (roomId !== destination.current) {
+      enterRoom({ roomId, computerId: usedIds[roomId] })
+      void goTo(roomId)
     }
+  }
+
+  useSteps(({ roomId, computerId }) => {
+    use(roomId, computerId)
+    void goTo(roomId)
   })
 
   /** What had the focus before the monitor took it. */
@@ -170,6 +219,8 @@ export const GameScreen = ({
       [view.currentRoomId]: { ...current[view.currentRoomId], [cableId]: placed },
     }))
 
+  const isHome = view.currentRoomId === home.roomId
+
   const carry = useCarry({
     scene: office,
     roomId: view.currentRoomId,
@@ -198,6 +249,18 @@ export const GameScreen = ({
 
     playButton()
   }
+
+  const changeDesktop = (key: string, device: VisibleDevice, change: DesktopChange): void =>
+    setDesktops((current) => ({ ...current, [key]: change(desktopOf(device, current[key])) }))
+
+  const renderTicketProgram = (key: string, device: VisibleDevice) => ({
+    title: t.tickets,
+    content: renderTickets({
+      selectedId: desktopOf(device, desktops[key]).ticketId,
+      onSelect: (ticketId) => changeDesktop(key, device, (state) => ({ ...state, ticketId })),
+      onClose: () => void game.closeTicket(),
+    }),
+  })
 
   /** The same picture on the monitor in the room and on the one in front of the player. */
   const renderScreen = (device: VisibleDevice, live: boolean): ReactNode => {
@@ -238,12 +301,11 @@ export const GameScreen = ({
     return (
       <Desktop
         shown={device.desktop}
-        state={desktops[key] ?? newDesktop}
+        state={desktopOf(device, desktops[key])}
         live={live}
         t={t}
-        onChange={(change) =>
-          setDesktops((current) => ({ ...current, [key]: change(current[key] ?? newDesktop) }))
-        }
+        tickets={deviceId === home.computerId ? renderTicketProgram(key, device) : undefined}
+        onChange={(change) => changeDesktop(key, device, change)}
         onRun={(input) => void game.run({ type: 'runTerminal', deviceId, input })}
         onInterrupt={() => void game.run({ type: 'interrupt', deviceId })}
         onConfigure={(input) => game.run({ type: 'configureNetwork', deviceId, ...input })}
@@ -291,14 +353,12 @@ export const GameScreen = ({
               key={id}
               type="button"
               aria-current={id === view.currentRoomId ? 'location' : undefined}
-              onClick={() => {
-                if (id !== destination.current) {
-                  enterRoom({ roomId: id, computerId: usedIds[id] })
-                  void goTo(id)
-                }
-              }}
+              {...(id === home.roomId
+                ? { 'aria-label': roomNames[id], title: roomNames[id], className: 'home' }
+                : {})}
+              onClick={() => walkTo(id)}
             >
-              {text.rooms[id]}
+              {id === home.roomId ? <HomeIcon /> : roomNames[id]}
             </button>
           ))}
         </nav>,
@@ -306,22 +366,27 @@ export const GameScreen = ({
       <main className="game">
         {/* Nothing behind the monitor can be used. */}
         <div className="behind" inert={used !== undefined}>
-          <TicketDrawer
-            text={text}
-            open={ticketOpen}
-            closed={closed}
-            t={t}
-            onToggle={() => setTicketOpen(!ticketOpen)}
-            onCloseTicket={() => void game.closeTicket()}
-            onLeave={onLeave}
-          />
+          {ticket && (
+            <TicketDrawer
+              text={ticket.text}
+              place={roomNames[ticket.roomId]!}
+              open={ticketOpen}
+              closed={ticket.closed}
+              t={t}
+              onToggle={() => setTicketOpen(!ticketOpen)}
+              onCloseTicket={() => void game.closeTicket()}
+              onGoHome={isHome ? undefined : () => walkTo(home.roomId)}
+            />
+          )}
           <div className="office" ref={office}>
             <ToolBag
               tools={view.tools}
               currentRoomId={view.currentRoomId}
-              roomNames={text.rooms}
+              roomNames={roomNames}
               t={t}
               carry={carry}
+              open={toolsOpen}
+              onToggle={() => setToolsOpen(!toolsOpen)}
               onPlace={(toolId) => void placeTool(toolId)}
               onPack={(toolId) => void packTool(toolId)}
             />
@@ -336,6 +401,11 @@ export const GameScreen = ({
               t={t}
               spots={spots[view.currentRoomId] ?? {}}
               carry={carry}
+              furniture={
+                isHome && (
+                  <ToolShelf t={t} open={toolsOpen} onToggle={() => setToolsOpen(!toolsOpen)} />
+                )
+              }
               renderScreen={(device) => renderScreen(device, false)}
               phaseOf={power.phaseOf}
               onPlace={layCable}
@@ -343,6 +413,7 @@ export const GameScreen = ({
               onPressPower={pressPower}
               onUseDevice={(deviceId, position) => {
                 setOrigin(position)
+                setToolsOpen(false)
                 game.dismissNotice()
                 opener.current = document.activeElement as HTMLElement
                 use(view.currentRoomId, deviceId)
@@ -362,7 +433,7 @@ export const GameScreen = ({
                 }}
               />
               <Hint
-                text={text.hint}
+                texts={ticket ? [ticket.text.briefing, ticket.text.hint] : [t.welcome]}
                 open={help === 'hint'}
                 t={t}
                 onToggle={() => setHelp(help === 'hint' ? null : 'hint')}
@@ -382,7 +453,7 @@ export const GameScreen = ({
             t={t}
             onLeave={() => {
               use(view.currentRoomId, undefined)
-              standUp()
+              standUp(view.currentRoomId)
             }}
           >
             {renderUsed(used)}

@@ -1,5 +1,4 @@
 import type { VisibleTool } from '@netfixr/engine'
-import { useState } from 'react'
 import type { Messages } from '../i18n/messages.ts'
 import { Drawer } from '../ui/Drawer.tsx'
 import { TOOL_SIZES } from './tool-sizes.ts'
@@ -15,6 +14,8 @@ interface Props {
   readonly roomNames: Readonly<Record<string, string>>
   readonly t: Messages
   readonly carry: Carry
+  readonly open: boolean
+  readonly onToggle: () => void
   readonly onPlace: (toolId: string) => void
   readonly onPack: (toolId: string) => void
 }
@@ -23,8 +24,17 @@ interface Props {
  * What the player carries around. A tool can be dragged out, or a click puts it into the room and the
  * next one puts it back. The place of a tool that has been taken out is empty.
  */
-export const ToolBag = ({ tools, currentRoomId, roomNames, t, carry, onPlace, onPack }: Props) => {
-  const [open, setOpen] = useState(false)
+export const ToolBag = ({
+  tools,
+  currentRoomId,
+  roomNames,
+  t,
+  carry,
+  open,
+  onToggle,
+  onPlace,
+  onPack,
+}: Props) => {
   const { carried, handlersFor, wasDragged } = carry
   return (
     <Drawer
@@ -34,7 +44,7 @@ export const ToolBag = ({ tools, currentRoomId, roomNames, t, carry, onPlace, on
       // Opens by itself for a tool that is on its way back.
       open={open || carried !== null}
       receiving={!!carried && carried.overBag && !carried.fromBag}
-      onToggle={() => setOpen(!open)}
+      onToggle={onToggle}
     >
       {tools.map((tool) => {
         const { id, kind, label, roomId } = tool

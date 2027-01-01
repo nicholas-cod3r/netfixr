@@ -10,16 +10,23 @@
   "statuses": {
     "new": "New",
     "started": "In progress",
+    "active": "Working on it",
     "solved": "Solved"
   },
   "startOver": "Start over",
   "ticket": "Ticket",
+  "ticketPlace": "Location: {room}",
+  "chooseTicket": "Choose a ticket from the list.",
+  "startTicket": "Start working on it",
+  "resumeTicket": "Continue",
+  "ticketActive": "You are working on this ticket. Go to any room with the buttons at the top of the page.",
   "ticketClosed": "This ticket is closed.",
-  "backToTickets": "Back to the tickets",
+  "backToOffice": "Back to my office",
   "closeTicket": "Close ticket",
-  "controls": "Drag a plug to a port, or click the plug first and then the port. To use a computer or the printer, click its screen.",
+  "welcome": "This is your own office. The tickets are waiting on your computer: click its screen to read them and to start one. Your laptop and your tools are always with you, also in the other rooms: open “Tools” on the left.",
   "openHint": "Tip",
   "closeHint": "Close tip",
+  "close": "Close",
   "showRear": "Rear of the rack",
   "showFront": "Front of the rack",
   "cable": {
@@ -29,7 +36,8 @@
       "pink": "pink cable",
       "green": "green cable",
       "purple": "purple cable",
-      "orange": "orange cable"
+      "orange": "orange cable",
+      "white": "white cable"
     },
     "fibre": "optical cable",
     "power": "power cable {number}",
@@ -73,6 +81,7 @@
     }
   },
   "tools": "Tools",
+  "toolbox": "Toolbox and laptop bag",
   "cableTester": "Cable tester",
   "adminLaptop": "Admin laptop",
   "spareCable": "Spare UTP cable",

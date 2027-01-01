@@ -11,7 +11,7 @@ interface Entry {
   readonly open: DesktopChange
 }
 
-const entries: readonly Entry[] = [
+const ownEntries: readonly Entry[] = [
   {
     program: 'settings',
     title: 'Settings',
@@ -50,24 +50,40 @@ const entries: readonly Entry[] = [
   },
 ]
 
-const search = (query: string): readonly Entry[] =>
+const search = (entries: readonly Entry[], query: string): readonly Entry[] =>
   entries.filter(({ title, keywords }) =>
     `${title} ${keywords}`.toLowerCase().includes(query.trim().toLowerCase()),
   )
 
 interface Props {
+  /** What the ticket system is called, if the computer has it. */
+  readonly ticketsTitle: string | undefined
   readonly onOpen: (change: DesktopChange) => void
   readonly onShutDown: () => void
   readonly onRestart: () => void
 }
 
 /** Programs to click, and a search that also finds the settings. */
-export const StartMenu = ({ onOpen, onShutDown, onRestart }: Props) => {
+export const StartMenu = ({ ticketsTitle, onOpen, onShutDown, onRestart }: Props) => {
   const [query, setQuery] = useState('')
   const [powerOpen, setPowerOpen] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const isSearching = query.trim() !== ''
-  const found = isSearching ? search(query) : entries.filter(({ kind }) => kind === 'App')
+
+  const entries: readonly Entry[] = ticketsTitle
+    ? [
+        {
+          program: 'tickets',
+          title: ticketsTitle,
+          kind: 'App',
+          keywords: 'tickets help desk',
+          open: show('tickets'),
+        },
+        ...ownEntries,
+      ]
+    : ownEntries
+
+  const found = isSearching ? search(entries, query) : entries.filter(({ kind }) => kind === 'App')
 
   useEffect(() => field.current!.focus(), [])
 

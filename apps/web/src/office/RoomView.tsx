@@ -50,6 +50,7 @@ import {
   RACK_FRAME,
   SCENE,
   toScenePoint,
+  type Area,
   type PlacedDevice,
   type PlacedPort,
   type Point,
@@ -64,6 +65,8 @@ interface Props {
   readonly spots: Readonly<Record<string, PlugSpots>>
   /** Moves the tools, and tells where they are. */
   readonly carry: Pick<Carry, 'spots' | 'handlersFor' | 'wasDragged' | 'cable'>
+  /** What else there is to use in the room, behind everything that can be moved. */
+  readonly furniture?: ReactNode
   /** What the monitor of a computer shows, or null when it is dark. */
   readonly renderScreen: (device: VisibleDevice) => ReactNode
   readonly onPlace: (cableId: string, spots: PlugSpots) => void
@@ -94,11 +97,6 @@ const isTester = ({ device: { kind } }: PlacedDevice): boolean =>
 const scenePoint = (event: PointerEvent<SVGSVGElement>): Point =>
   toScenePoint(event.currentTarget.getBoundingClientRect(), { x: event.clientX, y: event.clientY })
 
-interface Area extends Point {
-  readonly width: number
-  readonly height: number
-}
-
 /** The whole room without these areas. */
 const without = (areas: readonly Area[]): string =>
   [
@@ -123,6 +121,7 @@ export const RoomView = ({
   t,
   spots,
   carry,
+  furniture,
   renderScreen,
   onPlace,
   onCommands,
@@ -137,7 +136,7 @@ export const RoomView = ({
   const [side, setSide] = useState<RackSide>('front')
   const held = drag?.moved ? drag : dropped
   const look = lookOf(view.currentRoomId)
-  const layout = layoutRoom(view.devices, look.mirrored, side, carry.spots)
+  const layout = layoutRoom(view.devices, look.desk, side, carry.spots)
 
   const computers = layout.devices.filter(({ device }) => device.kind === 'workstation')
   const laptops = layout.devices.filter(({ device }) => device.kind === 'laptop')
@@ -148,7 +147,7 @@ export const RoomView = ({
 
   /** Those at the front, where the cables of the tools still go when the rack is turned around. */
   const hiddenPorts = isTurned
-    ? layoutRoom(view.devices, look.mirrored).ports.filter(
+    ? layoutRoom(view.devices, look.desk).ports.filter(
         ({ ref }) => !layout.ports.some((port) => isSamePort(port.ref, ref)),
       )
     : []
@@ -332,6 +331,7 @@ export const RoomView = ({
       <g
         key={id}
         className="grabbable"
+        data-tool={id}
         {...toolHandlers(id)}
         // Otherwise putting a laptop down could press what is under the pointer.
         onClickCapture={(event) => carry.wasDragged() && event.stopPropagation()}
@@ -369,7 +369,9 @@ export const RoomView = ({
         role="button"
         tabIndex={selected ? 0 : -1}
         onKeyDown={onActivate(() => selected && movePlug(selected, placed))}
-        {...(isToolKind(placed.deviceKind) ? toolHandlers(ref.deviceId) : {})}
+        {...(isToolKind(placed.deviceKind)
+          ? { 'data-tool': ref.deviceId, ...toolHandlers(ref.deviceId) }
+          : {})}
         {...common}
       >
         <Jack port={port} index={index} low={placed.deviceKind === 'laptop'} />
@@ -477,6 +479,7 @@ export const RoomView = ({
         className={isSamePlug(selected, plug) ? 'plug selected' : 'plug'}
         data-cable={cable.id}
         data-end={plug.end}
+        data-tool={cable.spare ? cable.id : undefined}
         role="button"
         tabIndex={0}
         aria-pressed={isSamePlug(selected, plug)}
@@ -548,6 +551,7 @@ export const RoomView = ({
         </clipPath>
         <g clipPath="url(#behind-laptops)">
           <Backdrop kind={layout.kind} look={look} computers={computers} />
+          {furniture}
           {layout.devices.map((placed) => !isToolKind(placed.device.kind) && drawDevice(placed))}
           {layout.ports.map(
             (placed, index) => !isToolKind(placed.deviceKind) && drawPort(placed, index),

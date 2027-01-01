@@ -18,7 +18,7 @@ const setup = (phase: OntPhase | undefined): Element => {
   }
 
   const router: VisibleDevice = { ...ont, id: 'router', kind: 'router' }
-  const [placed] = layoutRoom([ont, router], false).devices
+  const [placed] = layoutRoom([ont, router], 'left').devices
 
   return render(
     <svg>

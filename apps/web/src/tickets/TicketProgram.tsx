@@ -1,0 +1,126 @@
+import type { Locale, Ticket } from '@netfixr/content'
+import type { Messages } from '../i18n/messages.ts'
+
+/** `active` is the one in whose office the player is, `started` one that waits for the player. */
+export type TicketStatus = 'new' | 'started' | 'active' | 'solved'
+
+/** A ticket whose game is being loaded, or could not be. */
+export interface Opening {
+  readonly ticketId: string
+  readonly failed: boolean
+}
+
+/** What the computer knows about the program. */
+export interface TicketSelection {
+  readonly selectedId: string | null
+  readonly onSelect: (ticketId: string) => void
+  /** The player claims that the active ticket is solved. */
+  readonly onClose: () => void
+}
+
+interface Props extends TicketSelection {
+  readonly tickets: readonly Ticket[]
+  readonly locale: Locale
+  readonly roomNames: Readonly<Record<string, string>>
+  readonly t: Messages
+  readonly opening: Opening | null
+  readonly statusOf: (ticket: Ticket) => TicketStatus
+  /** Starts the ticket, or goes on with it. */
+  readonly onStart: (ticket: Ticket) => void
+  readonly onRestart: (ticket: Ticket) => void
+}
+
+/**
+ * The ticket system on the player's own computer: the tickets by level, and the one that is selected.
+ * Unlike the rest of the computer it speaks the language of the game, because the users write in it.
+ */
+export const TicketProgram = ({
+  tickets,
+  locale,
+  roomNames,
+  t,
+  selectedId,
+  opening,
+  statusOf,
+  onSelect,
+  onClose,
+  onStart,
+  onRestart,
+}: Props) => {
+  const levels = [...new Set(tickets.map((ticket) => ticket.level))]
+  const selected = tickets.find((ticket) => ticket.scenario.id === selectedId)
+
+  const renderActions = (ticket: Ticket) => {
+    const status = statusOf(ticket)
+    const isOpening = opening?.ticketId === ticket.scenario.id
+
+    if (isOpening && !opening.failed) {
+      return <p role="status">{t.loading}</p>
+    }
+
+    return (
+      <>
+        {isOpening && <p role="alert">{t.loadFailed}</p>}
+        {status === 'active' && <p className="ticket-active">{t.ticketActive}</p>}
+        <div className="ticket-actions">
+          {status === 'active' ? (
+            <button type="button" className="primary" onClick={onClose}>
+              {t.closeTicket}
+            </button>
+          ) : (
+            <button type="button" className="primary" onClick={() => onStart(ticket)}>
+              {status === 'started' ? t.resumeTicket : t.startTicket}
+            </button>
+          )}
+          {(status === 'active' || status === 'started') && (
+            <button type="button" onClick={() => onRestart(ticket)}>
+              {t.startOver}
+            </button>
+          )}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <div className="ticket-program">
+      <nav aria-label={t.tickets}>
+        {levels.map((level) => (
+          <section key={level} aria-label={t.level(level)}>
+            <h3>{t.level(level)}</h3>
+            <ul>
+              {tickets
+                .filter((ticket) => ticket.level === level)
+                .map((ticket) => {
+                  const { id } = ticket.scenario
+                  const status = statusOf(ticket)
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-current={id === selectedId}
+                        onClick={() => onSelect(id)}
+                      >
+                        <span className="ticket-title">{ticket.text[locale].title}</span>{' '}
+                        <span className={`status ${status}`}>{t.statuses[status]}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+            </ul>
+          </section>
+        ))}
+      </nav>
+      {selected ? (
+        <article key={selected.scenario.id}>
+          <h3>{selected.text[locale].title}</h3>
+          <p className="ticket-place">{t.ticketPlace(roomNames[selected.roomId]!)}</p>
+          <p>{selected.text[locale].description}</p>
+          {renderActions(selected)}
+        </article>
+      ) : (
+        <p className="ticket-none">{t.chooseTicket}</p>
+      )}
+    </div>
+  )
+}

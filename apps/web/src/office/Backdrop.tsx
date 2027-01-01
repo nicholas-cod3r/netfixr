@@ -165,6 +165,96 @@ const Bookcase = () => (
   </g>
 )
 
+/** Hangs on a hook. */
+const CableCoil = ({ x, colour }: { readonly x: number; readonly colour: string }) => (
+  <g className="coil" stroke={colour} transform={`translate(${x} 62)`}>
+    <path className="hook" d="M 0 -12 V -4 Q 0 2 6 1" />
+    <ellipse cx={0} cy={26} rx={17} ry={27} />
+    <ellipse cx={2} cy={27} rx={13} ry={23} />
+    <path d="M -6 50 Q -12 62 -4 70" />
+  </g>
+)
+
+/** The colours of the wires, in pairs: the striped one comes first. */
+const wireColours = {
+  orange: '#e8842c',
+  green: '#3f9a54',
+  blue: '#3b74b5',
+  brown: '#8a5a34',
+} as const
+
+type WireColour = keyof typeof wireColours
+
+const wiringStandards: readonly (readonly [name: string, wires: readonly WireColour[]])[] = [
+  ['T568A', ['green', 'green', 'orange', 'blue', 'blue', 'orange', 'brown', 'brown']],
+  ['T568B', ['orange', 'orange', 'green', 'blue', 'blue', 'green', 'brown', 'brown']],
+]
+
+/** Which wire goes where in the plug of a network cable, as it hangs on the wall of many IT rooms. */
+const WiringPoster = () => (
+  <g className="poster" transform="translate(34 8)">
+    <rect className="poster-paper" width={172} height={136} rx={2} />
+    {wiringStandards.map(([name, wires], standard) => (
+      <g key={name} transform={`translate(${14 + standard * 78} 0)`}>
+        <text className="poster-title" x={33} y={21} textAnchor="middle">
+          {name}
+        </text>
+        {wires.map((colour, wire) => {
+          const x = 5 + wire * 8
+          // The odd wires are the striped ones, whatever the standard.
+          const isStriped = wire % 2 === 0
+          return (
+            <g key={wire}>
+              <text className="poster-number" x={x} y={32} textAnchor="middle">
+                {wire + 1}
+              </text>
+              <path className="poster-wire" stroke={wireColours[colour]} d={`M ${x} 46 V 122`} />
+              {isStriped && <path className="poster-stripe" d={`M ${x} 46 V 122`} />}
+              <rect className="poster-contact" x={x - 1.5} y={38} width={3} height={12} />
+            </g>
+          )
+        })}
+        <path className="poster-plug" d="M -1 36 H 67 V 92 H 57 V 102 H 9 V 92 H -1 Z" />
+      </g>
+    ))}
+  </g>
+)
+
+/**
+ * The room of the player: a poster above the shelves with the tools, for which see ToolShelf.tsx, spare parts,
+ * and a bin with the ends of cables.
+ */
+const Workshop = () => (
+  <g className="workshop">
+    <WiringPoster />
+    <g transform="translate(345 126)">
+      <path className="bracket" d="M 30 8 V 24 L 48 8 M 190 8 V 24 L 172 8" />
+      <rect className="shelf" width={220} height={8} rx={1} />
+      <rect className="carton" x={10} y={-46} width={62} height={46} />
+      <path className="carton-tape" d="M 41 -46 V -28" />
+      <rect className="carton dark" x={78} y={-32} width={48} height={32} />
+      <path className="carton-tape" d="M 102 -32 V -20" />
+      {['#33506b', '#7a3b32', '#4b6b57', '#33506b'].map((fill, index) => (
+        <g key={index} transform={`translate(${134 + index * 18} -56)`}>
+          <rect fill={fill} width={16} height={56} rx={1} />
+          <rect className="binder-label" x={4} y={9} width={8} height={18} />
+        </g>
+      ))}
+    </g>
+    <CableCoil x={606} colour="#3aa17e" />
+    <CableCoil x={654} colour="#e0a526" />
+    <g transform="translate(258 398)">
+      <path className="scrap blue" d="M 12 8 Q 8 -20 20 -14 T 30 8" />
+      <path className="scrap yellow" d="M 24 8 Q 30 -26 40 -12" />
+      <path className="crumpled" d="M 26 6 L 24 -5 L 32 -11 L 42 -8 L 46 1 L 42 8 Z" />
+      <path className="crumpled-fold" d="M 30 -7 L 34 0 L 42 -3 M 34 0 L 31 6" />
+      <path className="bin" d="M 2 4 H 52 L 46 70 H 8 Z" />
+      <path className="bin-ribs" d="M 15 12 L 18 64 M 27 12 V 64 M 39 12 L 36 64" />
+      <rect className="bin-rim" y={1} width={54} height={6} rx={3} />
+    </g>
+  </g>
+)
+
 export const Backdrop = ({ kind, look, computers }: Props) => (
   <g className={`backdrop ${kind}`} clipPath="url(#around-glass)">
     <defs>
@@ -207,5 +297,6 @@ export const Backdrop = ({ kind, look, computers }: Props) => (
     {look.decor === 'cabinet' && <Cabinet />}
     {look.decor === 'whiteboard' && <Whiteboard />}
     {look.decor === 'bookcase' && <Bookcase />}
+    {look.decor === 'workshop' && <Workshop />}
   </g>
 )

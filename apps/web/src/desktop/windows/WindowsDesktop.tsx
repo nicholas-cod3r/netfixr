@@ -14,7 +14,7 @@ import { NetworkIcon, networkStatuses } from '../programs.tsx'
 import { Settings } from './Settings.tsx'
 import { StartMenu } from './StartMenu.tsx'
 import { Taskbar, type Popup } from './Taskbar.tsx'
-import { titles } from './titles.ts'
+import { titles as ownTitles } from './titles.ts'
 
 /**
  * The desktop of a simulated Windows 11 computer. Everything is where it is on a real one, but there
@@ -25,6 +25,7 @@ export const WindowsDesktop = ({
   state,
   live,
   t,
+  tickets,
   onChange,
   onRun,
   onInterrupt,
@@ -38,7 +39,10 @@ export const WindowsDesktop = ({
   const { status } = shown.network
   const front = findFront(state)
 
+  const titles = { ...ownTitles, ...(tickets ? { tickets: tickets.title } : {}) }
+
   const contents: Readonly<Record<Program, ReactNode>> = {
+    tickets: tickets?.content,
     settings: (
       <Settings
         network={shown.network}
@@ -100,7 +104,12 @@ export const WindowsDesktop = ({
     >
       <DesktopWindows state={state} titles={titles} contents={contents} onChange={onChange} />
       {popup === 'start' && (
-        <StartMenu onOpen={openFromPopup} onShutDown={onShutDown} onRestart={onRestart} />
+        <StartMenu
+          ticketsTitle={tickets?.title}
+          onOpen={openFromPopup}
+          onShutDown={onShutDown}
+          onRestart={onRestart}
+        />
       )}
       {popup === 'network' && (
         <div className="popup network-popup" role="dialog" aria-label="Network">
@@ -118,6 +127,7 @@ export const WindowsDesktop = ({
       )}
       <Taskbar
         state={state}
+        titles={titles}
         status={status}
         popup={popup}
         onPopup={setPopup}

@@ -2,7 +2,8 @@ import type { NetworkInput } from '@netfixr/engine'
 import type { BrowserState } from '../browser/Browser.tsx'
 import type { Point } from '../office/layout.ts'
 
-export const programs = ['settings', 'browser', 'terminal'] as const
+/** `tickets` is only on the player's own computer. */
+export const programs = ['tickets', 'settings', 'browser', 'terminal'] as const
 export type Program = (typeof programs)[number]
 
 export interface OpenWindow {
@@ -33,6 +34,8 @@ export interface NanoState {
 export interface DesktopState {
   /** The one in front last. */
   readonly windows: readonly OpenWindow[]
+  /** The ticket that has been selected in the list. */
+  readonly ticketId: string | null
   /** What the settings window shows. */
   readonly page: SettingsPage
   /** What has been typed over the network settings, or null when they are not being edited. */
@@ -48,6 +51,7 @@ export type DesktopChange = (state: DesktopState) => DesktopState
 
 export const newDesktop: DesktopState = {
   windows: [],
+  ticketId: null,
   page: 'network',
   edit: null,
   browser: { address: null, router: {}, loads: 0 },
@@ -104,3 +108,9 @@ export const moveTo = (program: Program, offset: Point): DesktopChange =>
 
 /** Closes the terminal for good. Closing its window alone leaves everything in it as it is. */
 export const leaveTerminal: DesktopChange = (state) => ({ ...close('terminal')(state), input: '' })
+
+/** That of the player's own computer, which opens the tickets by itself when it has started. */
+export const newHomeDesktop = (ticketId: string | null): DesktopState => ({
+  ...toggleMaximized('tickets')(show('tickets')(newDesktop)),
+  ticketId,
+})

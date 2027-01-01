@@ -1,6 +1,10 @@
 {
   "router": [
     {
+      "type": "move",
+      "roomId": "manager-office"
+    },
+    {
       "type": "runTerminal",
       "deviceId": "pc-03",
       "input": "sudo nano /etc/resolv.conf"
@@ -12,6 +16,10 @@
     }
   ],
   "public-server": [
+    {
+      "type": "move",
+      "roomId": "manager-office"
+    },
     {
       "type": "runTerminal",
       "deviceId": "pc-03",

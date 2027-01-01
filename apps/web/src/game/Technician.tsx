@@ -1,7 +1,7 @@
 import type { Command, LineFault, PortRef, VisibleDevice } from '@netfixr/engine'
 import { useState } from 'react'
 import type { Messages } from '../i18n/messages.ts'
-import { RoundButton } from '../ui/RoundButton.tsx'
+import { Popout } from '../ui/Popout.tsx'
 
 type Order = Extract<Command, { type: 'callTechnician' }>
 
@@ -64,7 +64,6 @@ const OrderForm = ({ devices, t, onOrder }: FormProps) => {
 
   return (
     <form
-      className="card beside"
       aria-label={t.callTechnician}
       onSubmit={(event) => {
         event.preventDefault()
@@ -99,13 +98,21 @@ interface Props extends FormProps {
 
 /** Does what the player cannot, but has to be told what is wrong. */
 export const Technician = ({ open, onToggle, ...form }: Props) => (
-  <>
-    {open && <OrderForm {...form} />}
-    <RoundButton label={form.t.callTechnician} expanded={open} onClick={onToggle}>
-      {/* Somebody in a hard hat. */}
-      <path className="overalls" d="M 3.5 22 c 0 -5 3.5 -6.5 8.5 -6.5 s 8.5 1.5 8.5 6.5 Z" />
-      <circle className="face" cx={12} cy={10.5} r={4.6} />
-      <path className="hat" d="M 5.8 9 a 6.2 6.4 0 0 1 12.4 0 Z M 4.4 9 h 15.2 M 12 2.6 v 3.6" />
-    </RoundButton>
-  </>
+  <Popout
+    label={form.t.callTechnician}
+    closeLabel={form.t.close}
+    className="order"
+    open={open}
+    onToggle={onToggle}
+    icon={
+      // Somebody in a hard hat.
+      <>
+        <path className="overalls" d="M 3.5 22 c 0 -5 3.5 -6.5 8.5 -6.5 s 8.5 1.5 8.5 6.5 Z" />
+        <circle className="face" cx={12} cy={10.5} r={4.6} />
+        <path className="hat" d="M 5.8 9 a 6.2 6.4 0 0 1 12.4 0 Z M 4.4 9 h 15.2 M 12 2.6 v 3.6" />
+      </>
+    }
+  >
+    <OrderForm {...form} />
+  </Popout>
 )

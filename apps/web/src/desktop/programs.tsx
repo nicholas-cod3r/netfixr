@@ -23,6 +23,19 @@ const teeth = Array.from({ length: 8 }, (_item, index) => (
 ))
 
 const pictures: Readonly<Record<Program, ReactNode>> = {
+  tickets: (
+    <>
+      <rect x={6} y={5} width={28} height={33} rx={3} fill="#e08a2e" />
+      <rect x={10} y={10} width={20} height={24} rx={1} fill="#fff" />
+      <rect x={14} y={2} width={12} height={7} rx={2} fill="#5c6f80" />
+      <path
+        d="M 13 17 L 15 19 L 18 15 M 21 17 H 27 M 13 26 L 15 28 L 18 24 M 21 26 H 27"
+        fill="none"
+        stroke="#14618f"
+        strokeWidth={2}
+      />
+    </>
+  ),
   settings: (
     <g fill="#5c6f80">
       {teeth}

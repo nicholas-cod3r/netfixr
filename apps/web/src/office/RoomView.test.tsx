@@ -143,7 +143,7 @@ const plug = (cable: 'c1' | 'c2', end: number) =>
 const portButton = (name: string) =>
   screen.getByRole('button', { name: new RegExp(`^Port ${name}`) })
 
-const layout = layoutRoom(rack.devices, false)
+const layout = layoutRoom(rack.devices, 'left')
 
 const portAt = (deviceId: string, portId: string): Point =>
   layout.ports.find(({ ref }) => ref.deviceId === deviceId && ref.portId === portId)!
@@ -778,7 +778,7 @@ describe('laptop', () => {
 
   it('hides the beginning of a cable whose port it stands in front of', () => {
     const view = withLaptop('windows')
-    const wall = layoutRoom(view.devices, false).ports.find(({ ref }) => ref.deviceId === 'w1')!
+    const wall = layoutRoom(view.devices, 'left').ports.find(({ ref }) => ref.deviceId === 'w1')!
 
     const cordsAt = (spot: Point) => {
       const { svg } = setup(

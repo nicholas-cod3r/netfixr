@@ -32,6 +32,8 @@ const routerSchema = z.strictObject({
 export const officeSchema = z.strictObject({
   /** Raise it whenever the office changes, so that old saves of all its tickets are recognised. */
   version: z.int().positive(),
+  /** The player's own room, where every game begins, and the computer there that has the tickets. */
+  home: z.strictObject({ roomId: id, computerId: id }),
   rooms: z.array(z.strictObject({ id })).min(1),
   devices: z.array(
     z.strictObject({
@@ -96,7 +98,8 @@ const ticketSchema = z.strictObject({
   /** Raise it whenever the ticket changes, so that old saves are recognised. The office has its own. */
   version: z.int().positive(),
   level: z.int().positive(),
-  startRoomId: id,
+  /** Where the user is who needs help. */
+  roomId: id,
   /** The cables that are damaged or plugged in differently than in the working office. */
   cables: z
     .array(
@@ -247,6 +250,8 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
 
 export interface TicketData {
   readonly level: number
+  /** Where the user is who needs help. */
+  readonly roomId: string
   readonly scenario: Scenario
 }
 
@@ -261,30 +266,63 @@ const change = <T extends Item>(items: readonly T[], changes: readonly Item[]): 
 const findUnknown = (items: readonly Item[], changes: readonly Item[]): readonly string[] =>
   changes.map(({ id }) => id).filter((id) => !items.some((item) => item.id === id))
 
+type Office = z.infer<typeof officeSchema>
+
+const findHomeErrors = ({ home, devices }: Office): readonly string[] =>
+  devices.some(
+    ({ id, kind, roomId }) =>
+      id === home.computerId && kind === 'workstation' && roomId === home.roomId,
+  )
+    ? []
+    : [`home: ${home.computerId} is not a workstation in ${home.roomId}`]
+
+const requireNoErrors = (scenario: Scenario, errors: readonly string[]): void => {
+  if (errors.length > 0) {
+    throw new Error(`${scenario.id}: ${errors.join('; ')}`)
+  }
+}
+
+/** The working office without any ticket, in which the player can look around. */
+export const buildIdle = (office: unknown): Scenario => {
+  const working = officeSchema.parse(office)
+
+  const scenario: Scenario = {
+    id: 'no-ticket',
+    version: 1,
+    officeVersion: working.version,
+    startRoomId: working.home.roomId,
+    rooms: working.rooms,
+    devices: working.devices,
+    cables: working.cables,
+    goals: [],
+  }
+
+  requireNoErrors(scenario, [...findHomeErrors(working), ...findReferenceErrors(scenario)])
+  return scenario
+}
+
 /** Puts the working office and the fault of the ticket together. */
 export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
   const working = officeSchema.parse(office)
-  const { level, cables, devices, ...rest } = ticketSchema.parse(ticket)
+  const { level, roomId, cables, devices, ...rest } = ticketSchema.parse(ticket)
 
   const scenario: Scenario = {
     ...rest,
     officeVersion: working.version,
+    startRoomId: working.home.roomId,
     rooms: working.rooms,
     devices: change(working.devices, devices),
     cables: change(working.cables, cables),
   }
 
-  const errors = [
+  requireNoErrors(scenario, [
     ...findUnknown(working.cables, cables).map((name) => `change of unknown cable ${name}`),
     ...findUnknown(working.devices, devices).map((name) => `change of unknown device ${name}`),
+    ...(working.rooms.some(({ id }) => id === roomId) ? [] : [`roomId: unknown room ${roomId}`]),
     ...findReferenceErrors(scenario),
-  ]
+  ])
 
-  if (errors.length > 0) {
-    throw new Error(`${scenario.id}: ${errors.join('; ')}`)
-  }
-
-  return { level, scenario }
+  return { level, roomId, scenario }
 }
 
 export const officeTextSchema = z.strictObject({
@@ -294,10 +332,10 @@ export const officeTextSchema = z.strictObject({
 export const ticketTextSchema = z.strictObject({
   title: z.string().min(1),
   description: z.string().min(1),
-  /** What the player has to know in any case. */
+  /** What the user does not write, but the player has to know. Shown with the hint, not in the ticket. */
   briefing: z.string().min(1),
   /** Help for those who are stuck, shown only on request. */
   hint: z.string().min(1),
 })
 
-export type TicketText = z.infer<typeof ticketTextSchema> & z.infer<typeof officeTextSchema>
+export type TicketText = z.infer<typeof ticketTextSchema>

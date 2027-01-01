@@ -1,4 +1,5 @@
 import type { NetworkInput, RouterInput, VisibleDesktop } from '@netfixr/engine'
+import type { ReactNode } from 'react'
 import type { Messages } from '../i18n/messages.ts'
 import type { DesktopChange, DesktopState } from './desktop-state.ts'
 
@@ -9,6 +10,8 @@ export interface DesktopProps {
   /** The player sits in front of it. Otherwise it is only seen from a distance. */
   readonly live: boolean
   readonly t: Messages
+  /** The ticket system, which only the player's own computer has. */
+  readonly tickets?: { readonly title: string; readonly content: ReactNode } | undefined
   readonly onChange: (change: DesktopChange) => void
   /** The player has entered a line on the command line. */
   readonly onRun: (input: string) => void

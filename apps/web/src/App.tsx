@@ -1,20 +1,12 @@
-import type { Locale, Ticket } from '@netfixr/content'
+import { idleScenario, office, type Locale, type Ticket } from '@netfixr/content'
 import type { GameSession, VisibleState } from '@netfixr/engine'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { GameScreen } from './game/GameScreen.tsx'
 import { messages } from './i18n/messages.ts'
-import {
-  correctPlace,
-  currentEntry,
-  enterGame,
-  enterList,
-  returnToList,
-  useSteps,
-  type Place,
-} from './navigation/places.ts'
+import { correctPlace, currentEntry } from './navigation/places.ts'
 import type { OpenSession } from './sessions/open-session.ts'
+import { TicketProgram, type Opening, type TicketStatus } from './tickets/TicketProgram.tsx'
 import { TopBar } from './ui/TopBar.tsx'
-import { TicketList, type TicketStatus } from './tickets/TicketList.tsx'
 
 interface Props {
   readonly tickets: readonly Ticket[]
@@ -22,47 +14,35 @@ interface Props {
   readonly initialLocale: Locale
 }
 
-/** The opened ticket. `null` is the list of tickets. */
-type Page =
-  | { readonly type: 'loading'; readonly ticket: Ticket }
-  | { readonly type: 'failed'; readonly ticket: Ticket; readonly retry: () => void }
-  | {
-      readonly type: 'game'
-      readonly ticket: Ticket
-      readonly session: GameSession
-      readonly view: VisibleState
-      readonly computerId: string | undefined
-    }
-  | null
-
-interface UnfinishedGame {
-  readonly ticket: Ticket
+/** The office that the player is in. Every ticket has its own. */
+interface Game {
+  /** Differs for every game that is entered, also when it is the same one again. */
+  readonly key: number
+  /** Null before the first ticket is started. */
+  readonly ticket: Ticket | null
   readonly session: GameSession
+  readonly view: VisibleState
 }
+
+const { home, roomNames } = office
 
 export const App = ({ tickets, openSession, initialLocale }: Props) => {
   const [locale, setLocale] = useState(initialLocale)
-  const [page, setPage] = useState<Page>(null)
+  /** Null until the first one has loaded. */
+  const [game, setGame] = useState<Game | null>(null)
+  const [failed, setFailed] = useState(false)
+  /** The ticket that the player has asked for, until its game has loaded. */
+  const [opening, setOpening] = useState<Opening | null>(null)
   /** By scenario, so that the player can return to them. */
-  const [unfinished, setUnfinished] = useState<ReadonlyMap<string, UnfinishedGame>>(new Map())
+  const [unfinished, setUnfinished] = useState<ReadonlyMap<string, GameSession>>(new Map())
   const [solved, setSolved] = useState<ReadonlySet<string>>(new Set())
-  /** An answer that arrives after the player has gone elsewhere is ignored. */
-  const visit = useRef(0)
+  /** Only the answer to the last request counts. */
+  const request = useRef(0)
   const t = messages[locale]
 
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
-
-  // After a reload, the browser still knows where the player was, but the games are gone.
-  useEffect(() => {
-    const entry = currentEntry()
-
-    if (entry) {
-      history.replaceState(null, '')
-      returnToList(entry)
-    }
-  }, [])
 
   const hasUnfinished = unfinished.size > 0
 
@@ -77,147 +57,144 @@ export const App = ({ tickets, openSession, initialLocale }: Props) => {
     return () => window.removeEventListener('beforeunload', ask)
   }, [hasUnfinished])
 
-  const show = (next: Page): void => {
-    visit.current += 1
-    setPage(next)
-  }
+  /** Opens the office without a ticket, in which every visit begins. */
+  const begin = async (): Promise<void> => {
+    request.current += 1
+    const key = request.current
 
-  /** Loads a new game, or one that was started before. */
-  const load = async (
-    ticket: Ticket,
-    started?: GameSession,
-    { roomId, computerId }: Place = {},
-  ): Promise<void> => {
-    const { id } = ticket.scenario
-    show({ type: 'loading', ticket })
-    const thisVisit = visit.current
+    try {
+      const session = await openSession(idleScenario.id)
+      const view = await session.view()
 
-    const enter = async (): Promise<NonNullable<Page>> => {
-      try {
-        const session = started ?? (await openSession(id))
-
-        const view = roomId
-          ? (await session.dispatch({ type: 'move', roomId })).view
-          : await session.view()
-
-        return { type: 'game', ticket, session, view, computerId }
-      } catch {
-        return {
-          type: 'failed',
-          ticket,
-          retry: () => void load(ticket, started, { roomId, computerId }),
-        }
+      if (key === request.current) {
+        // After a reload, the browser still knows where the player was, but the games are gone.
+        correctPlace({ roomId: home.roomId })
+        setGame({ key, ticket: null, session, view })
+      }
+    } catch {
+      if (key === request.current) {
+        setFailed(true)
       }
     }
-
-    const result = await enter()
-
-    if (thisVisit !== visit.current) {
-      return
-    }
-
-    if (result.type === 'game') {
-      const { session, view } = result
-      setUnfinished((current) => new Map(current).set(id, { ticket, session }))
-      correctPlace({ roomId: view.currentRoomId })
-    }
-
-    show(result)
   }
 
-  const open = (ticket: Ticket, started?: GameSession): void => {
-    enterGame(ticket.scenario.id)
-    void load(ticket, started)
+  const beginOnce = useEffectEvent(begin)
+
+  useEffect(() => {
+    void beginOnce()
+
+    return () => {
+      request.current += 1
+    }
+  }, [])
+
+  /** Starts a new game, or goes on with one. The player stays at their own computer meanwhile. */
+  const start = async (ticket: Ticket, started?: GameSession): Promise<void> => {
+    const { id } = ticket.scenario
+    request.current += 1
+    const key = request.current
+    setOpening({ ticketId: id, failed: false })
+
+    try {
+      const session = started ?? (await openSession(id))
+
+      const { view } = started
+        ? await started.dispatch({ type: 'move', roomId: home.roomId })
+        : { view: await session.view() }
+
+      if (key !== request.current) {
+        return
+      }
+
+      setOpening(null)
+
+      // Otherwise the player has gone elsewhere, and must not be torn away from there.
+      if (currentEntry()?.computerId === home.computerId) {
+        setUnfinished((current) => new Map(current).set(id, session))
+        setGame({ key, ticket, session, view })
+      }
+    } catch {
+      if (key === request.current) {
+        setOpening({ ticketId: id, failed: true })
+      }
+    }
   }
-
-  const leave = ({ scenario }: Ticket): void => {
-    if (unfinished.has(scenario.id)) {
-      enterList()
-    } else {
-      returnToList(currentEntry()!)
-    }
-
-    show(null)
-  }
-
-  useSteps((entry) => {
-    // Within a game, the game itself follows the player.
-    if (entry && page?.type === 'game' && page.ticket.scenario.id === entry.ticketId) {
-      return
-    }
-
-    const game = entry && unfinished.get(entry.ticketId)
-
-    if (game) {
-      void load(game.ticket, game.session, entry)
-      return
-    }
-
-    show(null)
-
-    if (entry) {
-      returnToList(entry)
-    }
-  })
 
   const markSolved = (id: string): void => {
     setSolved((current) => new Set(current).add(id))
     setUnfinished((current) => new Map([...current].filter(([other]) => other !== id)))
   }
 
-  const statusOf = ({ scenario }: Ticket): TicketStatus => {
-    if (unfinished.has(scenario.id)) {
-      return 'started'
+  const statusOf = ({ scenario: { id } }: Ticket): TicketStatus => {
+    if (unfinished.has(id)) {
+      return game?.ticket?.scenario.id === id ? 'active' : 'started'
     }
 
-    return solved.has(scenario.id) ? 'solved' : 'new'
+    return solved.has(id) ? 'solved' : 'new'
   }
 
   const renderTop = (middle?: ReactNode): ReactNode => (
-    <TopBar
-      locale={locale}
-      onLocale={setLocale}
-      onTickets={page ? () => leave(page.ticket) : undefined}
-    >
+    <TopBar locale={locale} onLocale={setLocale}>
       {middle}
     </TopBar>
   )
 
+  if (!game) {
+    return (
+      <>
+        {renderTop()}
+        {failed ? (
+          <div className="message" role="alert">
+            <p>{t.loadFailed}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setFailed(false)
+                void begin()
+              }}
+            >
+              {t.retry}
+            </button>
+          </div>
+        ) : (
+          <p className="message">{t.loading}</p>
+        )}
+      </>
+    )
+  }
+
+  const { ticket } = game
   return (
-    <>
-      {page?.type !== 'game' && renderTop()}
-      {page === null && (
-        <TicketList
+    <GameScreen
+      key={game.key}
+      session={game.session}
+      initialView={game.view}
+      home={home}
+      roomNames={roomNames[locale]}
+      ticket={
+        ticket && {
+          id: ticket.scenario.id,
+          roomId: ticket.roomId,
+          text: ticket.text[locale],
+          closed: !unfinished.has(ticket.scenario.id),
+        }
+      }
+      t={t}
+      renderTop={renderTop}
+      renderTickets={(selection) => (
+        <TicketProgram
+          {...selection}
           tickets={tickets}
           locale={locale}
+          roomNames={roomNames[locale]}
           t={t}
+          opening={opening}
           statusOf={statusOf}
-          onOpen={(ticket) => open(ticket, unfinished.get(ticket.scenario.id)?.session)}
-          onRestart={(ticket) => open(ticket)}
+          onStart={(chosen) => void start(chosen, unfinished.get(chosen.scenario.id))}
+          onRestart={(chosen) => void start(chosen)}
         />
       )}
-      {page?.type === 'loading' && <p className="message">{t.loading}</p>}
-      {page?.type === 'failed' && (
-        <div className="message" role="alert">
-          <p>{t.loadFailed}</p>
-          <button type="button" onClick={page.retry}>
-            {t.retry}
-          </button>
-        </div>
-      )}
-      {page?.type === 'game' && (
-        <GameScreen
-          ticketId={page.ticket.scenario.id}
-          session={page.session}
-          initialView={page.view}
-          initialComputerId={page.computerId}
-          text={page.ticket.text[locale]}
-          t={t}
-          renderTop={renderTop}
-          onSolved={() => markSolved(page.ticket.scenario.id)}
-          onLeave={() => leave(page.ticket)}
-        />
-      )}
-    </>
+      onSolved={markSolved}
+    />
   )
 }

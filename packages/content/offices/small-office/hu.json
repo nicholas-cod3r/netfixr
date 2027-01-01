@@ -1,5 +1,6 @@
 {
   "rooms": {
+    "it-office": "Saját iroda",
     "secretariat": "Titkárság",
     "open-office": "Nagy iroda",
     "manager-office": "Vezetői iroda",

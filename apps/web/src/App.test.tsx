@@ -8,6 +8,13 @@ import { playPlug } from './sound/plug-sounds.ts'
 import { playButton } from './sound/switch-sounds.ts'
 import { pointer, sizeScene } from './test-support/render-room.ts'
 import { openLocalSession, type OpenSession } from './sessions/open-session.ts'
+import {
+  isInRoom,
+  openTickets,
+  playTicket,
+  startTicket,
+  ticketInList,
+} from './test-support/start-ticket.ts'
 
 vi.mock('./sound/plug-sounds.ts', () => ({ playPlug: vi.fn() }))
 
@@ -28,13 +35,10 @@ const setup = (openSession: OpenSession = openLocalSession) => {
   return { ...result, user: userEvent.setup() }
 }
 
-const card = ({ text }: Ticket) =>
-  screen.getByRole('button', { name: new RegExp(`^${text.en.title}`) })
-
-/** Starts the ticket about the missing internet connection. */
-const play = async (openSession?: OpenSession) => {
-  const result = setup(openSession)
-  await result.user.click(card(ticket))
+/** Starts a ticket, by default the one about the missing internet connection, and goes to its room. */
+const play = async (chosen: Ticket = ticket) => {
+  const result = setup()
+  await playTicket(result.user, chosen)
   return result
 }
 
@@ -66,77 +70,153 @@ afterEach(() => {
   history.replaceState(null, '')
 })
 
-describe('starting a ticket', () => {
-  const heading = (name: string) => screen.findByRole('heading', { name })
+/** A session that arrives only when the test says so. */
+const later = () => {
+  const answers: { arrive: () => Promise<void>; fail: () => Promise<void> }[] = []
 
-  it('offers the tickets by level', () => {
+  const openSession: OpenSession = (id) =>
+    new Promise((resolve, reject) =>
+      answers.push({
+        arrive: () => act(async () => resolve(await openLocalSession(id))),
+        fail: () => act(async () => reject(new Error('offline'))),
+      }),
+    )
+
+  return { openSession, answers }
+}
+
+describe('the beginning', () => {
+  it('is in the office of the player, where a tip soon tells what to do', async () => {
     setup()
-    expect(screen.getByRole('region', { name: 'Level 1' }).textContent).toContain('New')
-    expect(screen.getAllByRole('listitem')).toHaveLength(tickets.length)
-    expect(screen.queryByRole('button', { name: 'Tickets' })).toBeNull()
-  })
-
-  it('opens the ticket that was chosen', async () => {
-    const { user } = setup()
-    await user.click(card(powerTicket))
-    expect(await heading(powerTicket.text.en.title)).toBeTruthy()
-  })
-
-  it('shows that it is loading, then the ticket', async () => {
-    setup()
-    fireEvent.click(card(ticket))
     expect(screen.getByText('Loading…')).toBeTruthy()
-    expect(await heading(ticket.text.en.title)).toBeTruthy()
+    await screen.findByRole('navigation')
+    await isInRoom('it-office')
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ticket' })).toBeNull()
+    expect((await screen.findByRole('note')).textContent).toContain('tickets are waiting')
+  })
+
+  it('does not put the tip in the place of what the player has opened meanwhile', async () => {
+    vi.useFakeTimers()
+
+    try {
+      setup()
+      await wait(0)
+      fireEvent.click(button('Call the technician'))
+      await wait(1000)
+      expect(screen.queryByRole('form')).not.toBeNull()
+      expect(screen.queryByRole('note')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('lets the player look around in an office without a fault', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Secretariat' }))
+    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    expect(button('Network: Connected')).toBeTruthy()
   })
 
   it('can be retried after a failure', async () => {
     const openSession = vi.fn(openLocalSession).mockRejectedValueOnce(new Error('offline'))
-    const { user } = await play(openSession)
+    const { user } = setup(openSession)
     await screen.findByRole('alert')
     await user.click(button('Try again'))
-    expect(await heading(ticket.text.en.title)).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await screen.findByRole('navigation')
     expect(openSession).toHaveBeenCalledTimes(2)
   })
 
-  it('ignores a session that arrives after the player has gone back', async () => {
-    let arrive = (): void => undefined
-
-    const { user } = await play(
-      (id) => new Promise((resolve) => (arrive = () => resolve(openLocalSession(id)))),
-    )
-
-    await user.click(button('Tickets'))
-    arrive()
-    await openLocalSession(ticket.scenario.id)
-    expect(screen.queryByRole('navigation')).toBeNull()
-    expect(card(ticket).textContent).toContain('New')
+  it.each(['arrive', 'fail'] as const)('may %s after the page is gone', async (event) => {
+    const { openSession, answers } = later()
+    const { unmount } = setup(openSession)
+    history.replaceState('another page', '')
+    unmount()
+    await answers[0]![event]()
+    expect(history.state).toBe('another page')
   })
 })
 
-describe('returning to the tickets', () => {
-  const isIn = (room: string) =>
-    waitFor(() => expect(button(room).getAttribute('aria-current')).toBe('location'))
+describe('the tickets', () => {
+  const statusOf = (item: Ticket) => ticketInList(item).querySelector('.status')!.textContent
+  const program = () => within(screen.getByRole('dialog', { name: 'PC-04' }))
 
-  it('keeps an unfinished game, which can also be started over', async () => {
-    const { user } = await play()
-    await user.click(await screen.findByRole('button', { name: 'Server room' }))
-    await isIn('Server room')
-    await user.click(button('Tickets'))
-    expect(card(ticket).textContent).toContain('In progress')
-    expect(card(powerTicket).textContent).toContain('New')
-    await user.click(card(ticket))
-    await screen.findByRole('navigation')
-    await isIn('Server room')
-    await user.click(button('Tickets'))
-    await user.click(button('Start over'))
-    await screen.findByRole('navigation')
-    await isIn('Secretariat')
+  it('are on the computer of the player, by level', async () => {
+    const { user } = setup()
+    await openTickets(user)
+    expect(program().getByRole('region', { name: 'Level 1' }).textContent).toContain('New')
+    expect(program().getAllByRole('listitem')).toHaveLength(tickets.length)
+    expect(program().getByText('Choose a ticket from the list.')).toBeTruthy()
   })
 
-  it('marks a solved ticket, which starts anew when opened again', async () => {
+  it('can be read before one is started, which leaves the player where they are', async () => {
     const { user } = setup()
+    await openTickets(user)
+    await user.click(ticketInList(powerTicket))
+    const text = program().getByRole('article').textContent
+    expect(text).toContain(powerTicket.text.en.description)
+    expect(text).toContain('Location: Open-plan office')
+    // Help is only in the tip.
+    expect(text).not.toContain(powerTicket.text.en.briefing)
+    expect(statusOf(powerTicket)).toBe('New')
+    await user.click(button('Start working on it'))
+    await program().findByText(/^You are working on this ticket/)
+    expect(statusOf(powerTicket)).toBe('Working on it')
+    await isInRoom('it-office')
+    // It waits beside the room, and does not open by itself.
+    await user.click(button('Back to the room'))
+    expect(button('Ticket').getAttribute('aria-expanded')).toBe('false')
+    await user.click(button('Open-plan office'))
+    await screen.findByRole('button', { name: 'Power button of PC-01, light off' })
+    expect(button('Ticket').getAttribute('aria-expanded')).toBe('false')
+  })
 
-    await user.click(card(powerTicket))
+  it('are still there after the computer has been restarted', async () => {
+    const { user } = setup()
+    await openTickets(user)
+    await user.click(button('Close Tickets'))
+    expect(screen.queryByRole('region', { name: 'Level 1' })).toBeNull()
+    await user.click(button('Tickets'))
+    expect(screen.getByRole('region', { name: 'Level 1' })).toBeTruthy()
+    await user.click(button('Close Tickets'))
+
+    stopTime()
+
+    ;['Start', 'Power', 'Restart'].forEach((item) => fireEvent.click(button(item)))
+    await wait(CLOSING_TIME)
+    await wait(DARK_TIME)
+    await wait(STARTING_TIME)
+    expect(screen.getByRole('region', { name: 'Level 1' })).toBeTruthy()
+  })
+
+  it('can wait while the player works on another one, and be started over', async () => {
+    const { user } = await play()
+    button('Blue cable, end 1: Port LAN of PC-02, link light off').focus()
+    await user.keyboard('{Enter}')
+    await user.click(button('Pull out'))
+
+    const isLoose = () =>
+      screen.queryByRole('button', { name: 'Blue cable, end 1: loose' }) !== null
+
+    await waitFor(() => expect(isLoose()).toBe(true))
+
+    await playTicket(user, powerTicket)
+    await openTickets(user)
+    expect([statusOf(ticket), statusOf(powerTicket)]).toEqual(['In progress', 'Working on it'])
+    await playTicket(user, ticket)
+    expect(isLoose()).toBe(true)
+
+    await openTickets(user)
+    await user.click(button('Start over'))
+    await waitFor(() => expect(statusOf(ticket)).toBe('Working on it'))
+    await user.click(button('Secretariat'))
+    await screen.findByRole('button', { name: 'Use PC-02' })
+    expect(isLoose()).toBe(false)
+  })
+
+  it('show which one is solved, and it starts anew when it is opened again', async () => {
+    const { user } = await play(powerTicket)
 
     ;(await screen.findByRole('button', { name: /wall plug: loose/ })).focus()
     await user.keyboard('{Enter}')
@@ -147,34 +227,146 @@ describe('returning to the tickets', () => {
     await user.click(button('Power button of PC-01, light off'))
     await screen.findByRole('button', { name: 'Power button of PC-01, light on' })
     await user.click(button('Close ticket'))
-    await user.click(await screen.findByRole('button', { name: 'Back to the tickets' }))
-    expect(card(powerTicket).textContent).toContain('Solved')
+    await user.click(await screen.findByRole('button', { name: 'Back to my office' }))
+    await isInRoom('it-office')
+    expect(screen.queryByRole('button', { name: 'Back to my office' })).toBeNull()
+    expect(statusOf(powerTicket)).toBe('Solved')
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
-    await user.click(card(powerTicket))
+    await playTicket(user, powerTicket)
     await screen.findByRole('button', { name: 'Power button of PC-01, light off' })
-    await user.click(button('Tickets'))
-    expect(card(powerTicket).textContent).toContain('In progress')
+  })
+
+  it('can be closed on the computer too', async () => {
+    const { user } = setup()
+    await startTicket(user, ticket)
+    await program().findByText(/^You are working on this ticket/)
+    await user.click(program().getByRole('button', { name: 'Close ticket' }))
+    await program().findByText(/still there/)
+  })
+
+  it('can be tried again when one could not be loaded', async () => {
+    const openSession = vi.fn(openLocalSession)
+    const { user } = setup(openSession)
+    await openTickets(user)
+    openSession.mockRejectedValueOnce(new Error('offline'))
+    await startTicket(user, ticket)
+    await program().findByRole('alert')
+    expect(statusOf(ticket)).toBe('New')
+    await user.click(button('Start working on it'))
+    await program().findByText(/^You are working on this ticket/)
+    expect(program().queryByRole('alert')).toBeNull()
+  })
+
+  it('do not tear the player away who has left the computer meanwhile', async () => {
+    const { openSession, answers } = later()
+    const { user } = setup(openSession)
+    await answers[0]!.arrive()
+    await startTicket(user, ticket)
+    expect(program().getByRole('status').textContent).toBe('Loading…')
+    await user.click(button('Server room'))
+    await isInRoom('server-room')
+    await answers[1]!.arrive()
+    await isInRoom('server-room')
+    expect(screen.queryByRole('button', { name: 'Ticket' })).toBeNull()
+    await openTickets(user)
+    expect(statusOf(ticket)).toBe('New')
+    expect(button('Start working on it')).toBeTruthy()
+  })
+
+  it.each(['arrive', 'fail'] as const)(
+    'start the last one, even if others %s later',
+    async (event) => {
+      const { openSession, answers } = later()
+      const { user } = setup(openSession)
+      await answers[0]!.arrive()
+      await startTicket(user, ticket)
+      await startTicket(user, powerTicket)
+      await answers[2]!.arrive()
+      await answers[1]![event]()
+      expect([statusOf(ticket), statusOf(powerTicket)]).toEqual(['New', 'Working on it'])
+      expect(screen.queryByRole('alert')).toBeNull()
+    },
+  )
+})
+
+describe('the tools in the office of the player', () => {
+  const shelf = () => button('Toolbox and laptop bag')
+
+  const isOpen = () =>
+    [button('Tools'), shelf()].map((item) => item.getAttribute('aria-expanded')).join()
+
+  it('are shown and put away with the toolbox and the bag', async () => {
+    const { user } = setup()
+    await screen.findByRole('navigation')
+    expect(isOpen()).toBe('false,false')
+    await user.click(shelf())
+    expect(isOpen()).toBe('true,true')
+    await user.click(shelf())
+    expect(isOpen()).toBe('false,false')
+    shelf().focus()
+    await user.keyboard('{Enter}')
+    expect(isOpen()).toBe('true,true')
+  })
+
+  it('are put away with a click anywhere else, but not while they are used', async () => {
+    const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Tools' }))
+    await user.click(button('Admin laptop, NB-01: take out'))
+    await user.click(await screen.findByRole('button', { name: 'Admin laptop, NB-01: put away' }))
+    await screen.findByRole('button', { name: 'Admin laptop, NB-01: take out' })
+    expect(isOpen()).toBe('true,true')
+    await user.click(button('Call the technician'))
+    expect(isOpen()).toBe('false,false')
+    expect(screen.queryByRole('form')).not.toBeNull()
+    await user.click(button('Tools'))
+    await user.click(button('Secretariat'))
+    await screen.findByRole('button', { name: 'Use PC-02' })
+    expect(button('Tools').getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
+describe('a tool in the room', () => {
+  it('can be taken hold of without closing the drawer, into which it may go back', async () => {
+    const { user, container } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Tools' }))
+
+    for (const name of ['Admin laptop, NB-01', 'Cable tester, REMOTE', 'Spare UTP cable']) {
+      await user.click(button(`${name}: take out`))
+      await screen.findByRole('button', { name: `${name}: put away` })
+    }
+
+    const isOpen = () => button('Tools').getAttribute('aria-expanded')
+
+    for (const held of [
+      container.querySelector('.laptop-keyboard')!,
+      container.querySelector('.room .testerRemote .body')!,
+      button('Port RJ45 of REMOTE'),
+      screen.getByRole('button', { name: /^Spare UTP cable, end 1/ }),
+    ]) {
+      fireEvent.pointerDown(held)
+      fireEvent.pointerCancel(held)
+      expect(isOpen()).toBe('true')
+    }
+
+    // Nobody needs it at the computer.
+    await user.click(button('Use NB-01'))
+    await user.click(button('Back to the room'))
+    expect(isOpen()).toBe('false')
   })
 })
 
 describe('playing', () => {
-  it('shows the ticket until the player puts it away', async () => {
+  it('shows the ticket when the player opens it, until they put it away', async () => {
     const { user, container } = await play()
     const tab = await screen.findByRole('button', { name: 'Ticket' })
     const content = container.querySelector('#ticket')!
 
-    expect([tab.getAttribute('aria-expanded'), content.hasAttribute('inert')]).toEqual([
-      'true',
-      false,
-    ])
-
+    const state = () => [tab.getAttribute('aria-expanded'), content.hasAttribute('inert')]
+    expect(state()).toEqual(['false', true])
     await user.click(tab)
-
-    expect([tab.getAttribute('aria-expanded'), content.hasAttribute('inert')]).toEqual([
-      'false',
-      true,
-    ])
-
+    expect(state()).toEqual(['true', false])
+    await user.click(tab)
+    expect(state()).toEqual(['false', true])
     await user.click(tab)
     expect(tab.getAttribute('aria-expanded')).toBe('true')
     await user.click(button('Server room'))
@@ -182,22 +374,37 @@ describe('playing', () => {
     expect(tab.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('gives a tip only when it is asked for, and keeps it until it is dismissed', async () => {
+  it('gives a tip only when it is asked for, until the player turns to something else', async () => {
     const { user } = await play()
     const ask = await screen.findByRole('button', { name: 'Tip' })
     expect([screen.queryByRole('note'), ask.getAttribute('aria-expanded')]).toEqual([null, 'false'])
     await user.click(ask)
     const tip = screen.getByRole('note')
+    expect(tip.textContent).toContain(ticket.text.en.briefing)
     expect(tip.textContent).toContain(ticket.text.en.hint)
-
+    await user.click(within(tip).getByText(ticket.text.en.hint))
+    expect(screen.queryByRole('note')).not.toBeNull()
+    // The same press closes it and does what it always does.
     await user.click(button('Server room'))
+    expect(screen.queryByRole('note')).toBeNull()
+    await screen.findByRole('button', { name: /end 2: loose/ })
 
-    ;(await screen.findByRole('button', { name: /end 2: loose/ })).focus()
-    await user.keyboard('{Enter}')
-    // The very same element: it has not disappeared and come back.
-    expect(screen.getByRole('note')).toBe(tip)
+    await user.click(ask)
     await user.click(button('Close tip'))
     expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it.each([
+    ['Tip', 'note'],
+    ['Call the technician', 'form'],
+  ])('has a button on the card that puts it away: %s', async (name, role) => {
+    const { user } = await play()
+    const opener = await screen.findByRole('button', { name })
+    await user.click(opener)
+    expect(screen.queryByRole(role)).not.toBeNull()
+    await user.click(button('Close'))
+    expect(screen.queryByRole(role)).toBeNull()
+    expect(document.activeElement).toBe(opener)
   })
 
   it('switches the language without losing the game', async () => {
@@ -481,8 +688,7 @@ describe('playing', () => {
   })
 
   it('is solved by a technician, who has to be told what is wrong', async () => {
-    const { user } = setup()
-    await user.click(card(wallTicket))
+    const { user } = await play(wallTicket)
     const radio = (name: string) => screen.getByRole('radio', { name })
 
     const order = async (line: string, fault: string) => {
@@ -508,8 +714,7 @@ describe('playing', () => {
   })
 
   it('is solved by setting a free address of the office', async () => {
-    const { user } = setup()
-    await user.click(card(addressTicket))
+    const { user } = await play(addressTicket)
     await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
     await user.click(button('Network: No internet access'))
     await user.click(button('Network and internet settings'))
@@ -543,8 +748,7 @@ describe('playing', () => {
   })
 
   it('is solved by correcting the DNS server in a file on Linux', async () => {
-    const { user } = setup()
-    await user.click(card(namesTicket))
+    const { user } = await play(namesTicket)
     await user.click(await screen.findByRole('button', { name: 'Use PC-03' }))
     await user.click(button('Terminal'))
     await user.keyboard('ping www.example.com{Enter}')
@@ -663,8 +867,17 @@ describe('playing', () => {
     await user.click(await screen.findByRole('button', { name: 'Call the technician' }))
     const lines = () => within(screen.getByRole('group', { name: /line/ })).getAllByRole('radio')
     expect(lines()).toHaveLength(2)
+    await user.click(lines()[0]!)
+    // A click anywhere else puts the form away, and nothing is left in it.
     await user.click(button('Server room'))
-    await waitFor(() => expect(lines()).toHaveLength(8))
+    expect(screen.queryByRole('form')).toBeNull()
+    await screen.findByRole('button', { name: /end 2: loose/ })
+    await user.click(button('Call the technician'))
+    expect(lines()).toHaveLength(8)
+    await user.click(lines()[0]!)
+    await user.click(button('Call the technician'))
+    await user.click(button('Call the technician'))
+    expect(lines().some((line) => (line as HTMLInputElement).checked)).toBe(false)
     // The tip takes its place, and the other way round.
     await user.click(button('Tip'))
     expect([screen.queryByRole('form'), screen.queryByRole('note') !== null]).toEqual([null, true])

@@ -1,4 +1,4 @@
-import { findTicket } from '@netfixr/content'
+import { findScenario } from '@netfixr/content'
 import { createLocalSession, type GameSession } from '@netfixr/engine'
 import {
   checkResultSchema,
@@ -13,14 +13,14 @@ export type OpenSession = (scenarioId: string) => Promise<GameSession>
 
 /** The engine runs in this browser. */
 export const openLocalSession: OpenSession = async (scenarioId) => {
-  const ticket = findTicket(scenarioId)
+  const scenario = findScenario(scenarioId)
 
-  if (!ticket) {
+  if (!scenario) {
     throw new Error(`Unknown scenario: ${scenarioId}`)
   }
 
   const [seed = 0] = crypto.getRandomValues(new Uint32Array(1))
-  return createLocalSession(ticket.scenario, seed)
+  return createLocalSession(scenario, seed)
 }
 
 const request = async <T>(

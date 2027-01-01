@@ -1,6 +1,10 @@
 {
   "original-address": [
     {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
       "type": "configureNetwork",
       "deviceId": "pc-02",
       "automatic": false,
@@ -12,6 +16,10 @@
     }
   ],
   "another-free-address": [
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
     {
       "type": "configureNetwork",
       "deviceId": "pc-02",

@@ -82,16 +82,16 @@ describe.each(locales)('messages in %s', (locale) => {
   })
 
   it('name cables of one room differently', () => {
-    const names = [0, 1, 2, 3, 4, 5].flatMap((n) => [
+    const names = [0, 1, 2, 3, 4, 5, 6].flatMap((n) => [
       t.cable('patch', n),
       t.cable('power', n),
       t.cable('cord', n),
     ])
 
-    expect(new Set(names).size).toBe(18)
+    expect(new Set(names).size).toBe(21)
     expect(names.join()).not.toContain('undefined')
     // There are only so many colours.
-    expect(t.cable('patch', 6)).toBe(t.cable('patch', 0))
+    expect(t.cable('patch', 7)).toBe(t.cable('patch', 0))
   })
 
   it('name the ends of cables', () => {
@@ -112,8 +112,9 @@ describe.each(locales)('messages in %s', (locale) => {
     expect(t.openTerminal('PC-01')).toContain('PC-01')
   })
 
-  it('name the room that a tool is brought from', () => {
+  it('name the room that a tool is brought from, and the one of a ticket', () => {
     expect(t.bringHere('Attic')).toContain('Attic')
+    expect(t.ticketPlace('Attic')).toContain('Attic')
   })
 
   it('list the lamps of a tester that light up', () => {
@@ -149,6 +150,7 @@ describe.each(locales)('messages in %s', (locale) => {
         (['idle', 'off', null] as const).map((led) => t.port('d', { label: '1', connector, led })),
       ),
       t.bringHere('r'),
+      t.ticketPlace('r'),
       t.lamps('m', lamps),
       t.lamps('m', lamps.with(0, true)),
     ]

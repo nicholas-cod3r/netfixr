@@ -29,6 +29,32 @@
       "input": "ipconfig /renew"
     }
   ],
+  "from-own-computer": [
+    {
+      "type": "browse",
+      "deviceId": "pc-04",
+      "address": "192.168.1.1"
+    },
+    {
+      "type": "configureRouter",
+      "deviceId": "pc-04",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.199",
+      "reservations": []
+    },
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-02",
+      "input": "ipconfig /renew"
+    }
+  ],
   "reserved-address": [
     {
       "type": "move",
@@ -64,6 +90,10 @@
     }
   ],
   "address-set-by-hand": [
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
     {
       "type": "configureNetwork",
       "deviceId": "pc-02",

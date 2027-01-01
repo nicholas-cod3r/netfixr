@@ -1,5 +1,6 @@
 {
   "rooms": {
+    "it-office": "My office",
     "secretariat": "Secretariat",
     "open-office": "Open-plan office",
     "manager-office": "Manager's office",

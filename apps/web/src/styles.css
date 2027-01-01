@@ -865,6 +865,11 @@ button.primary:disabled {
   stroke: #6b7780;
 }
 
+.cabinet-label {
+  fill: #f4f1e6;
+  stroke: #6b7780;
+}
+
 .cabinet-handle {
   fill: #4c5862;
 }
@@ -3424,9 +3429,13 @@ dl.settings-row {
   stroke: #c3cbd2;
 }
 
-.print-lines {
-  stroke: #9aa7b4;
-  stroke-width: 1.6;
+.paper-tray {
+  fill: #aab4bd;
+  stroke: #7f8b96;
+}
+
+.paper-guide {
+  fill: #67737e;
 }
 
 .print-slot {

@@ -35,8 +35,13 @@ export const Printer = ({
 
   return (
     <g className="device printer" transform={`translate(${x} ${y})`}>
-      <path className="paper" d="M 42 20 L 48 -14 H 112 L 118 20 Z" />
-      <path className="print-lines" d="M 57 -5 H 103 M 56 2 H 104 M 55 9 H 88" />
+      {/* The tray, with a sheet of A4 in it. The lower part of both is inside. */}
+      <path
+        className="paper-tray"
+        d="M 27 20 L 31 -30 Q 32 -36 38 -36 H 112 Q 118 -36 119 -30 L 123 20 Z"
+      />
+      <rect className="paper" x={38} y={-46} width={74} height={105} />
+      <path className="paper-guide" d="M 30 2 H 41 V 20 H 30 Z M 109 2 H 120 V 20 H 109 Z" />
       <rect className="body" y={14} width={width} height={82} rx={8} />
       <path className="print-slot" d={`M 12 50 H ${width - 12}`} />
       <rect className="foot" x={14} y={95} width={22} height={5} />

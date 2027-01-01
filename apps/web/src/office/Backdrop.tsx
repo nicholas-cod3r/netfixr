@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import {
   FLOOR_Y,
   GLASS,
@@ -73,18 +74,143 @@ const Window = ({ x }: { readonly x: number }) => (
   </g>
 )
 
-/** A filing cabinet. The printer stands on it. */
-const Cabinet = () => (
-  <g className="cabinet" transform="translate(735 300)">
-    <rect className="cabinet-body" width={150} height={172} rx={3} />
-    {[8, 63, 118].map((y) => (
-      <g key={y}>
-        <rect className="cabinet-drawer" x={8} y={y} width={134} height={47} rx={2} />
-        <rect className="cabinet-handle" x={58} y={y + 14} width={34} height={6} rx={3} />
-      </g>
-    ))}
+const Binder = ({ fill, x }: { readonly fill: string; readonly x: number }) => (
+  <g transform={`translate(${x} -56)`}>
+    <rect fill={fill} width={16} height={56} rx={1} />
+    <rect className="binder-label" x={4} y={9} width={8} height={18} />
   </g>
 )
+
+/** The distance between two drawers of a filing cabinet, and where all of them stand. */
+const DRAWER = 55
+const CABINET_BOTTOM = 472
+
+interface CabinetProps {
+  readonly x: number
+  readonly drawers: number
+}
+
+const Cabinet = ({ x, drawers }: CabinetProps) => {
+  const height = drawers * DRAWER + 7
+  return (
+    <g className="cabinet" transform={`translate(${x} ${CABINET_BOTTOM - height})`}>
+      <rect className="cabinet-body" width={150} height={height} rx={3} />
+      {Array.from({ length: drawers }, (_, drawer) => (
+        <g key={drawer} transform={`translate(8 ${8 + drawer * DRAWER})`}>
+          <rect className="cabinet-drawer" width={134} height={47} rx={2} />
+          <rect className="cabinet-label" x={47} y={7} width={40} height={13} rx={1} />
+          <rect className="cabinet-handle" x={50} y={27} width={34} height={6} rx={3} />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** A cardboard box for old files. */
+const ArchiveBox = ({ x }: { readonly x: number }) => (
+  <g transform={`translate(${x} -44)`}>
+    <rect className="carton" width={58} height={44} />
+    <rect className="carton dark" x={-1} width={60} height={11} />
+    <rect className="binder-label" x={17} y={18} width={24} height={14} />
+  </g>
+)
+
+/** What stands on a shelf from left to right: so many binders of a colour, a box, or nothing. */
+type Files = readonly (readonly [what: string, count: number])[]
+
+const fileWidths: Readonly<Record<string, number>> = { box: 64, gap: 10 }
+const widthOf = (what: string): number => fileWidths[what] ?? 17
+
+const FileRow = ({ files }: { readonly files: Files }) => {
+  const items = files.flatMap(([what, count]) => Array.from({ length: count }, () => what))
+  return items.map((what, index) => {
+    const x = items.slice(0, index).reduce((sum, before) => sum + widthOf(before), 4)
+
+    if (what === 'gap') {
+      return null
+    }
+
+    return what === 'box' ? (
+      <ArchiveBox key={index} x={x} />
+    ) : (
+      <Binder key={index} x={x} fill={what} />
+    )
+  })
+}
+
+const [blue, red, green, ochre, grey] = ['#33506b', '#7a3b32', '#4b6b57', '#c79a4b', '#5b6875']
+
+const SHELF_Y = 124
+
+/** Above the desk and above the printer. Those beyond the scene are seen in a wide window only. */
+const fileShelves: readonly {
+  readonly x: number
+  readonly width: number
+  readonly files: Files
+}[] = [
+  {
+    x: 64,
+    width: 336,
+    files: [
+      [red, 6],
+      [grey, 5],
+      ['gap', 2],
+      [ochre, 3],
+      ['box', 1],
+    ],
+  },
+  {
+    x: 700,
+    width: 186,
+    files: [
+      ['box', 1],
+      [blue, 4],
+      [ochre, 2],
+    ],
+  },
+  {
+    x: -296,
+    width: 336,
+    files: [
+      ['box', 1],
+      [green, 7],
+      ['gap', 2],
+      [blue, 7],
+    ],
+  },
+  {
+    x: 910,
+    width: 336,
+    files: [
+      [grey, 5],
+      ['box', 2],
+      [green, 5],
+    ],
+  },
+]
+
+/** Beside the desk and the printer. Most of them are seen in a wide window only. */
+const tallCabinets = [-554, -400, -246, -92, 889, 1043, 1197, 1351]
+
+/** Files everywhere: on shelves and in cabinets. The printer stands on the low one. */
+const Archive = memo(() => (
+  <g className="archive">
+    {fileShelves.map(({ x, width, files }) => (
+      <g key={x} transform={`translate(${x} ${SHELF_Y})`}>
+        <path
+          className="bracket"
+          d={`M 30 8 V 22 L 46 8 M ${width - 30} 8 V 22 L ${width - 46} 8`}
+        />
+        <rect className="shelf" width={width} height={8} rx={1} />
+        <FileRow files={files} />
+      </g>
+    ))}
+    {tallCabinets.map((x) => (
+      <Cabinet key={x} x={x} drawers={5} />
+    ))}
+    <Cabinet x={735} drawers={3} />
+  </g>
+))
 
 /** A whiteboard with some notes, and a plant below the window. */
 const Whiteboard = () => (
@@ -235,10 +361,7 @@ const Workshop = () => (
       <rect className="carton dark" x={78} y={-32} width={48} height={32} />
       <path className="carton-tape" d="M 102 -32 V -20" />
       {['#33506b', '#7a3b32', '#4b6b57', '#33506b'].map((fill, index) => (
-        <g key={index} transform={`translate(${134 + index * 18} -56)`}>
-          <rect fill={fill} width={16} height={56} rx={1} />
-          <rect className="binder-label" x={4} y={9} width={8} height={18} />
-        </g>
+        <Binder key={index} fill={fill} x={134 + index * 18} />
       ))}
     </g>
     <CableCoil x={606} colour="#3aa17e" />
@@ -294,7 +417,7 @@ export const Backdrop = ({ kind, look, computers }: Props) => (
       height={10}
     />
     {kind === 'rack' ? <Rack /> : <Window x={look.windowX} />}
-    {look.decor === 'cabinet' && <Cabinet />}
+    {look.decor === 'archive' && <Archive />}
     {look.decor === 'whiteboard' && <Whiteboard />}
     {look.decor === 'bookcase' && <Bookcase />}
     {look.decor === 'workshop' && <Workshop />}

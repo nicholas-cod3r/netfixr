@@ -106,7 +106,7 @@ describe('the laptop', () => {
     const state = run(unserved, place, ...connect, power)
     expect(of(state).network?.ip).toMatch(/^169\.254\./)
     const ping = run(state, configure('192.168.1.50'), type('ping 192.168.1.1'))
-    expect(ping.terminals[deviceId]!.entries[0]!.output[1]).toContain('Reply from 192.168.1.1')
+    expect(ping.terminals[deviceId]!.entries[0]!.output[2]).toContain('Reply from 192.168.1.1')
   })
 
   it('goes into the bag only without a cable', () =>

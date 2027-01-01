@@ -62,6 +62,7 @@ describe('the command prompt of Windows', () => {
       ['192.168.1.20', { network: undefined }, 'PING: transmit failed. General failure.', 0],
     ])('prints four lines for %s with %j', (target, change, line, received) =>
       expect(run(`ping ${target}`, change)).toEqual([
+        '',
         `Pinging ${target} with 32 bytes of data:`,
         ...Array<string>(4).fill(line),
         '',
@@ -71,7 +72,7 @@ describe('the command prompt of Windows', () => {
     )
 
     it('shows the address that belongs to a name', () => {
-      const [first, second] = run('ping www.example.com')
+      const [, first, second] = run('ping www.example.com')
       expect(first).toMatch(/^Pinging www\.example\.com \[203\.0\.113\.\d+\] with/)
       expect(second).toMatch(/^Reply from 203\.0\.113\.\d+: bytes/)
     })
@@ -87,12 +88,16 @@ describe('the command prompt of Windows', () => {
     })
 
     it.each(['ping', 'ping -t', 'ping 1.1.1.1 2.2.2.2'])('explains its usage for "%s"', (input) =>
-      expect(run(input)).toEqual(['Usage: ping [-t] <address or name>']),
+      expect(run(input)).toEqual(['', 'Usage: ping [-t] <address or name>']),
     )
   })
 
   describe('ipconfig', () => {
+    const title = ['', 'Windows IP Configuration', '']
+
     const lines = [
+      ...title,
+      '',
       'Ethernet adapter Ethernet:',
       '',
       '   IPv4 Address . . . . . . . . . . : 192.168.1.10',
@@ -108,10 +113,10 @@ describe('the command prompt of Windows', () => {
       const dns = ['192.168.1.1', '9.9.9.9']
 
       expect(run('ipconfig /ALL', { network: { ...network, dns } })).toEqual([
-        ...lines.slice(0, 2),
+        ...lines.slice(0, 6),
         '   Physical Address . . . . . . . . : 02-00-00-00-00-10',
         '   DHCP Enabled . . . . . . . . . . : No',
-        ...lines.slice(2),
+        ...lines.slice(6),
         `${server}192.168.1.1`,
         `${' '.repeat(server.length)}9.9.9.9`,
       ])
@@ -120,17 +125,17 @@ describe('the command prompt of Windows', () => {
     })
 
     it('marks an address that another device has as well', () =>
-      expect(run('ipconfig', { network: { ip: '192.168.1.20', prefix: 24 } })[2]).toContain(
+      expect(run('ipconfig', { network: { ip: '192.168.1.20', prefix: 24 } })[6]).toContain(
         '192.168.1.20(Duplicate)',
       ))
 
     it('prints no address without a cable', () =>
-      expect(run('ipconfig', {}, unplugged).slice(2)).toEqual([
+      expect(run('ipconfig', {}, unplugged).slice(6)).toEqual([
         '   Media State . . . . . . . . . . .: Media disconnected',
       ]))
 
     it('prints the physical address without a cable too', () =>
-      expect(run('ipconfig /all', {}, unplugged).slice(2)).toEqual([
+      expect(run('ipconfig /all', {}, unplugged).slice(6)).toEqual([
         '   Media State . . . . . . . . . . .: Media disconnected',
         '   Physical Address . . . . . . . . : 02-00-00-00-00-10',
         '   DHCP Enabled . . . . . . . . . . : No',
@@ -138,7 +143,7 @@ describe('the command prompt of Windows', () => {
 
     it.each(['ipconfig /release', 'ipconfig /all x', 'ipconfig /renew x'])(
       'explains its usage for "%s"',
-      (input) => expect(run(input)).toEqual(['Usage: ipconfig [/all | /renew]']),
+      (input) => expect(run(input)).toEqual(['', 'Usage: ipconfig [/all | /renew]']),
     )
 
     describe('with an automatic address', () => {
@@ -155,8 +160,8 @@ describe('the command prompt of Windows', () => {
         })
 
       it('tells where it comes from', () => {
-        expect(run('ipconfig /all', automatic, giving(true))[3]).toMatch(/DHCP Enabled .*: Yes$/)
-        const madeUp = run('ipconfig', automatic, giving(false))[2]
+        expect(run('ipconfig /all', automatic, giving(true))[7]).toMatch(/DHCP Enabled .*: Yes$/)
+        const madeUp = run('ipconfig', automatic, giving(false))[6]
         expect(madeUp).toMatch(/Autoconfiguration IPv4 Address .*: 169\.254\./)
       })
 
@@ -169,9 +174,9 @@ describe('the command prompt of Windows', () => {
           devices: before.devices.map((device) => (device.id === 'router' ? router : device)),
         }
 
-        expect(outputOf(changed, 'ipconfig')[2]).toContain('192.168.1.100')
-        expect(outputOf(changed, 'ipconfig /RENEW')[2]).toContain('192.168.1.150')
-        expect(outputOf(changed, 'ipconfig /renew', 'ipconfig')[2]).toContain('192.168.1.150')
+        expect(outputOf(changed, 'ipconfig')[6]).toContain('192.168.1.100')
+        expect(outputOf(changed, 'ipconfig /RENEW')[6]).toContain('192.168.1.150')
+        expect(outputOf(changed, 'ipconfig /renew', 'ipconfig')[6]).toContain('192.168.1.150')
       })
 
       it('gets none when nobody gives any', () =>
@@ -184,6 +189,7 @@ describe('the command prompt of Windows', () => {
         ['with settings made by hand', {}, office],
       ])('cannot ask for one %s', (_name, change, scenario) =>
         expect(run('ipconfig /renew', change, scenario)).toEqual([
+          ...title,
           'The operation failed as no adapter is in the state permissible for this operation.',
         ]),
       )
@@ -510,6 +516,18 @@ describe('the command line of Linux', () => {
       expect(run(input)).toEqual(['Usage: nslookup <name> [DNS server]']),
     )
   })
+})
+
+it.each([
+  ['Windows', {}, 'C:\\>'],
+  ['Linux', linux, 'user@pc-a:~$ '],
+])('an empty line brings only another prompt on %s', (_name, change, prompt) => {
+  const { entries } = type(start(change), '', '  ').terminals['pc-a']!
+
+  expect(entries).toEqual([
+    { prompt, input: '', output: [] },
+    { prompt, input: '  ', output: [] },
+  ])
 })
 
 it.each([

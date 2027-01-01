@@ -104,7 +104,7 @@
     "nothingHappens": "Megnyomod a gombot, de nem történik semmi.",
     "poweredOff": "A számítógép nem fut.",
     "notAComputer": "Ez nem számítógép.",
-    "emptyInput": "Előbb írj be egy parancsot.",
+    "emptyInput": "Előbb írj be egy címet.",
     "commandRunning": "Az előző parancs még fut. A Ctrl+C billentyűkkel állíthatod le.",
     "cableAttached": "Még van benne kábel. Előbb húzd ki.",
     "stillPlugged": "Ez a kábel még be van dugva. Előbb húzd ki.",

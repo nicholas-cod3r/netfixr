@@ -2468,11 +2468,16 @@ dl.settings-row {
   font-size: 0.95rem;
 }
 
+/* Windows leaves a line empty after every command, but not when only Enter was pressed. */
 .terminal-output pre {
-  margin: 0 0 0.8rem;
+  margin: 0 0 1lh;
   font: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.terminal-output pre.blank {
+  margin: 0;
 }
 
 .terminal-output form {

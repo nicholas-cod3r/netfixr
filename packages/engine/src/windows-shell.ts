@@ -11,11 +11,14 @@ import { findDevice } from './topology.ts'
 
 export const WINDOWS_PROMPT = 'C:\\>'
 
+/** What ipconfig begins with, whatever follows. Like many commands, it leaves a line empty first. */
+const IPCONFIG_TITLE = ['', 'Windows IP Configuration', '']
+
 const field = (name: string, value: string): string => `   ${`${name} `.padEnd(33, '. ')}: ${value}`
 
 const describeAdapter = (network: NetworkInfo, isDetailed: boolean): readonly string[] => {
   const { mac, automatic, ip, mask, gateway, dns, status } = network
-  const title = ['Ethernet adapter Ethernet:', '']
+  const title = [...IPCONFIG_TITLE, '', 'Ethernet adapter Ethernet:', '']
 
   const details = isDetailed
     ? [
@@ -50,6 +53,7 @@ const renew = ({ state, device }: Shell): Outcome => {
 
   if (!automatic || status === 'disconnected') {
     return print(
+      ...IPCONFIG_TITLE,
       'The operation failed as no adapter is in the state permissible for this operation.',
     )
   }
@@ -61,6 +65,7 @@ const renew = ({ state, device }: Shell): Outcome => {
     state: next,
     output: isSelfAssigned(network)
       ? [
+          ...IPCONFIG_TITLE,
           'An error occurred while renewing interface Ethernet : unable to contact',
           'your DHCP server. Request has timed out.',
         ]
@@ -77,7 +82,7 @@ const runIpconfig: ShellCommand = (shell, args) => {
 
   return others.length === 0 && (option === undefined || option === '/all')
     ? print(...describeAdapter(describeNetwork(shell.state, shell.device), option === '/all'))
-    : print('Usage: ipconfig [/all | /renew]')
+    : print('', 'Usage: ipconfig [/all | /renew]')
 }
 
 const runNslookup: ShellCommand = ({ state, device }, args) => {

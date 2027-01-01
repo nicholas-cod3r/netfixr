@@ -145,7 +145,7 @@ export const findWaitingPings = (state: GameState): readonly WaitingPing[] =>
 const start = (
   state: GameState,
   device: Device,
-  title: string,
+  title: readonly string[],
   target: Pick<RunningPing, 'host' | 'address' | 'count'>,
 ): Outcome => {
   const ping = { ...target, sent: 0, received: 0 }
@@ -155,7 +155,7 @@ const start = (
       ? stepPing(state, device, ping)
       : { output: [], ping }
 
-  return { output: [title, ...output], ...rest }
+  return { output: [...title, ...output], ...rest }
 }
 
 export const pingOnWindows: ShellCommand = ({ state, device }, args) => {
@@ -163,7 +163,7 @@ export const pingOnWindows: ShellCommand = ({ state, device }, args) => {
   const [host] = hosts
 
   if (host === undefined || hosts.length > 1) {
-    return print('Usage: ping [-t] <address or name>')
+    return print('', 'Usage: ping [-t] <address or name>')
   }
 
   const target = resolve(state, device, host)
@@ -179,7 +179,7 @@ export const pingOnWindows: ShellCommand = ({ state, device }, args) => {
   return start(
     state,
     device,
-    `Pinging ${parseIp(host) === null ? `${host} [${ip}]` : ip} with 32 bytes of data:`,
+    ['', `Pinging ${parseIp(host) === null ? `${host} [${ip}]` : ip} with 32 bytes of data:`],
     { host, address, ...(isEndless ? {} : { count: WINDOWS_PACKETS }) },
   )
 }
@@ -211,7 +211,7 @@ export const pingOnLinux: ShellCommand = ({ state, device }, args) => {
     return print('ping: connect: Network is unreachable')
   }
 
-  return start(state, device, `PING ${host} (${formatIp(address)}) 56(84) bytes of data.`, {
+  return start(state, device, [`PING ${host} (${formatIp(address)}) 56(84) bytes of data.`], {
     host,
     address,
     ...(count === undefined ? {} : { count }),

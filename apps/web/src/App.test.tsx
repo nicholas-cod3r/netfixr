@@ -380,13 +380,15 @@ describe('playing', () => {
     await screen.findByText(/still there/)
     await openTerminal(user, 'PC-02')
     expect(screen.queryByText(/still there/)).toBeNull()
+    await user.keyboard('{Enter}ping -t 192.168.1.1{Enter}')
+    await waitFor(() => expect(screen.getByRole('log').textContent).toContain('General failure'))
+    // The empty line has brought another prompt, and no message.
+    expect(screen.getByRole('log').textContent).toMatch(/^C:\\>\s*C:\\>ping/)
+    expect(screen.queryByText(/still running/)).toBeNull()
     await user.keyboard('{Enter}')
 
-    await waitFor(() =>
-      expect(screen.getByRole('dialog').textContent).toContain('Type a command first.'),
-    )
-
-    expect(screen.getAllByText('Type a command first.')).toHaveLength(1)
+    await waitFor(() => expect(screen.getByRole('dialog').textContent).toContain('still running'))
+    expect(screen.getAllByText(/still running/)).toHaveLength(1)
   })
 
   it('leaves a loose cable where it was dropped, also after visiting another room', async () => {

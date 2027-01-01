@@ -59,6 +59,14 @@ describe('command history', () => {
     expect(seen).toEqual(['second', 'first', 'first'])
   })
 
+  it('leaves out the empty lines', async () => {
+    const { user, line } = setup('first', '', ' ', 'second', '')
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(line()).toBe('first')
+    await user.keyboard('{ArrowDown}')
+    expect(line()).toBe('second')
+  })
+
   it('comes forward with the down arrow and ends in an empty line', async () => {
     const { user, line } = setup('first', 'second')
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowDown}')
@@ -87,6 +95,12 @@ describe('the screen', () => {
   it('shows the commands with what they have printed', () => {
     setup('first', 'second')
     expect(screen.getByRole('log').textContent).toBe('$ first\ndone$ second\ndone')
+  })
+
+  it('tells the lines where only Enter was pressed from the commands', () => {
+    setup('first', '', ' ')
+    const lines = Array.from(screen.getByRole('log').children)
+    expect(lines.map(({ className }) => className)).toEqual(['', 'blank', 'blank'])
   })
 
   it('is empty after it has been cleared, but the commands can still be recalled', async () => {

@@ -165,9 +165,6 @@ describe('runTerminal', () => {
     const off = createInitialState(withDevice(poweredOffice, 'pc-a', { on: false }))
     expect(apply(off, type('pc-a', 'help'))).toEqual(refused('poweredOff'))
   })
-
-  it('refuses blank input', () =>
-    expect(apply(start, type('pc-a', '  '))).toEqual(refused('emptyInput')))
 })
 
 describe('starting a computer', () => {

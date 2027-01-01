@@ -1,4 +1,4 @@
-import { complete, type VisibleTerminal } from '@netfixr/engine'
+import { complete, type TerminalEntry, type VisibleTerminal } from '@netfixr/engine'
 import { useEffect, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react'
 import type { Messages } from '../i18n/messages.ts'
 import { controlLetter } from './control-key.ts'
@@ -17,6 +17,9 @@ interface Props {
   /** The player leaves the terminal from the keyboard. */
   readonly onExit: () => void
 }
+
+/** Only Enter was pressed. */
+const isBlank = ({ input }: TerminalEntry): boolean => input.trim() === ''
 
 /** The content of a command line window. */
 export const Terminal = ({
@@ -86,8 +89,10 @@ export const Terminal = ({
     }
 
     event.preventDefault()
-    const next = (recalled ?? entries.length) + (event.key === 'ArrowUp' ? -1 : 1)
-    const entry = entries[next]
+    // Empty lines are not worth going back to.
+    const history = entries.filter((entry) => !isBlank(entry))
+    const next = (recalled ?? history.length) + (event.key === 'ArrowUp' ? -1 : 1)
+    const entry = history[next]
 
     if (entry) {
       setRecalled(next)
@@ -199,7 +204,7 @@ export const Terminal = ({
     >
       <div role="log">
         {onScreen.map((entry, index) => (
-          <pre key={index}>
+          <pre key={index} className={isBlank(entry) ? 'blank' : undefined}>
             <span className="prompt">{entry.prompt}</span>
             {[entry.input, ...entry.output].join('\n')}
           </pre>

@@ -2,6 +2,7 @@ import { HOME } from './files.ts'
 import { linuxPrompt, runOnLinux } from './linux-shell.ts'
 import type { Device, GameState, Terminal, WaitingPing } from './model.ts'
 import { findWaitingPings, stepPing, stopPing, type PingStep } from './ping.ts'
+import { print } from './shell.ts'
 import { findDevice } from './topology.ts'
 import { runOnWindows, WINDOWS_PROMPT } from './windows-shell.ts'
 
@@ -23,10 +24,11 @@ export const withTerminal = (state: GameState, { id }: Device, terminal: Termina
   terminals: { ...state.terminals, [id]: terminal },
 })
 
-/** Runs what the player has typed. */
+/** Runs what the player has typed. An empty line only brings the next prompt. */
 export const execute = (state: GameState, device: Device, input: string): GameState => {
   const [name = '', ...args] = input.trim().split(/\s+/)
   const terminal = terminalOf(state, device)
+  const shell = { state, device, directory: terminal.directory, asRoot: false }
   const run = device.system === 'linux' ? runOnLinux : runOnWindows
 
   const {
@@ -37,7 +39,7 @@ export const execute = (state: GameState, device: Device, input: string): GameSt
     directory,
     editor,
     ping,
-  } = run({ state, device, directory: terminal.directory, asRoot: false }, name, args)
+  } = name === '' ? print() : run(shell, name, args)
 
   if (exit) {
     return withTerminal(state, device, newTerminal)

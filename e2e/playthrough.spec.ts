@@ -256,6 +256,20 @@ test('the player corrects the network settings of a computer', async ({ page }) 
   await page.keyboard.press('Control+c')
   await expect(page.getByRole('log')).toContainText('(0% loss)')
 
+  // A line is left empty after the command, but not between the prompts that Enter brings.
+  const lines = page.getByRole('log').locator('pre')
+  const count = await lines.count()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(lines).toHaveCount(count + 2)
+
+  const [command, first, second] = await lines.evaluateAll((all) =>
+    all.slice(-3).map((line) => line.getBoundingClientRect().toJSON() as DOMRect),
+  )
+
+  expect(first!.top - command!.bottom).toBeCloseTo(first!.height, 0)
+  expect(second!.top - first!.bottom).toBeCloseTo(0, 0)
+
   await button('Start').click()
   await button('Power').click()
   await button('Restart').click()

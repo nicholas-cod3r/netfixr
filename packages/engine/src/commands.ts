@@ -395,9 +395,7 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
         return fail('commandRunning')
       }
 
-      return command.input.trim() === ''
-        ? fail('emptyInput')
-        : ok(execute(state, device, command.input))
+      return ok(execute(state, device, command.input))
     }
 
     case 'interrupt': {

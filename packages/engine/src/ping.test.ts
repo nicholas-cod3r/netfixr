@@ -52,7 +52,7 @@ describe('a ping on Windows', () => {
     }
 
     // The last line comes together with the summary.
-    expect(lengths).toEqual([2, 3, 4, 8])
+    expect(lengths).toEqual([3, 4, 5, 9])
     expect(terminalIn(state)).not.toHaveProperty('running')
   })
 
@@ -61,16 +61,16 @@ describe('a ping on Windows', () => {
     ['192.168.1.99', 'noNeighbour'],
   ])('waits for every packet to %s', (target, phase) => {
     const state = play(windows, type(`ping ${target}`))
-    expect(outputOf(state)).toHaveLength(1)
+    expect(outputOf(state)).toHaveLength(2)
     expect(waitingIn(state)).toEqual({ deviceId, phase, sent: 0 })
     expect(waitingIn(wait(state))).toEqual({ deviceId, phase, sent: 1 })
   })
 
   it.each(['ping -t 192.168.1.1', 'ping 192.168.1.1 /T'])('does not end with "%s"', (input) => {
     const state = wait(play(windows, type(input)), 9)
-    expect(outputOf(state)).toHaveLength(11)
+    expect(outputOf(state)).toHaveLength(12)
 
-    expect(outputOf(play(state, stop)).slice(11)).toEqual([
+    expect(outputOf(play(state, stop)).slice(12)).toEqual([
       '',
       'Ping statistics for 192.168.1.1:',
       '    Packets: Sent = 10, Received = 10, Lost = 0 (0% loss)',
@@ -83,7 +83,7 @@ describe('a ping on Windows', () => {
     const state = wait(play(windows, type('ping -t 192.168.1.1'), unplug))
     const after = play(wait(play(state, plug)), stop)
 
-    expect(outputOf(after).slice(1, 4)).toEqual([
+    expect(outputOf(after).slice(2, 5)).toEqual([
       'Reply from 192.168.1.1: bytes=32 time<1ms TTL=64',
       'PING: transmit failed. General failure.',
       'Reply from 192.168.1.1: bytes=32 time<1ms TTL=64',
@@ -93,7 +93,7 @@ describe('a ping on Windows', () => {
   })
 
   it('takes longer to the internet, and not always equally long', () => {
-    const lines = outputOf(wait(play(windows, type('ping -t 8.8.8.8')), 9)).slice(1)
+    const lines = outputOf(wait(play(windows, type('ping -t 8.8.8.8')), 9)).slice(2)
     const times = lines.map((line) => Number(/time=(\d+)ms/.exec(line)?.[1]))
     expect(new Set(times).size).toBeGreaterThan(1)
     expect(Math.min(...times)).toBeGreaterThan(5)
@@ -165,7 +165,7 @@ describe('a running ping', () => {
 
   it('goes on while the player is in another room', () => {
     const away = play(running, { type: 'move', roomId: 'rack' })
-    expect(outputOf(wait(away, 3))).toHaveLength(5)
+    expect(outputOf(wait(away, 3))).toHaveLength(6)
   })
 
   it('ends when the computer loses its power', () => {

@@ -91,6 +91,8 @@ export interface PlacedDevice extends Point {
   readonly device: VisibleDevice
   readonly width: number
   readonly height: number
+  /** Smaller than 1 for a device that is drawn smaller than its shape, together with its ports. */
+  readonly scale: number
   /** A computer with everything at its rear the other way round, as its desk is right of the sockets. */
   readonly mirrored: boolean
   readonly ports: readonly PlacedPort[]
@@ -129,10 +131,10 @@ const betweenDesks: Readonly<Partial<Record<DeviceKind, readonly Point[]>>> = {
     { x: 640, y: 160 },
   ],
   wallSocket: [
-    { x: 384, y: 232 },
-    { x: 546, y: 232 },
+    { x: 419, y: 266 },
+    { x: 535, y: 266 },
   ],
-  powerOutlet: [{ x: 438, y: 344 }],
+  powerOutlet: [{ x: 458, y: 352 }],
 }
 
 /** Position of the first port within the device, and the distance to the next one. */
@@ -184,10 +186,11 @@ const shapes: Readonly<Record<DeviceKind, Shape>> = {
     // The power cable is on the side of the wall sockets, so that it does not hang over the other port.
     ports: { ...rackPorts, rj45: { x: 204, y: 252, gap: 0 }, inlet: { x: 234, y: 208, gap: 0 } },
   },
+  // As high as a power outlet, which is often beside it.
   wallSocket: {
     width: 132,
-    height: 100,
-    ports: { ...rackPorts, rj45: { x: 37, y: 64, gap: 58 } },
+    height: 92,
+    ports: { ...rackPorts, rj45: { x: 37, y: 62, gap: 58 } },
   },
   ont: {
     width: 138,
@@ -225,10 +228,23 @@ const singleSocket: Shape = { ...shapes.wallSocket, width: 74 }
 const shapeOf = ({ kind, ports }: VisibleDevice): Shape =>
   kind === 'wallSocket' && ports.length === 1 ? singleSocket : shapes[kind]
 
+/**
+ * In an office the whole room is seen, and not a rack from nearby. What is on the wall would look huge there
+ * at full size. Any smaller, and its ports would be too close to each other to aim at.
+ */
+const OFFICE_WALL_SCALE = 0.7
+
+const officeScaleOf = ({ kind }: VisibleDevice): number =>
+  kind === 'wallSocket' || kind === 'powerOutlet' ? OFFICE_WALL_SCALE : 1
+
 /** The middle of a computer case, from the corner of its desk. */
 export const CASE_MIDDLE = 215
 
-const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): PlacedDevice => {
+const place = (
+  device: VisibleDevice,
+  { x, y }: Point,
+  { scale = 1, inMirrored = false } = {},
+): PlacedDevice => {
   const mirrored = inMirrored && device.kind === 'workstation'
   const { width, height, ports } = shapeOf(device)
 
@@ -245,19 +261,22 @@ const place = (device: VisibleDevice, { x, y }: Point, inMirrored = false): Plac
     device,
     x,
     y,
-    width,
-    height,
+    width: width * scale,
+    height: height * scale,
+    scale,
     mirrored,
     ports: device.ports.map((port) => {
       const row = ports[port.connector]
+      const rowX = mirrored ? 2 * CASE_MIDDLE - row.x : row.x
+
       return {
         ref: { deviceId: device.id, portId: port.id },
         port,
         deviceLabel: device.label,
         deviceKind: device.kind,
-        scale: row.scale ?? 1,
-        x: x + (mirrored ? 2 * CASE_MIDDLE - row.x : row.x) + used[port.connector]++ * row.gap,
-        y: y + row.y,
+        scale: scale * (row.scale ?? 1),
+        x: x + (rowX + used[port.connector]++ * row.gap) * scale,
+        y: y + row.y * scale,
       }
     }),
   }
@@ -387,7 +406,7 @@ const layoutBothSides = (visible: readonly VisibleDevice[], toolSpots: ToolSpots
       throw new Error(`no place for ${device.id} in a room with two desks`)
     }
 
-    return place(device, spot, index > 0)
+    return place(device, spot, { scale: officeScaleOf(device), inMirrored: index > 0 })
   })
 
   return { kind: 'office', devices, ports: devices.flatMap((device) => device.ports) }
@@ -419,10 +438,10 @@ export const layoutRoom = (
       return place(device, onCabinet)
     }
 
-    const { width } = shapeOf(device)
-    const x = roomX
-    roomX += width + gap
-    return place(device, { x, y: device.kind === 'workstation' ? 160 : 290 })
+    const y = device.kind === 'workstation' ? 160 : 310
+    const placed = place(device, { x: roomX, y }, { scale: officeScaleOf(device) })
+    roomX += placed.width + gap
+    return placed
   })
 
   return { kind: 'office', devices, ports: devices.flatMap((device) => device.ports) }

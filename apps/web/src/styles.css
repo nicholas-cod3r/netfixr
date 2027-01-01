@@ -1252,7 +1252,8 @@ button.primary:disabled {
 
 .wall-socket text,
 .power-outlet text {
-  font-size: 12px;
+  /* Still readable when they are drawn smaller, in an office. */
+  font-size: 16px;
   fill: #1d2733;
 }
 

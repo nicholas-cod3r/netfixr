@@ -1,15 +1,16 @@
 import type { PlacedDevice } from './layout.ts'
+import { WallPlate } from './WallPlate.tsx'
 
 interface Props {
   readonly placed: PlacedDevice
 }
 
-export const PowerOutlet = ({ placed: { device, x, y, width, height } }: Props) => (
-  <g className="device power-outlet" transform={`translate(${x} ${y})`}>
-    <rect className="plate-shadow" x={3} y={4} width={width} height={height} rx={8} />
-    <rect className="plate" width={width} height={height} rx={8} />
-    <text x={width / 2} y={19} textAnchor="middle">
-      {device.label}
-    </text>
-  </g>
+export const PowerOutlet = ({ placed }: Props) => (
+  <WallPlate className="power-outlet" placed={placed}>
+    {(width) => (
+      <text x={width / 2} y={21} textAnchor="middle">
+        {placed.device.label}
+      </text>
+    )}
+  </WallPlate>
 )

@@ -52,7 +52,7 @@ const pointsOf = (cord: Element): Point[] => {
 /** How much of the ports, with their lights and plugs, is covered by each cable. */
 const coveredIn = (container: Element, view: VisibleState, side: RackSide): number[] => {
   const boxes = layoutRoom(view.devices, lookOf(view.currentRoomId).desk, side).ports.map(
-    ({ x, y, port }) => portBox({ x, y }, port.connector),
+    ({ x, y, port, scale }) => portBox({ x, y }, port.connector, scale),
   )
 
   return [...container.querySelectorAll('.cord')].map((cord) =>

@@ -159,6 +159,19 @@ describe('layoutRoom', () => {
     expect(single!.ports[0]!.x).toBe(single!.x + single!.width / 2)
   })
 
+  it('draws what is on the wall of an office smaller, all of it equally high', () => {
+    const atRack = rear.devices.find(({ device: { kind } }) => kind === 'powerOutlet')!
+    const [, socket, outlet] = office.devices
+    expect(atRack.scale).toBe(1)
+    expect(outlet!.width).toBeLessThan(atRack.width)
+    expect([socket!.y, socket!.height]).toEqual([outlet!.y, outlet!.height])
+
+    for (const item of [socket!, outlet!]) {
+      expect(item.scale).toBeLessThan(1)
+      expect(item.ports.map(({ scale }) => scale)).toEqual(item.ports.map(() => item.scale))
+    }
+  })
+
   it('can place the desk in the middle', () => {
     const [pc, socket] = centred.devices
     expect(pc!.x + pc!.width / 2).toBe(SCENE.width / 2)

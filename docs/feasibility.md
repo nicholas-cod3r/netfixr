@@ -1,6 +1,6 @@
 # NetFixr: feasibility study
 
-As of 2026-12-29. Based on [vision.md](vision.md).
+Based on [vision.md](vision.md).
 
 ## Summary
 
@@ -39,43 +39,40 @@ We found none that covers the whole operation of a small office, from the cable 
 |---|---|---|
 | Display | 2D, SVG: floor plan, room view, rack from the front and the rear | Quick to make, runs on weak computers too, easy to test |
 | Simulation | Our own simplified, state-based engine | Cables, power, operating systems and printers can be handled in a single model |
-| Server | A thin server already in the first version | Needed for accounts and for saving progress |
+| Server | A thin server from the beginning | Accounts and saving progress will need it |
 | Database | PostgreSQL | Good JSON support for saved games, schema updates that can be rolled back |
 | Data access | Drizzle ORM | Typed and close to SQL, see [ADR 0002](adr/0002-data-access.md) |
 | Storing tickets | In version-controlled files, not in a database | They can be reviewed and tested automatically |
-| Login | The first 5 tickets can be played as a guest, after that an account is needed | The game can be tried without registration |
-| Account | Nickname and password, optional e-mail, recovery code | Little personal data, because minors may play too |
 | Code organization | Clean core, surrounded by vertical slice features | The core can be tested quickly, features can be extended in one place |
 | Audience | Independent beginners | No teacher interface is needed right away |
+| Devices to play on | Desktop computers and tablets first | Cabling and the simulated desktops need a large screen |
 | Operating systems | Only what a ticket uses gets built | Keeps the size manageable |
-| Gameplay | Tickets, arranged in levels | This is the closest to real operations work |
-| Evaluation | A working end state, then feedback on the method | Several good solutions are valid, and it teaches the way of thinking too |
+| Gameplay | Tickets | This is the closest to real operations work |
+| Evaluation | A working end state | Several good solutions are valid |
 | Protection against cheating | The server replays the command log; an exam mode may be needed later | False results can be filtered out with little work |
 | Cabling | Connecting ports, cable types, LEDs, cable tester; no crimping | Reproduces real physical troubleshooting |
 | Language of the code and the documentation | English | One language for everyone who contributes |
-
-The guest limit is guidance, not copy protection: the code and the tickets are public.
+| License of the ticket texts | CC BY-SA 4.0 | The same as that of the graphics; anyone may translate and extend them |
 
 ## The first version
 
-- **Location:** server room, large office, secretariat, executive office.
-- **Devices:** one rack (router, switch, patch panel, server, UPS), 3 or 4 workstations with Windows and Linux, one network printer, WiFi.
-- **Content:** 8 to 10 tickets on three levels.
+- **Location:** the player's own office, open-plan office, secretariat, manager's office, server room.
+- **Devices:** one rack (patch panel, switch, router, UPS), five workstations with Windows and Linux, one network printer, and the connection of the internet provider. WiFi with a laptop and an access point comes in phase 3.
+- **Tools:** cable tester, admin laptop, spare cable.
+- **Content:** 10 tickets.
 
-The list below is preliminary. We finalize it when planning phase 3.
-
-| # | Level | Ticket | Area | As a guest |
-|---|---|---|---|---|
-| 1 | 1 | The computer does not start: unplugged power cable | physical | yes |
-| 2 | 1 | No internet: unplugged patch cable | physical | yes |
-| 3 | 1 | Broken wire in the wall cable | cable tester | yes |
-| 4 | 2 | Wrong static IP or mask | Windows | yes |
-| 5 | 2 | There is an IP but no name resolution: wrong DNS | Linux | yes |
-| 6 | 2 | The printer got a new address | printer, DHCP | no |
-| 7 | 2 | The new computer gets no address: the DHCP range is full | router | no |
-| 8 | 3 | The file sharing service has stopped | server | no |
-| 9 | 3 | Two DHCP servers on the network | combined | no |
-| 10 | 3 | Connecting a new workstation from end to end | extension | no |
+| # | Ticket | Area | Status |
+|---|---|---|---|
+| 1 | The computer does not start: unplugged power cable | physical | done |
+| 2 | No internet: unplugged patch cable | physical | done |
+| 3 | Broken wire in the wall cable | cable tester | done |
+| 4 | Wrong static IP address | Windows | done |
+| 5 | There is an IP address but no name resolution: wrong DNS | Linux | done |
+| 6 | The new computer gets no address: the DHCP range is full | router | done |
+| 7 | Nobody can print: the printer got a new address | printer, DHCP | planned |
+| 8 | Connecting a new workstation from end to end | physical, Windows, printer | planned |
+| 9 | The WiFi password has changed | WiFi, router | planned |
+| 10 | Weak WiFi signal: installing an access point | physical, WiFi | planned |
 
 ## Phases
 
@@ -83,8 +80,19 @@ The list below is preliminary. We finalize it when planning phase 3.
 |---|---|---|
 | 0. Decision | This document and the architecture decision | done |
 | 1. Technical prototype | Ticket 2 can be played through, with a local and with a server session | done |
-| 2. Engine and tools | The first 5 tickets can be played through without an account | planned |
-| 3. Content and server | The other tickets, hints, accounts, progress | direction only, planned after phase 2 |
+| 2. Engine and tools | Tickets 1 to 6 can be played through without an account | done |
+| 3. Printer, new workstation and WiFi | Tickets 7 to 10 can be played through | in progress |
+| 4. Accounts, progress and more content | Not decided yet | to be rethought completely after phase 3 |
+
+Ideas for phase 4, none of them decided:
+
+- accounts with little personal data, because minors may play too: nickname and password, optional e-mail, recovery code;
+- how much can be played as a guest;
+- saving progress, and checking the results on the server;
+- whether there are levels, and how the tickets are arranged;
+- feedback on the method;
+- more tickets, such as a file sharing service that has stopped, or two DHCP servers on the network;
+- tests on a touch screen.
 
 Releasing and self-hosting are later tasks. The planned solution is a Docker Compose package with the application and PostgreSQL.
 
@@ -116,16 +124,13 @@ Releasing and self-hosting are later tasks. The planned solution is a Docker Com
 
 ## Open questions
 
-None of them blocks phase 2. Unless something else is wanted, we go on with the default.
+None of them blocks phase 3. Unless something else is wanted, we go on with the default.
 
 | Question | Default |
 |---|---|
 | Who makes the graphics? | A simple SVG set of our own |
-| What should the license of the ticket texts be? | CC BY-SA 4.0 |
-| Should it be playable on mobile devices? | On desktops and tablets yes, on phones no |
-| Should hints carry a penalty? | No, they only show in the feedback |
-| When should the next level open? | When about 70% of the tickets of the level are done |
-| Should the GitHub repository be public from the beginning? | From the first playable version |
+| Should hints carry a penalty? | No |
+| Should there be levels? | No default, decided in phase 4 |
 
 ## Tracking the requirements
 
@@ -133,21 +138,22 @@ None of them blocks phase 2. Unless something else is wanted, we go on with the 
 |---|---|---|
 | Rack, workstations, outlets, cables, printer | decided | Devices of the first version |
 | 2D or 3D | decided | 2D |
-| Teaching the troubleshooting way of thinking | decided | Feedback on the method |
+| Teaching the troubleshooting way of thinking | decided | Tickets with hints; feedback on the method is an idea for phase 4 |
 | Troubleshooting and extension for beginners | decided | Tickets 1 to 10 |
 | Building from scratch for advanced players | postponed | After the first version |
 | Illustrative graphics independent of brands | decided | Our own SVG set |
 | Rooms to enter, visible devices and cables (power, network) | decided | Floor plan and room view |
 | Rack from the front and the rear | decided | Rack view |
 | Cabling and diagnostic tools | decided | Tickets 1 to 3, cable tester |
-| Device, server and workstation configuration | decided | Tickets 4 to 10 |
+| Device and workstation configuration | decided | Tickets 4 to 10 |
+| Server configuration | open | Phase 4 |
 | Simplified settings screens | decided | Only the menu items the ticket needs |
 | Simulated workstation with basic commands | decided | Linux terminal and Windows command prompt |
 | Windows desktop with basic settings | decided | Phase 2 |
 | Multiple languages, based on English with a Hungarian translation | decided | The ticket test checks both languages |
 | Infrastructure of a small office in the first version | decided | The first version |
 | Harder tasks later | postponed | After the first version |
-| Levels | decided | Three levels |
+| Levels | open | Phase 4 |
 | VSCode and GitHub | decided | As required |
 | Web language | decided: TypeScript | [ADR 0001](adr/0001-architecture.md) |
 | Clean layers, vertical slices | decided | Clean core, surrounded by slices |

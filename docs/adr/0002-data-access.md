@@ -1,7 +1,7 @@
 # ADR 0002: How do we access the database?
 
 - **Status:** accepted on 2026-12-29
-- **Introduced:** in phase 3; until then the project has no database
+- **Introduced:** in phase 4; until then the project has no database
 
 ## Decision
 

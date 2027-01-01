@@ -72,4 +72,4 @@ To add a language, add it to `locales` in `packages/content/src/index.ts` and pu
 
 Copyright (C) 2027 [nicholas.coder](https://github.com/nicholas-cod3r)
 
-Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics and the texts of the tickets in every language: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

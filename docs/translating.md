@@ -2,6 +2,8 @@
 
 NetFixr is a browser game in which the player looks after the network of a small office. Thank you for helping to translate it!
 
+The texts of the tickets are published under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the other texts under the [AGPLv3](../LICENSE) like the code. The same applies to your translation.
+
 ## The files
 
 Every text is in a JSON file named after its language: `en.json` is the English original, and the file next to it, such as `hu.json`, is a translation of it.

@@ -2,7 +2,7 @@
   "name": "@netfixr/content",
   "private": true,
   "version": "0.1.0",
-  "license": "AGPL-3.0-only",
+  "license": "AGPL-3.0-only AND CC-BY-SA-4.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

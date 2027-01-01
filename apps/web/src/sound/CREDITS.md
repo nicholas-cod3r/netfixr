@@ -13,7 +13,7 @@ All sounds are published under [CC0 1.0](https://creativecommons.org/publicdomai
 | `printer.mp3` | [Laser printer multiple pages](https://freesound.org/people/SamsterBirdies/sounds/758569/) | SamsterBirdies |
 | `paper-bin.mp3` | [Throwing Paper Away Done](https://freesound.org/people/DeantheDinosauce/sounds/177853/) | DeantheDinosauce |
 
-`mistake.wav` and `success.wav` are not recordings. They were computed for this game.
+`mistake.mp3` and `success.mp3` are not recordings. They were computed for this game.
 
 Changes to the recordings: mixed to mono, low rumble filtered out, volume levelled, ends faded, compressed
 to MP3.

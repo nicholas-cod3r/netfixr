@@ -1,5 +1,5 @@
-import mistake from './mistake.wav'
-import success from './success.wav'
+import mistake from './mistake.mp3'
+import success from './success.mp3'
 import { load, playNext } from './recordings.ts'
 
 const sounds = { mistake: load(mistake), success: load(success) }

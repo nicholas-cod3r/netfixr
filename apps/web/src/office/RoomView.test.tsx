@@ -271,6 +271,43 @@ describe('dragging a plug', () => {
     expect(element.getAttribute('transform')).toBe('translate(400 300) scale(1)')
   })
 
+  it('highlights the ports for it until it is dropped', () => {
+    const { svg } = setup(rack)
+    const targets = () => svg.querySelectorAll('.port.target').length
+    pointer('pointerDown', plug('c1', 2), looseEnd)
+    // That may still become a click.
+    expect(targets()).toBe(0)
+    pointer('pointerMove', svg, nowhere)
+    expect(targets()).toBe(4)
+    pointer('pointerUp', svg, nowhere)
+    expect(targets()).toBe(0)
+  })
+
+  it('highlights a port less while another plug is in it', () => {
+    const occupied = ['panel 1', 'sw 1', 'sw 2']
+
+    const { svg } = setup({
+      ...rack,
+      devices: rack.devices.map((item) => ({
+        ...item,
+        ports: item.ports.map((each) => ({
+          ...each,
+          occupied: occupied.includes(`${item.id} ${each.id}`),
+        })),
+      })),
+    })
+
+    const isTaken = (name: string) => portButton(name).matches('.target.taken')
+    const taken = () => ['1 of PANEL', '1 of SW', '2 of SW', '3 of SW'].map(isTaken)
+    fireEvent.keyDown(plug('c1', 1), { key: 'Enter' })
+    expect(taken()).toEqual([true, true, true, false])
+    // The view does not show yet that the plug has left its port.
+    pointer('pointerDown', plug('c1', 1), portAt('panel', '1'))
+    pointer('pointerMove', svg, nowhere)
+    expect(taken()).toEqual([false, true, true, false])
+    expect(svg.querySelectorAll('.port.target')).toHaveLength(4)
+  })
+
   it('shows the whole connector as soon as the plug has left its port', () => {
     const { svg } = setup(rack)
     const contacts = () => plug('c1', 1).querySelectorAll('.contact').length
@@ -517,6 +554,20 @@ describe('power', () => {
     expect(onCommands.mock.calls).toEqual([
       [[{ type: 'plugCable', cableId: 'p', end: 0, port: port('e1', '2') }]],
     ])
+  })
+
+  it('highlights the ports for the plug in the hand, even while another one is selected', () => {
+    const { svg } = setup(wired)
+    const plugNamed = (name: RegExp) => screen.getByRole('button', { name })
+
+    const targets = () =>
+      [...svg.querySelectorAll('.port.target')].map((item) => item.getAttribute('aria-label'))
+
+    fireEvent.keyDown(plugNamed(/wall plug/), { key: 'Enter' })
+    expect(targets()).toEqual(['Outlet 1 of E1', 'Outlet 2 of E1'])
+    pointer('pointerDown', plugNamed(/device plug/), { x: 600, y: 400 })
+    pointer('pointerMove', svg, nowhere)
+    expect(targets()).toEqual(['Power inlet of PC'])
   })
 })
 

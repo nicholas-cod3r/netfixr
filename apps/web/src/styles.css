@@ -1726,10 +1726,18 @@ button.primary:disabled {
   stroke: #aab4bd;
 }
 
-.port.target .sc-frame,
-.port.target .jack-frame {
-  fill: #ffe0b8;
+.port.target:not(.taken) .sc-frame,
+.port.target:not(.taken) .jack-frame {
+  fill: #ffb04d;
   stroke: #d9730d;
+  stroke-width: 3;
+}
+
+/* The plug would fit, but another one is in the way. */
+.port.taken .sc-frame,
+.port.taken .jack-frame {
+  stroke: #d99a5b;
+  stroke-width: 2;
 }
 
 .outlet-frame {
@@ -1900,10 +1908,17 @@ button.primary:disabled {
   stroke-width: 2.4;
 }
 
-.port.target .outlet-frame,
-.port.target .inlet-frame {
-  fill: #ffe0b8;
+.port.target:not(.taken) .outlet-frame,
+.port.target:not(.taken) .inlet-frame {
+  fill: #ffb04d;
   stroke: #d9730d;
+  stroke-width: 3;
+}
+
+.port.taken .outlet-frame,
+.port.taken .inlet-frame {
+  stroke: #d99a5b;
+  stroke-width: 2;
 }
 
 .cable path {

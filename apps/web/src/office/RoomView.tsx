@@ -304,7 +304,22 @@ export const RoomView = ({
   const describePort = ({ deviceLabel, port }: PlacedPort): string => t.port(deviceLabel, port)
 
   const selectedCable = cables.find((cable) => cable.id === selected?.cableId)
-  const fitting = selected && selectedCable && connectorFor(selectedCable.kind, selected.end)
+
+  /** The plug that the player is looking for a port for. What is in the hand comes first. */
+  const moving = drag?.moved ? drag.plug : selected
+  const movingCable = cables.find((cable) => cable.id === moving?.cableId)
+  const fitting = moving && movingCable && connectorFor(movingCable.kind, moving.end)
+
+  /** How a port is highlighted for that plug: less if there is already another one in it. */
+  const highlightOf = ({ port, ref }: PlacedPort): string => {
+    if (port.connector !== fitting) {
+      return ''
+    }
+
+    // The plug in the hand has already left its port, even if the view does not show that yet.
+    const isLeft = drag?.moved && isSamePort(movingCable!.ends[drag.plug.end], ref)
+    return port.occupied && !isLeft ? ' target taken' : ' target'
+  }
 
   const toolHandlers = (deviceId: string): DragHandlers => {
     const tool = view.tools.find((item) => item.id === deviceId)!
@@ -351,7 +366,7 @@ export const RoomView = ({
       return null
     }
 
-    const className = `port ${placed.deviceKind}${port.connector === fitting ? ' target' : ''}`
+    const className = `port ${placed.deviceKind}${highlightOf(placed)}`
 
     const common = {
       transform: `translate(${placed.x} ${placed.y}) scale(${placed.scale})`,

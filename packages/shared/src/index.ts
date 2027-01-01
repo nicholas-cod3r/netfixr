@@ -169,7 +169,14 @@ const routerInfoSchema = z.strictObject({
   ip: z.string(),
   mask: z.string(),
   dhcp: z.strictObject({ enabled: z.boolean(), first: z.string(), last: z.string() }),
-  leases: z.array(z.strictObject({ mac: z.string(), name: z.string(), ip: z.string() })),
+  devices: z.array(
+    z.strictObject({
+      mac: z.string(),
+      name: z.string(),
+      ip: z.string(),
+      automatic: z.boolean(),
+    }),
+  ),
   reservations: z.array(z.strictObject({ mac: z.string(), ip: z.string() })),
 }) satisfies z.ZodType<RouterInfo>
 

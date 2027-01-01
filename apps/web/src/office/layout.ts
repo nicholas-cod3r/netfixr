@@ -66,7 +66,7 @@ export const DRAG_THRESHOLD = 6
 /** Keeps a plug within reach: inside the part of the room that is visible in every window size. */
 export const keepInScene = ({ x, y }: Point): Point => ({
   x: Math.min(Math.max(x, 20), SCENE.width - 20),
-  y: Math.min(Math.max(y, 24), SCENE.top + SCENE.height - 30),
+  y: Math.min(Math.max(y, SCENE.top + 24), SCENE.top + SCENE.height - 30),
 })
 
 /** The same for the upper left corner of a tool. */

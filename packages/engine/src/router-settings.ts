@@ -1,9 +1,10 @@
 import { formatIp, formatMask, isHostAddress, parseIp, sameSubnet } from './address.ts'
-import { parseMac } from './mac.ts'
+import { macOf, parseMac } from './mac.ts'
 import type { GameState, Lease, Reservation, Router, RouterSettings } from './model.ts'
 import { readNetworkSettings, type SettingsError } from './network-settings.ts'
 import { isOnline } from './network.ts'
 import { fail, ok, type Result } from './result.ts'
+import { findSegment } from './segment.ts'
 
 /** The settings of a router as the player types them. */
 export interface RouterInput {
@@ -17,6 +18,12 @@ export interface RouterInput {
   readonly reservations: readonly Reservation[]
 }
 
+/** What a router knows about a device of the local network. */
+export interface RouterClient extends Lease {
+  /** Whether the router has given the address. Otherwise it was set by hand on the device. */
+  readonly automatic: boolean
+}
+
 /** What a router shows on its own page. */
 export interface RouterInfo {
   readonly online: boolean
@@ -25,13 +32,41 @@ export interface RouterInfo {
   readonly ip: string
   readonly mask: string
   readonly dhcp: RouterSettings['dhcp']
-  /** In the order of the addresses. */
-  readonly leases: readonly Lease[]
+  /**
+   * In the order of the addresses. A device that has had an address from the router before is there
+   * with both, because the old one is still kept for it.
+   */
+  readonly devices: readonly RouterClient[]
   readonly reservations: readonly Reservation[]
 }
 
+const toNumber = ({ ip }: Pick<Lease, 'ip'>): number => parseIp(ip) as number
+
+/**
+ * A router sees who talks on its network. A device that is turned off does not, so its address is only
+ * known if it has come from the router.
+ */
+const findClients = (state: GameState, router: Router): readonly RouterClient[] => {
+  const { network } = router
+
+  const isLocal = (ip: string): boolean =>
+    sameSubnet(toNumber({ ip }), toNumber(network), network.prefix)
+
+  const byHand = findSegment(state, router).flatMap((device): RouterClient[] =>
+    device.network && !device.automatic && isLocal(device.network.ip)
+      ? [{ mac: macOf(device), name: device.label, ip: device.network.ip, automatic: false }]
+      : [],
+  )
+
+  const given = router.router.leases
+    .filter((lease) => !byHand.some(({ mac, ip }) => mac === lease.mac && ip === lease.ip))
+    .map((lease) => ({ ...lease, automatic: true }))
+
+  return [...given, ...byHand].sort((a, b) => toNumber(a) - toNumber(b))
+}
+
 export const describeRouter = (state: GameState, router: Router): RouterInfo => {
-  const { internetIp, dhcp, reservations, leases } = router.router
+  const { internetIp, dhcp, reservations } = router.router
   const online = isOnline(state, router)
 
   return {
@@ -40,7 +75,7 @@ export const describeRouter = (state: GameState, router: Router): RouterInfo => 
     ip: router.network.ip,
     mask: formatMask(router.network.prefix),
     dhcp,
-    leases: [...leases].sort((a, b) => (parseIp(a.ip) as number) - (parseIp(b.ip) as number)),
+    devices: findClients(state, router),
     reservations,
   }
 }

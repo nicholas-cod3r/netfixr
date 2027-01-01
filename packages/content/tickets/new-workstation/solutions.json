@@ -1,0 +1,161 @@
+{
+  "step-by-step": [
+    { "type": "move", "roomId": "manager-office" },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 0,
+      "port": { "deviceId": "outlet-04", "portId": "outlet-1" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 1,
+      "port": { "deviceId": "pc-03", "portId": "ac" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 0,
+      "port": { "deviceId": "pc-03", "portId": "lan" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 1,
+      "port": { "deviceId": "socket-03", "portId": "front-1" }
+    },
+    { "type": "move", "roomId": "server-room" },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 0,
+      "port": { "deviceId": "panel-01", "portId": "front-5" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 1,
+      "port": { "deviceId": "switch-01", "portId": "port-4" }
+    },
+    { "type": "move", "roomId": "manager-office" },
+    { "type": "pressPower", "deviceId": "pc-03" },
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-03",
+      "automatic": false,
+      "ip": "192.168.1.23",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "preferredDns": "192.168.1.1",
+      "alternateDns": ""
+    },
+    { "type": "configurePrinter", "deviceId": "pc-03", "address": "192.168.1.30" }
+  ],
+  "settings-before-the-network": [
+    { "type": "move", "roomId": "manager-office" },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 1,
+      "port": { "deviceId": "pc-03", "portId": "ac" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 0,
+      "port": { "deviceId": "outlet-04", "portId": "outlet-2" }
+    },
+    { "type": "pressPower", "deviceId": "pc-03" },
+    { "type": "configurePrinter", "deviceId": "pc-03", "address": "192.168.1.30" },
+    { "type": "printTestPage", "deviceId": "pc-03" },
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-03",
+      "automatic": false,
+      "ip": "192.168.1.23",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "preferredDns": "192.168.1.1",
+      "alternateDns": ""
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 1,
+      "port": { "deviceId": "pc-03", "portId": "lan" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 0,
+      "port": { "deviceId": "socket-03", "portId": "front-1" }
+    },
+    { "type": "move", "roomId": "server-room" },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 1,
+      "port": { "deviceId": "switch-01", "portId": "port-6" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 0,
+      "port": { "deviceId": "panel-01", "portId": "front-5" }
+    }
+  ],
+  "address-from-the-router": [
+    { "type": "browse", "deviceId": "pc-04", "address": "192.168.1.1" },
+    {
+      "type": "configureRouter",
+      "deviceId": "pc-04",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0",
+      "dhcp": true,
+      "first": "192.168.1.100",
+      "last": "192.168.1.199",
+      "reservations": []
+    },
+    { "type": "move", "roomId": "server-room" },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 0,
+      "port": { "deviceId": "panel-01", "portId": "front-5" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 1,
+      "port": { "deviceId": "switch-01", "portId": "port-4" }
+    },
+    { "type": "move", "roomId": "manager-office" },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 0,
+      "port": { "deviceId": "pc-03", "portId": "lan" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 1,
+      "port": { "deviceId": "socket-03", "portId": "front-1" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 0,
+      "port": { "deviceId": "outlet-04", "portId": "outlet-1" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 1,
+      "port": { "deviceId": "pc-03", "portId": "ac" }
+    },
+    { "type": "pressPower", "deviceId": "pc-03" },
+    { "type": "configurePrinter", "deviceId": "pc-03", "address": "192.168.1.30" }
+  ]
+}

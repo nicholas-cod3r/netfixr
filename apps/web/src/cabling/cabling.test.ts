@@ -1,6 +1,6 @@
 import type { CableEnd, VisibleCable } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
-import { FLOOR_Y, SCENE, type RoomLayout } from '../office/layout.ts'
+import { FLOOR_Y, keepInScene, RACK_FRAME, SCENE, type RoomLayout } from '../office/layout.ts'
 import { hangBelow, isSamePlug, numberOf, placePlugs, planMove } from './cabling.ts'
 
 const p1 = { deviceId: 'switch', portId: '1' }
@@ -115,11 +115,36 @@ describe('placePlugs', () => {
     ])
   })
 
-  it('lays unplugged cables side by side on the floor', () => {
-    const [first] = placePlugs(cable(null, null), 0, layout)
-    const [second] = placePlugs(cable(null, null), 1, layout)
-    expect(first.y).toBe(second.y)
-    expect(first.x).not.toBe(second.x)
+  describe.each<[string, VisibleCable['kind'], RoomLayout['kind'], boolean]>([
+    ['power cables beside the rack on the floor', 'power', 'rack', false],
+    ['network cables of an office on the floor', 'patch', 'office', false],
+    ['network cables on top of the rack', 'patch', 'rack', true],
+  ])('lays unplugged %s', (_name, kind, roomKind, isOnRack) => {
+    const room = { ...layout, kind: roomKind }
+
+    // There are nine network cables at the front of the rack.
+    const plugs = Array.from({ length: 9 }, (_, index) =>
+      placePlugs(cable(null, null, kind), index, room),
+    ).flat()
+
+    const spare = placePlugs({ ...cable(null, null), spare: true }, 9, room)
+
+    it('at the same height, above or below', () => {
+      const [y, ...others] = new Set(plugs.map((plug) => plug.y))
+      expect(others).toEqual([])
+      expect(y! < RACK_FRAME.y).toBe(isOnRack)
+      expect(y! > FLOOR_Y).toBe(!isOnRack)
+    })
+
+    it('within reach', () => plugs.forEach((plug) => expect(keepInScene(plug)).toEqual(plug)))
+
+    it('with no plug on another one', () => {
+      const all = (isOnRack ? plugs : [...plugs, ...spare]).map(({ x }) => x).sort((a, b) => a - b)
+
+      all.slice(1).forEach((x, index) => {
+        expect(x - all[index]!).toBeGreaterThanOrEqual(kind === 'power' ? 36 : 30)
+      })
+    })
   })
 
   it('has a fixed place for the spare cable', () => {

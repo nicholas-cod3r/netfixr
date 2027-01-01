@@ -3,6 +3,8 @@ import {
   FLOOR_Y,
   isSamePort,
   keepInScene,
+  RACK,
+  RACK_FRAME,
   SCENE,
   type Point,
   type RoomLayout,
@@ -65,9 +67,31 @@ const restBeside = (cable: VisibleCable, other: Point): Point =>
 export const numberOf = (cable: VisibleCable, cables: readonly VisibleCable[]): number =>
   cables.filter((item) => item.kind === cable.kind && !item.spare).indexOf(cable)
 
+const sideBySide = (x: number, y: number, gap: number): PlugSpots => [
+  { x, y },
+  { x: x + gap, y },
+]
+
+/** The spare one has a place of its own, which is free in every room. */
+const SPARE = sideBySide(330, FLOOR_Y + 50, 60)
+
+/** Where a cable lies that was never plugged in: a network cable on top of the rack, if there is one. */
+const lieLoose = (cable: VisibleCable, index: number, kind: RoomLayout['kind']): PlugSpots => {
+  if (cable.spare) {
+    return SPARE
+  }
+
+  if (kind === 'rack' && isNetworkCable(cable)) {
+    return sideBySide(RACK.left - 16 + index * 72, RACK_FRAME.y - 42, 34)
+  }
+
+  const x = 80 + index * 80
+  return sideBySide(x + 50 < SPARE[0].x ? x : x + 110, SPARE[0].y, 40)
+}
+
 /**
  * Where both plugs of a cable are drawn. A loose end stays where the player left it. One that was never
- * touched hangs below the other end or lies on the floor.
+ * touched hangs below the other end, or lies on the floor or on top of the rack.
  */
 export const placePlugs = (
   cable: VisibleCable,
@@ -81,11 +105,6 @@ export const placePlugs = (
   }
 
   const [a, b] = [at(0) ?? spots?.[0], at(1) ?? spots?.[1]]
-  // The spare one has a place of its own, which is free in every room.
-  const [floorX, floorY, gap] = cable.spare ? [330, 48, 60] : [80 + index * 60, 50, 40]
-  const onFloor: Point = { x: floorX, y: FLOOR_Y + floorY }
-  return [
-    a ?? (b ? restBeside(cable, b) : onFloor),
-    b ?? (a ? restBeside(cable, a) : { x: onFloor.x + gap, y: onFloor.y }),
-  ]
+  const loose = lieLoose(cable, index, layout.kind)
+  return [a ?? (b ? restBeside(cable, b) : loose[0]), b ?? (a ? restBeside(cable, a) : loose[1])]
 }

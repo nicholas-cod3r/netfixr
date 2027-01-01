@@ -1,0 +1,39 @@
+{
+  "id": "new-workstation",
+  "version": 1,
+  "level": 2,
+  "roomId": "manager-office",
+  "cables": [
+    {
+      "id": "power-6",
+      "ends": [null, null]
+    },
+    {
+      "id": "patch-6",
+      "ends": [null, null]
+    },
+    {
+      "id": "patch-7",
+      "ends": [null, null]
+    }
+  ],
+  "devices": [
+    {
+      "id": "pc-03",
+      "automatic": true,
+      "printer": null
+    }
+  ],
+  "goals": [
+    {
+      "type": "canReach",
+      "deviceId": "pc-03",
+      "target": "www.example.com"
+    },
+    {
+      "type": "canPrint",
+      "deviceId": "pc-03",
+      "printerId": "printer-01"
+    }
+  ]
+}

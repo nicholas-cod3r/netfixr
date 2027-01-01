@@ -237,7 +237,8 @@ describe('keepInScene', () => {
       keepInScene({ x: 5000, y: 5000 }),
     ]
 
-    expect(Math.min(topLeft.x, topLeft.y)).toBeGreaterThan(0)
+    expect(topLeft.x).toBeGreaterThan(0)
+    expect(topLeft.y).toBeGreaterThan(SCENE.top)
     expect(bottomRight.x).toBeLessThan(SCENE.width)
     expect(bottomRight.y).toBeLessThan(SCENE.top + SCENE.height)
   })

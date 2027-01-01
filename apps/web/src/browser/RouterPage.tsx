@@ -16,7 +16,7 @@ interface Props {
 /** The page on which a router is set up. There is only as much of it as the tickets need. */
 export const RouterPage = ({ label, settings, edit, onEdit, onSave }: Props) => {
   const [saved, setSaved] = useState(false)
-  const { online, internetIp, leases, dhcp } = settings
+  const { online, internetIp, devices, dhcp } = settings
 
   const typed: RouterInput = {
     ip: settings.ip,
@@ -123,8 +123,8 @@ export const RouterPage = ({ label, settings, edit, onEdit, onSave }: Props) => 
         </section>
         <section>
           <h3>Devices</h3>
-          {leases.length === 0 ? (
-            <p>No device has asked for an address yet.</p>
+          {devices.length === 0 ? (
+            <p>No devices have been found.</p>
           ) : (
             <table aria-label="Devices">
               <thead>
@@ -132,30 +132,38 @@ export const RouterPage = ({ label, settings, edit, onEdit, onSave }: Props) => 
                   <th>Device</th>
                   <th>MAC address</th>
                   <th>IP address</th>
+                  <th>Type</th>
                   <td />
                 </tr>
               </thead>
               <tbody>
-                {leases.map(({ mac, name, ip }) => (
-                  <tr key={mac}>
+                {devices.map(({ mac, name, ip, automatic }) => (
+                  <tr key={`${mac} ${ip}`}>
                     <td>{name}</td>
                     <td>{mac}</td>
                     <td>{ip}</td>
+                    <td>{automatic ? 'DHCP' : 'Static'}</td>
                     <td>
-                      <button
-                        type="button"
-                        aria-label={`Reserve the address of ${name}`}
-                        disabled={!typed.dhcp || reservations.some((item) => item.mac === mac)}
-                        onClick={() => change({ reservations: [...reservations, { mac, ip }] })}
-                      >
-                        Reserve
-                      </button>
+                      {automatic && (
+                        <button
+                          type="button"
+                          aria-label={`Reserve the address of ${name}`}
+                          disabled={!typed.dhcp || reservations.some((item) => item.mac === mac)}
+                          onClick={() => change({ reservations: [...reservations, { mac, ip }] })}
+                        >
+                          Reserve
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
+          <p>
+            A static address has been set by hand on the device itself. If such a device is turned
+            off or not connected, it is missing from this list.
+          </p>
         </section>
         <section>
           <h3>Address reservations</h3>

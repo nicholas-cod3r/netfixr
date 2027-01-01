@@ -11,9 +11,10 @@ const settings: RouterInfo = {
   ip: '192.168.1.1',
   mask: '255.255.255.0',
   dhcp: { enabled: true, first: '192.168.1.100', last: '192.168.1.199' },
-  leases: [
-    { mac: '02:00:00:00:00:0A', name: 'PC-02', ip: '192.168.1.100' },
-    { mac: '02:00:00:00:00:0B', name: 'Phone', ip: '192.168.1.101' },
+  devices: [
+    { mac: '02:00:00:00:00:0C', name: 'PC-03', ip: '192.168.1.23', automatic: false },
+    { mac: '02:00:00:00:00:0A', name: 'PC-02', ip: '192.168.1.100', automatic: true },
+    { mac: '02:00:00:00:00:0B', name: 'Phone', ip: '192.168.1.101', automatic: true },
   ],
   reservations: [{ mac: '02:00:00:00:00:0B', ip: '192.168.1.30' }],
 }
@@ -160,13 +161,14 @@ describe('the page of the router', () => {
     ])
   })
 
-  it('lists the given addresses, and the reservations under their own title', () => {
+  it('lists the devices with their addresses, and the reservations under their own title', () => {
     setup({ page: routerPage() })
 
     expect(rows('Devices')).toEqual([
-      'DeviceMAC addressIP address',
-      'PC-0202:00:00:00:00:0A192.168.1.100Reserve',
-      'Phone02:00:00:00:00:0B192.168.1.101Reserve',
+      'DeviceMAC addressIP addressType',
+      'PC-0302:00:00:00:00:0C192.168.1.23Static',
+      'PC-0202:00:00:00:00:0A192.168.1.100DHCPReserve',
+      'Phone02:00:00:00:00:0B192.168.1.101DHCPReserve',
     ])
 
     expect(screen.getByRole('heading', { name: 'Address reservations' })).toBeTruthy()
@@ -176,9 +178,9 @@ describe('the page of the router', () => {
   })
 
   it('has no tables as long as there is nothing to list', () => {
-    setup({ page: routerPage({ leases: [], reservations: [] }) })
+    setup({ page: routerPage({ devices: [], reservations: [] }) })
     expect(screen.queryByRole('table')).toBeNull()
-    expect(screen.getByText('No device has asked for an address yet.')).toBeTruthy()
+    expect(screen.getByText('No devices have been found.')).toBeTruthy()
   })
 
   it('reserves an address that has been given, only once for each device', async () => {

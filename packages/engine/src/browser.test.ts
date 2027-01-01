@@ -40,7 +40,10 @@ const settings = {
   ip: '192.168.1.1',
   mask: '255.255.255.0',
   dhcp: { enabled: false, first: '192.168.1.100', last: '192.168.1.102' },
-  leases: [],
+  devices: [
+    { mac: '02:00:00:00:00:10', name: 'pc-a', ip: '192.168.1.10', automatic: false },
+    { mac: '02:00:00:00:00:20', name: 'pc-b', ip: '192.168.1.20', automatic: false },
+  ],
   reservations: [],
 }
 
@@ -128,6 +131,8 @@ describe('the browser', () => {
 })
 
 describe('configureRouter', () => {
+  const [, pcB] = settings.devices
+
   const configure: Extract<Command, { type: 'configureRouter' }> = {
     type: 'configureRouter',
     deviceId,
@@ -160,32 +165,96 @@ describe('configureRouter', () => {
     const state = run(open('192.168.1.1'), configure, automatic)
     expect(findDevice(state, deviceId)?.network?.ip).toBe('192.168.1.100')
 
-    const own = { mac: '02:00:00:00:00:10', name: 'pc-a', ip: '192.168.1.100' }
-    expect(show(state)?.page).toMatchObject({ settings: { leases: [own], reservations: [] } })
+    const own = { mac: '02:00:00:00:00:10', name: 'pc-a', ip: '192.168.1.100', automatic: true }
+    expect(show(state)?.page).toMatchObject({ settings: { devices: [pcB, own], reservations: [] } })
     const reservations = [{ mac: own.mac, ip: '192.168.1.50' }]
     const reserved = run(state, { ...configure, reservations })
     // The address changes only when the device asks for one again.
-    expect(show(reserved)?.page).toMatchObject({ settings: { leases: [own], reservations } })
+    expect(show(reserved)?.page).toMatchObject({ settings: { devices: [pcB, own], reservations } })
   })
 
   it('accepts a reservation for a device that it has never seen', () => {
     const reservations = [{ mac: '02:00:00:00:00:99', ip: '192.168.1.60' }]
     const state = run(open('192.168.1.1'), { ...configure, reservations })
-    expect(show(state)?.page).toMatchObject({ settings: { leases: [], reservations } })
+    expect(show(state)?.page).toMatchObject({ settings: { reservations } })
   })
 
-  it('lists the given addresses in their order', () => {
+  describe('the list of devices', () => {
+    const list = (state: GameState): string[] => {
+      const page = show(state)?.page
+
+      return page?.type === 'router'
+        ? page.settings.devices.map(({ name, ip, automatic: isGiven }) =>
+            [name, ip, isGiven ? 'DHCP' : 'static'].join(' '),
+          )
+        : []
+    }
+
+    const openWith = (scenario: Scenario) => open('192.168.1.1', scenario)
     const router = office.devices.find(({ id }) => id === 'router')!.router!
 
-    const leases = ['192.168.1.101', '192.168.1.20', '192.168.1.100'].map((ip, index) => ({
-      mac: `02:00:00:00:00:9${index}`,
-      name: 'Phone',
-      ip,
-    }))
+    it('has the devices whose address was set by hand, and those of the router, in order', () => {
+      const leases = ['192.168.1.101', '192.168.1.15', '192.168.1.100'].map((ip, index) => ({
+        mac: `02:00:00:00:00:9${index}`,
+        name: 'Phone',
+        ip,
+      }))
 
-    expect(
-      pageOf('192.168.1.1', withDevice(office, 'router', { router: { ...router, leases } })),
-    ).toMatchObject({ settings: { leases: [leases[1], leases[2], leases[0]] } })
+      const scenario = withDevice(withPrinter, 'router', { router: { ...router, leases } })
+
+      expect(list(openWith(scenario))).toEqual([
+        'pc-a 192.168.1.10 static',
+        'Phone 192.168.1.15 DHCP',
+        'pc-b 192.168.1.20 static',
+        'printer 192.168.1.30 static',
+        'Phone 192.168.1.100 DHCP',
+        'Phone 192.168.1.101 DHCP',
+      ])
+    })
+
+    it.each<[string, Scenario]>([
+      ['is not connected', withCables(office, patch('c-pc-b', 'rack', at('pc-b', 'lan'), null))],
+      [
+        'has an address of another network',
+        withDevice(office, 'pc-b', { network: { ip: '192.168.2.20', prefix: 24 } }),
+      ],
+      [
+        'has made up an address, because nobody gave it any',
+        withDevice(office, 'pc-b', { automatic: true }),
+      ],
+    ])('misses a device that %s', (_name, scenario) =>
+      expect(list(openWith(scenario))).toEqual(['pc-a 192.168.1.10 static']),
+    )
+
+    it('misses a device that is turned off, until it is turned on', () => {
+      const scenario = withDevice(withPrinter, 'printer', { on: false })
+      expect(list(openWith(scenario))).not.toContain('printer 192.168.1.30 static')
+
+      const turnedOn = run(
+        openWith(scenario),
+        { type: 'move', roomId: 'rack' },
+        { type: 'pressPower', deviceId: 'printer' },
+      )
+
+      expect(list(turnedOn)).toContain('printer 192.168.1.30 static')
+    })
+
+    it('still has the address that is kept for a device after another was set by hand', () => {
+      const given = run(openWith(office), configure, automatic)
+      const byHand = { ...automatic, automatic: false, mask: '255.255.255.0' } as const
+
+      expect(list(run(given, { ...byHand, ip: '192.168.1.50' }))).toEqual([
+        'pc-b 192.168.1.20 static',
+        'pc-a 192.168.1.50 static',
+        'pc-a 192.168.1.100 DHCP',
+      ])
+
+      // The same one is not listed twice.
+      expect(list(run(given, { ...byHand, ip: '192.168.1.100' }))).toEqual([
+        'pc-b 192.168.1.20 static',
+        'pc-a 192.168.1.100 static',
+      ])
+    })
   })
 
   it('makes the page disappear from its old address', () => {

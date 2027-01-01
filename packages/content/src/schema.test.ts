@@ -248,6 +248,23 @@ describe('buildTicket', () => {
     )
   })
 
+  it('changes the printer that is set on a computer, removes it or leaves it alone', () => {
+    const printer = { address: '192.168.1.30' }
+    const [first, ...others] = office.devices
+    const withPrinter = { ...office, devices: [{ ...first, printer }, ...others] }
+
+    const printerAfter = (change: object) =>
+      buildTicket(withPrinter, { ...ticket, devices: [{ id: 'pc-1', ...change }] }).scenario
+        .devices[0]!.printer
+
+    expect(printerAfter({ printer: { address: '192.168.1.31' } })).toEqual({
+      address: '192.168.1.31',
+    })
+
+    expect(printerAfter({ printer: null })).toBeUndefined()
+    expect(printerAfter({ automatic: true })).toEqual(printer)
+  })
+
   it.each([[[]], [[0]], [[9]]])('rejects %j as broken wires', (brokenWires) =>
     expect(() => buildTicket(office, { ...ticket, cables: [{ id: 'c-2', brokenWires }] })).toThrow(
       'brokenWires',

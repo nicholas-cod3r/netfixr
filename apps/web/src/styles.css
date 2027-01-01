@@ -562,15 +562,12 @@ button.primary:disabled {
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
 }
 
+/* Not in the middle, where it would cover a cable that lies on top of the rack. */
 .card.selection {
   top: 14px;
   bottom: auto;
-}
-
-@media (max-width: 1000px) {
-  .card.selection {
-    top: 66px;
-  }
+  left: 16px;
+  transform: none;
 }
 
 /* It comes out of its button, and goes back into it. */

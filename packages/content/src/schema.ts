@@ -121,6 +121,11 @@ const ticketSchema = z.strictObject({
         id,
         network: networkSchema.optional(),
         automatic: z.boolean().optional(),
+        /** Null for a computer to which none has been added yet. */
+        printer: printerSchema
+          .nullable()
+          .transform((printer) => printer ?? undefined)
+          .optional(),
         router: routerSchema.optional(),
       }),
     )

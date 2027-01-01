@@ -8,6 +8,9 @@ import brokenCableTicket from '../tickets/broken-wall-cable/ticket.json' with { 
 import noAddressEn from '../tickets/no-free-address/en.json' with { type: 'json' }
 import noAddressHu from '../tickets/no-free-address/hu.json' with { type: 'json' }
 import noAddressTicket from '../tickets/no-free-address/ticket.json' with { type: 'json' }
+import newComputerEn from '../tickets/new-workstation/en.json' with { type: 'json' }
+import newComputerHu from '../tickets/new-workstation/hu.json' with { type: 'json' }
+import newComputerTicket from '../tickets/new-workstation/ticket.json' with { type: 'json' }
 import noInternetEn from '../tickets/no-internet-secretariat/en.json' with { type: 'json' }
 import noInternetHu from '../tickets/no-internet-secretariat/hu.json' with { type: 'json' }
 import noInternetTicket from '../tickets/no-internet-secretariat/ticket.json' with { type: 'json' }
@@ -73,6 +76,7 @@ export const tickets: readonly Ticket[] = [
   load(noNamesTicket, { en: noNamesEn, hu: noNamesHu }),
   load(noAddressTicket, { en: noAddressEn, hu: noAddressHu }),
   load(noPrinterTicket, { en: noPrinterEn, hu: noPrinterHu }),
+  load(newComputerTicket, { en: newComputerEn, hu: newComputerHu }),
 ]
 
 export const findTicket = (scenarioId: string): Ticket | undefined =>

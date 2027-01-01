@@ -100,12 +100,14 @@ export const createRoomSounds = (): RoomSounds => {
         }
 
         case 'runTerminal':
+        case 'interrupt':
         case 'saveFile':
         case 'closeEditor':
         case 'configureNetwork':
         case 'browse':
         case 'configureRouter':
         case 'advanceOnt':
+        case 'advancePing':
         case 'shutDown':
         case 'restart':
         case 'startSystem':

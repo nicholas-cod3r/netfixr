@@ -21,6 +21,7 @@ export const LinuxDesktop = ({
   t,
   onChange,
   onRun,
+  onInterrupt,
   onBrowse,
   onConfigureRouter,
   onSaveFile,
@@ -66,6 +67,7 @@ export const LinuxDesktop = ({
         t={t}
         onInput={(input) => onChange((current) => ({ ...current, input }))}
         onRun={onRun}
+        onInterrupt={onInterrupt}
         onExit={() => {
           onChange(leaveTerminal)
           onRun('exit')

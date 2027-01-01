@@ -12,13 +12,24 @@ interface Props {
   readonly t: Messages
   readonly onInput: (input: string) => void
   readonly onRun: (input: string) => void
+  /** The player stops the command that is running. */
+  readonly onInterrupt: () => void
   /** The player leaves the terminal from the keyboard. */
   readonly onExit: () => void
 }
 
 /** The content of a command line window. */
-export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Props) => {
-  const { entries, prompt, files } = shown
+export const Terminal = ({
+  shown,
+  input,
+  active,
+  t,
+  onInput,
+  onRun,
+  onInterrupt,
+  onExit,
+}: Props) => {
+  const { entries, prompt, files, running } = shown
   /** Which earlier command the arrow keys have brought back, if any. */
   const [recalled, setRecalled] = useState<number | null>(null)
   /** What the Tab key has offered, with the line it was pressed on. */
@@ -26,6 +37,8 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
   const lastKey = useRef('')
   const output = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  /** Whether the end is in sight. Somebody who reads what is above must not be taken away from it. */
+  const atEnd = useRef(true)
   const onScreen = entries.slice(entries.findLastIndex(({ clear }) => clear) + 1)
 
   useEffect(() => {
@@ -35,15 +48,29 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
   }, [active])
 
   useEffect(() => {
-    const element = output.current!
-    element.scrollTop = element.scrollHeight
+    if (atEnd.current) {
+      const element = output.current!
+      element.scrollTop = element.scrollHeight
+    }
   }, [entries, offer])
 
-  const submit = (event: SubmitEvent): void => {
-    event.preventDefault()
+  const dropLine = (): void => {
     setRecalled(null)
     setOffer(null)
     onInput('')
+  }
+
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault()
+
+    if (running) {
+      // It is refused with a message that tells how to go on, so the line is kept until then.
+      onRun(input)
+      return
+    }
+
+    atEnd.current = true
+    dropLine()
 
     // Only Linux tells capital letters from small ones.
     if ((files ? input : input.toLowerCase()).trim() === 'exit') {
@@ -93,14 +120,16 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
     }
   }
 
+  const hasSelection = ({ selectionStart, selectionEnd }: HTMLInputElement): boolean =>
+    selectionStart !== selectionEnd || document.getSelection()!.toString() !== ''
+
   /** The Ctrl keys of bash, most of which the browser would use for something else. */
   const control = (event: KeyboardEvent<HTMLInputElement>, letter: string): void => {
     const target = event.currentTarget
     const [start, end] = [target.selectionStart!, target.selectionEnd!]
-    const isSelected = start !== end || document.getSelection()!.toString() !== ''
 
     // Copying and pasting works as everywhere else.
-    if (['v', 'x', 'z'].includes(letter) || (letter === 'c' && isSelected)) {
+    if (['v', 'x', 'z'].includes(letter) || (letter === 'c' && hasSelection(target))) {
       return
     }
 
@@ -111,16 +140,14 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
         target.setSelectionRange(0, 0)
         break
       case 'c':
-        setRecalled(null)
-        setOffer(null)
-        onInput('')
+        dropLine()
         break
 
       case 'd': {
-        if (input === '') {
-          onExit()
-        } else {
+        if (input !== '') {
           replace(target, '', start, Math.max(end, start + 1))
+        } else if (!running) {
+          onExit()
         }
 
         break
@@ -148,6 +175,11 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
     // With Shift it leads out of the window, for those who have no mouse.
     if (event.key === 'Tab' && !event.shiftKey) {
       completeWord(event, isRepeated)
+    } else if (letter === 'c' && running && !hasSelection(event.currentTarget)) {
+      event.preventDefault()
+      atEnd.current = true
+      dropLine()
+      onInterrupt()
     } else if (letter && files) {
       control(event, letter)
     } else {
@@ -156,7 +188,15 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
   }
 
   return (
-    <div className="terminal-output" ref={output} onClick={() => field.current!.focus()}>
+    <div
+      className="terminal-output"
+      ref={output}
+      onClick={() => field.current!.focus()}
+      onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
+        // Not exactly, because the position may be a fraction.
+        atEnd.current = scrollHeight - scrollTop - clientHeight < 5
+      }}
+    >
       <div role="log">
         {onScreen.map((entry, index) => (
           <pre key={index}>
@@ -172,9 +212,11 @@ export const Terminal = ({ shown, input, active, t, onInput, onRun, onExit }: Pr
         </pre>
       )}
       <form onSubmit={submit}>
-        <span className="prompt" aria-hidden="true">
-          {prompt}
-        </span>
+        {!running && (
+          <span className="prompt" aria-hidden="true">
+            {prompt}
+          </span>
+        )}
         <input
           ref={field}
           aria-label={t.commandLine}

@@ -219,6 +219,34 @@ describe('playing', () => {
     expect(screen.queryByRole('log')).toBeNull()
   })
 
+  it('takes its time with a ping, and stops it with Ctrl+C', async () => {
+    const { user } = await play()
+    await user.click(await screen.findByRole('button', { name: 'Open-plan office' }))
+    await openTerminal(user, 'PC-01')
+    stopTime()
+    const field = screen.getByRole('textbox', { name: 'Command' })
+    const replies = () => screen.getByRole('log').textContent.match(/Reply from/g)?.length
+
+    const enter = async (value: string) => {
+      fireEvent.change(field, { target: { value } })
+      fireEvent.submit(field)
+      await wait(0)
+    }
+
+    await enter('ping -t 192.168.1.1')
+    expect(replies()).toBe(1)
+    await wait(1000)
+    await wait(1000)
+    expect(replies()).toBe(3)
+    await enter('help')
+    expect(screen.getByRole('dialog').textContent).toContain('Stop it with Ctrl+C')
+    fireEvent.keyDown(field, { key: 'c', ctrlKey: true })
+    await wait(0)
+    expect(screen.getByRole('log').textContent).toContain('Sent = 3, Received = 3')
+    await wait(5000)
+    expect(replies()).toBe(3)
+  })
+
   it('shows a computer that is off, but no command line', async () => {
     const { user } = await play()
     await screen.findByRole('navigation')

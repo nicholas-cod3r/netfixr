@@ -1,49 +1,15 @@
 import { formatIp, parseIp } from './address.ts'
 import { dropAddress, isSelfAssigned, settleAddresses } from './dhcp.ts'
-import type { Device, NetworkInfo, PingOutcome } from './model.ts'
-import { askServer, resolve } from './names.ts'
+import type { Device, NetworkInfo } from './model.ts'
+import { askServer } from './names.ts'
 import { describeNetwork } from './network-info.ts'
-import { ping } from './network.ts'
-import { PACKETS, print, type Outcome, type Shell, type ShellCommand } from './shell.ts'
+import { pingOnWindows } from './ping.ts'
+import { print, type Outcome, type Shell, type ShellCommand } from './shell.ts'
 import { findDevice } from './topology.ts'
 
 /** The command prompt of the Windows computers. */
 
 export const WINDOWS_PROMPT = 'C:\\>'
-
-const pingLine = (outcome: PingOutcome, source: string | undefined, target: string): string => {
-  switch (outcome) {
-    case 'reply':
-      return `Reply from ${target}: bytes=32 time<1ms TTL=64`
-    case 'timedOut':
-      return 'Request timed out.'
-    case 'hostUnreachable':
-      return `Reply from ${source}: Destination host unreachable.`
-    case 'transmitFailed':
-      return 'PING: transmit failed. General failure.'
-  }
-}
-
-const runPing: ShellCommand = ({ state, device }, args) => {
-  const [host] = args
-
-  if (host === undefined || args.length > 1) {
-    return print('Usage: ping <address or name>')
-  }
-
-  const target = resolve(state, device, host)
-
-  if (target.type !== 'found') {
-    return print(`Ping request could not find host ${host}. Please check the name and try again.`)
-  }
-
-  const ip = formatIp(target.address)
-  const line = pingLine(ping(state, device, target.address), device.network?.ip, ip)
-  return print(
-    `Pinging ${parseIp(host) === null ? `${host} [${ip}]` : ip} with 32 bytes of data:`,
-    ...Array<string>(PACKETS).fill(line),
-  )
-}
 
 const field = (name: string, value: string): string => `   ${`${name} `.padEnd(33, '. ')}: ${value}`
 
@@ -162,11 +128,12 @@ const commands: ReadonlyMap<string, ShellCommand> = new Map<string, ShellCommand
         'ipconfig /renew          Asks the router for an address again.',
         'nslookup <name>          Asks the DNS server for the address of a name.',
         'ping <address or name>   Checks whether a computer can be reached.',
+        'ping -t <address>        Keeps checking it until Ctrl+C is pressed.',
       ),
   ],
   ['ipconfig', runIpconfig],
   ['nslookup', runNslookup],
-  ['ping', runPing],
+  ['ping', pingOnWindows],
 ])
 
 export const runOnWindows = (shell: Shell, name: string, args: readonly string[]): Outcome => {

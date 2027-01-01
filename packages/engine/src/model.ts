@@ -183,11 +183,34 @@ export interface Editor {
   readonly asRoot: boolean
 }
 
+/** A ping that has not finished yet. */
+export interface RunningPing {
+  /** As the player has typed it. */
+  readonly host: string
+  readonly address: number
+  /** Left out when it goes on until it is stopped. */
+  readonly count?: number
+  readonly sent: number
+  readonly received: number
+}
+
+/**
+ * A ping that goes on by itself after a while. `noNeighbour`: nobody on the local network says that the
+ * address is theirs. `noAnswer`: it is waited for in vain.
+ */
+export interface WaitingPing {
+  readonly deviceId: string
+  readonly phase: 'nextPacket' | 'noNeighbour' | 'noAnswer'
+  readonly sent: number
+}
+
 export interface Terminal {
   readonly entries: readonly TerminalEntry[]
   /** Linux only: where the player is among the files. */
   readonly directory: string
   readonly editor?: Editor
+  /** Present while it runs. Nothing else can be run meanwhile. */
+  readonly ping?: RunningPing
 }
 
 /**

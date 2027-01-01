@@ -14,7 +14,7 @@ const entry = (input: string): TerminalEntry => ({
 })
 
 const setupWith = (shown: Partial<VisibleTerminal>) => {
-  const [onRun, onExit] = [vi.fn(), vi.fn()]
+  const [onRun, onInterrupt, onExit] = [vi.fn(), vi.fn(), vi.fn()]
 
   const Owner = () => {
     const [input, setInput] = useState('')
@@ -26,6 +26,7 @@ const setupWith = (shown: Partial<VisibleTerminal>) => {
         t={messages.en}
         onInput={setInput}
         onRun={onRun}
+        onInterrupt={onInterrupt}
         onExit={onExit}
       />
     )
@@ -34,6 +35,7 @@ const setupWith = (shown: Partial<VisibleTerminal>) => {
   render(<Owner />)
   return {
     onRun,
+    onInterrupt,
     onExit,
     user: userEvent.setup(),
     line: () => screen.getByRole<HTMLInputElement>('textbox').value,
@@ -134,6 +136,71 @@ describe('the Tab key', () => {
     expect([offer(), document.activeElement]).toEqual([undefined, field()])
     await user.tab({ shift: true })
     expect(document.activeElement).not.toBe(field())
+  })
+})
+
+describe('a command that is running', () => {
+  const running = true
+  const files = { directory: '/home/user', paths: [] }
+  const entries = [entry('ping 1')]
+
+  it.each([
+    ['Windows', {}],
+    ['Linux', { files }],
+  ])('can be stopped with Ctrl+C on %s, and has no prompt', async (_name, system) => {
+    const { user, line, onInterrupt } = setupWith({ ...system, entries, running })
+    expect(screen.getAllByText('$', { exact: false })).toHaveLength(1)
+    await user.keyboard('ab{Control>}c{/Control}')
+    expect([onInterrupt.mock.calls.length, line()]).toEqual([1, ''])
+  })
+
+  it('goes on when something is copied', async () => {
+    const { user, onInterrupt } = setupWith({ entries, running })
+    await user.keyboard('ab')
+    screen.getByRole<HTMLInputElement>('textbox').setSelectionRange(0, 2)
+    await user.keyboard('{Control>}c{/Control}')
+    expect(onInterrupt).not.toHaveBeenCalled()
+  })
+
+  it('neither loses what is typed meanwhile nor lets the player leave', async () => {
+    const { user, line, onRun, onExit } = setupWith({ files, entries, running })
+    await user.keyboard('{Control>}d{/Control}exit{Enter}')
+    // The game refuses it, and tells how to stop the other one.
+    expect([onRun.mock.calls, onExit.mock.calls, line()]).toEqual([[['exit']], [], 'exit'])
+  })
+})
+
+describe('the scroll position', () => {
+  const show = (...inputs: string[]) => (
+    <Terminal
+      shown={{ entries: inputs.map(entry), prompt: '$ ' }}
+      input=""
+      active
+      t={messages.en}
+      onInput={vi.fn()}
+      onRun={vi.fn()}
+      onInterrupt={vi.fn()}
+      onExit={vi.fn()}
+    />
+  )
+
+  it('follows the output, unless the player reads what is above', async () => {
+    const { rerender } = render(show('a'))
+    const output = screen.getByRole('log').parentElement!
+    Object.defineProperty(output, 'scrollHeight', { value: 500 })
+    Object.defineProperty(output, 'clientHeight', { value: 100 })
+    rerender(show('a', 'b'))
+    expect(output.scrollTop).toBe(500)
+    fireEvent.scroll(output, { target: { scrollTop: 50 } })
+    rerender(show('a', 'b', 'c'))
+    expect(output.scrollTop).toBe(50)
+    fireEvent.scroll(output, { target: { scrollTop: 400 } })
+    rerender(show('a', 'b', 'c', 'd'))
+    expect(output.scrollTop).toBe(500)
+    fireEvent.scroll(output, { target: { scrollTop: 50 } })
+    await userEvent.keyboard('{Enter}')
+    rerender(show('a', 'b', 'c', 'd', 'e'))
+    expect(output.scrollTop).toBe(500)
   })
 })
 

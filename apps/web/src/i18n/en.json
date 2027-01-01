@@ -105,6 +105,7 @@
     "poweredOff": "The computer is not running.",
     "notAComputer": "This is not a computer.",
     "emptyInput": "Type a command first.",
+    "commandRunning": "The previous command is still running. Stop it with Ctrl+C.",
     "cableAttached": "There is still a cable in it. Pull that out first.",
     "stillPlugged": "This cable is still plugged in. Pull it out first.",
     "wrongDiagnosis": "The technician did not find that fault on this line, and repaired nothing.",

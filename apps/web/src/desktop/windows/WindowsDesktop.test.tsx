@@ -55,6 +55,7 @@ const setup = ({
         t={messages.en}
         onChange={setState}
         onRun={onRun}
+        onInterrupt={vi.fn()}
         onConfigure={onConfigure}
         onBrowse={onBrowse}
         onConfigureRouter={async () => true}

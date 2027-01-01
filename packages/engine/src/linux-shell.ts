@@ -13,11 +13,12 @@ import {
   RESOLV_CONF,
   USER,
 } from './files.ts'
-import type { Device, PingOutcome } from './model.ts'
-import { askServer, resolve } from './names.ts'
-import { hasConflict, hasLink, ping } from './network.ts'
+import type { Device } from './model.ts'
+import { askServer } from './names.ts'
+import { hasLink } from './network.ts'
 import { readAddress } from './network-settings.ts'
-import { PACKETS, print, type Outcome, type Shell, type ShellCommand } from './shell.ts'
+import { pingOnLinux } from './ping.ts'
+import { print, type Outcome, type Shell, type ShellCommand } from './shell.ts'
 import { findDevice, withDevice } from './topology.ts'
 
 /** The command line of the Linux computers. */
@@ -221,59 +222,6 @@ const networkOf = (ip: string, prefix: number): string => {
   return `${formatIp(Math.floor((parseIp(ip) as number) / blockSize) * blockSize)}/${prefix}`
 }
 
-const pingLines = (
-  outcome: PingOutcome,
-  source: string | undefined,
-  target: string,
-  count: number,
-): readonly string[] => {
-  const numbers = Array.from({ length: count }, (_item, index) => index + 1)
-
-  switch (outcome) {
-    case 'reply':
-      return numbers.map((seq) => `64 bytes from ${target}: icmp_seq=${seq} ttl=64 time=0.4 ms`)
-    case 'hostUnreachable':
-      return numbers.map((seq) => `From ${source} icmp_seq=${seq} Destination Host Unreachable`)
-    case 'timedOut':
-    case 'transmitFailed':
-      return []
-  }
-}
-
-const runPing: ShellCommand = ({ state, device }, args) => {
-  const [count, host] = args[0] === '-c' ? [Number(args[1]), args[2]] : [PACKETS, args[0]]
-  const expected = args[0] === '-c' ? 3 : 1
-
-  if (host === undefined || args.length > expected || !(count >= 1 && count <= 100)) {
-    return print('Usage: ping [-c <count>] <address or name>')
-  }
-
-  const target = resolve(state, device, host)
-
-  if (target.type !== 'found') {
-    return print(
-      `ping: ${host}: ${target.type === 'notFound' ? 'Name or service not known' : 'Temporary failure in name resolution'}`,
-    )
-  }
-
-  const outcome = ping(state, device, target.address)
-
-  // Linux does not notice that another device has the same address. It only gets no answers.
-  if (outcome === 'transmitFailed' && !hasConflict(state, device)) {
-    return print('ping: connect: Network is unreachable')
-  }
-
-  const ip = formatIp(target.address)
-  const received = outcome === 'reply' ? count : 0
-  return print(
-    `PING ${host} (${ip}) 56(84) bytes of data.`,
-    ...pingLines(outcome, device.network?.ip, ip, count),
-    '',
-    `--- ${host} ping statistics ---`,
-    `${count} packets transmitted, ${received} received, ${received > 0 ? 0 : 100}% packet loss`,
-  )
-}
-
 const runNslookup: ShellCommand = ({ state, device }, args) => {
   const [name, server = device.network?.dns?.[0] ?? ''] = args
 
@@ -333,7 +281,7 @@ const commands: ReadonlyMap<string, ShellCommand> = new Map<string, ShellCommand
         'ls [directory]            Lists the files.',
         'nano <file>               Opens a file for editing.',
         'nslookup <name> [server]  Asks a DNS server for the address of a name.',
-        'ping <address or name>    Checks whether a computer can be reached.',
+        'ping <address or name>    Checks whether a computer can be reached, until Ctrl+C is pressed.',
         'pwd                       Shows the current directory.',
         'sudo <command>            Runs a command as the administrator (root).',
         'whoami                    Shows who runs the commands.',
@@ -344,7 +292,7 @@ const commands: ReadonlyMap<string, ShellCommand> = new Map<string, ShellCommand
   ['ls', runLs],
   ['nano', runNano],
   ['nslookup', runNslookup],
-  ['ping', runPing],
+  ['ping', pingOnLinux],
   ['pwd', ({ directory }) => print(directory)],
   ['sudo', runSudo],
   ['whoami', ({ asRoot }) => print(asRoot ? 'root' : USER)],

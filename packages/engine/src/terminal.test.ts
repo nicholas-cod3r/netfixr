@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, type Device, type GameState, type Scenario } from './model.ts'
-import { execute, promptOf } from './terminal.ts'
+import { advancePing, execute, promptOf } from './terminal.ts'
+import { findWaitingPings } from './ping.ts'
 import { at, office, patch, withCables, withDevice } from './test-support/scenario.ts'
 import { findDevice } from './topology.ts'
 
@@ -20,8 +21,14 @@ const pcOf = (state: GameState) => findDevice(state, 'pc-a') as Device
 const type = (state: GameState, ...inputs: string[]) =>
   inputs.reduce<GameState>((current, input) => execute(current, pcOf(current), input), state)
 
+/** Lets a ping send all of its packets. */
+const finish = (state: GameState): GameState => {
+  const [waiting] = findWaitingPings(state)
+  return waiting ? finish(advancePing(state, waiting)!) : state
+}
+
 const outputOf = (state: GameState, ...inputs: string[]): readonly string[] =>
-  type(state, ...inputs).terminals['pc-a']!.entries.at(-1)!.output
+  finish(type(state, ...inputs)).terminals['pc-a']!.entries.at(-1)!.output
 
 describe('the command prompt of Windows', () => {
   const windows = start({})
@@ -49,14 +56,17 @@ describe('the command prompt of Windows', () => {
 
   describe('ping', () => {
     it.each([
-      ['192.168.1.20', {}, 'Reply from 192.168.1.20: bytes=32 time<1ms TTL=64'],
-      ['10.0.0.5', {}, 'Request timed out.'],
-      ['192.168.1.99', {}, 'Reply from 192.168.1.10: Destination host unreachable.'],
-      ['192.168.1.20', { network: undefined }, 'PING: transmit failed. General failure.'],
-    ])('prints four lines for %s with %j', (target, change, line) =>
+      ['192.168.1.20', {}, 'Reply from 192.168.1.20: bytes=32 time<1ms TTL=64', 4],
+      ['10.0.0.5', {}, 'Request timed out.', 0],
+      ['192.168.1.99', {}, 'Reply from 192.168.1.10: Destination host unreachable.', 0],
+      ['192.168.1.20', { network: undefined }, 'PING: transmit failed. General failure.', 0],
+    ])('prints four lines for %s with %j', (target, change, line, received) =>
       expect(run(`ping ${target}`, change)).toEqual([
         `Pinging ${target} with 32 bytes of data:`,
         ...Array<string>(4).fill(line),
+        '',
+        `Ping statistics for ${target}:`,
+        `    Packets: Sent = 4, Received = ${received}, Lost = ${4 - received} (${received ? 0 : 100}% loss)`,
       ]),
     )
 
@@ -76,8 +86,8 @@ describe('the command prompt of Windows', () => {
       )
     })
 
-    it.each(['ping', 'ping 1.1.1.1 2.2.2.2'])('explains its usage for "%s"', (input) =>
-      expect(run(input)).toEqual(['Usage: ping <address or name>']),
+    it.each(['ping', 'ping -t', 'ping 1.1.1.1 2.2.2.2'])('explains its usage for "%s"', (input) =>
+      expect(run(input)).toEqual(['Usage: ping [-t] <address or name>']),
     )
   })
 
@@ -437,20 +447,20 @@ describe('the command line of Linux', () => {
       ]))
 
     it('shows that nobody has answered', () => {
-      expect(run('ping 10.0.0.5').slice(1)).toEqual([
+      expect(run('ping -c 4 10.0.0.5').slice(1)).toEqual([
         '',
         '--- 10.0.0.5 ping statistics ---',
         '4 packets transmitted, 0 received, 100% packet loss',
       ])
 
-      expect(run('ping 192.168.1.99')[1]).toBe(
+      expect(run('ping -c 1 192.168.1.99')[1]).toBe(
         'From 192.168.1.10 icmp_seq=1 Destination Host Unreachable',
       )
     })
 
     it('does not know why nobody answers when another device has the same address', () => {
       const twin = start({ ...linux, network: { ...network, ip: '192.168.1.20' } })
-      expect(outputOf(twin, 'ping 192.168.1.1').at(-1)).toContain('100% packet loss')
+      expect(outputOf(twin, 'ping -c 4 192.168.1.1').at(-1)).toContain('100% packet loss')
     })
 
     it('cannot send anything without a way out', () =>
@@ -459,7 +469,10 @@ describe('the command line of Linux', () => {
       ]))
 
     it('tells an unknown name from a DNS server that does not answer', () => {
-      expect(run('ping www.example.com')[0]).toMatch(/^PING www\.example\.com \(203\.0\.113\.\d+\)/)
+      expect(run('ping -c 1 www.example.com')[0]).toMatch(
+        /^PING www\.example\.com \(203\.0\.113\.\d+\)/,
+      )
+
       expect(run('ping printer')).toEqual(['ping: printer: Name or service not known'])
       const lost = start({ ...linux, network: { ...network, dns: ['192.168.1.99'] } })
 

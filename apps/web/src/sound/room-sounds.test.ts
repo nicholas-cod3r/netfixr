@@ -80,6 +80,8 @@ describe('room sounds', () => {
 
   it.each<Command>([
     { type: 'runTerminal', deviceId: 'pc', input: '' },
+    { type: 'interrupt', deviceId: 'pc' },
+    { type: 'advancePing', deviceId: 'pc', phase: 'nextPacket', sent: 1 },
     { type: 'shutDown', deviceId: 'pc' },
     { type: 'restart', deviceId: 'pc' },
     { type: 'saveFile', deviceId: 'pc', text: '' },

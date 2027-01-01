@@ -10,6 +10,7 @@ import type {
   OperatingSystem,
   PortRef,
   WaitingOnt,
+  WaitingPing,
 } from './model.ts'
 import { readNetworkSettings, type NetworkInput, type SettingsError } from './network-settings.ts'
 import { advanceOnt, settleOnts } from './ont.ts'
@@ -23,7 +24,7 @@ import {
 } from './power.ts'
 import { fail, ok, type Result } from './result.ts'
 import { readRouterSettings, type RouterInput } from './router-settings.ts'
-import { execute, terminalOf, withTerminal } from './terminal.ts'
+import { advancePing, execute, interrupt, terminalOf, withTerminal } from './terminal.ts'
 import { isTool } from './tool.ts'
 import { findCableAt, findDevice, withDevice } from './topology.ts'
 
@@ -44,6 +45,8 @@ export type Command =
   | { readonly type: 'unplugCable'; readonly cableId: string; readonly end: EndIndex }
   | { readonly type: 'pressPower'; readonly deviceId: string }
   | { readonly type: 'runTerminal'; readonly deviceId: string; readonly input: string }
+  /** Ctrl+C: stops what is running on the command line. */
+  | { readonly type: 'interrupt'; readonly deviceId: string }
   /** Saves the file that is open in the editor of a computer. */
   | { readonly type: 'saveFile'; readonly deviceId: string; readonly text: string }
   | { readonly type: 'closeEditor'; readonly deviceId: string }
@@ -69,6 +72,8 @@ export type Command =
    * is doing, wherever the player is. The engine itself knows no time, so that games can be replayed.
    */
   | ({ readonly type: 'advanceOnt' } & WaitingOnt)
+  /** The same for a ping that sends its packets one after the other. */
+  | ({ readonly type: 'advancePing' } & WaitingPing)
   /** Puts a tool into the current room, from the bag or from where it was left. */
   | { readonly type: 'placeTool'; readonly toolId: string }
   /** Puts a tool into the bag. */
@@ -96,6 +101,7 @@ export type CommandError =
   | 'poweredOff'
   | 'notAComputer'
   | 'emptyInput'
+  | 'commandRunning'
   | 'cableAttached'
   | 'stillPlugged'
   | 'wrongDiagnosis'
@@ -383,12 +389,20 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
         return computer
       }
 
-      if (command.input.trim() === '') {
-        return fail('emptyInput')
+      const device = computer.value
+
+      if (terminalOf(state, device).ping) {
+        return fail('commandRunning')
       }
 
-      const device = computer.value
-      return ok(execute(state, device, command.input))
+      return command.input.trim() === ''
+        ? fail('emptyInput')
+        : ok(execute(state, device, command.input))
+    }
+
+    case 'interrupt': {
+      const computer = findRunningComputer(state, command.deviceId)
+      return computer.ok ? ok(interrupt(state, computer.value)) : computer
     }
 
     case 'saveFile':
@@ -446,6 +460,11 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
 
     case 'advanceOnt': {
       const advanced = advanceOnt(state, command)
+      return advanced ? ok(advanced) : fail('nothingHappens')
+    }
+
+    case 'advancePing': {
+      const advanced = advancePing(state, command)
       return advanced ? ok(advanced) : fail('nothingHappens')
     }
 

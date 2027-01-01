@@ -1,7 +1,7 @@
-import type { GameSession, VisibleState, WaitingOnt } from '@netfixr/engine'
+import type { GameSession, VisibleState, WaitingOnt, WaitingPing } from '@netfixr/engine'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ONT_TIMES, useGame } from './use-game.ts'
+import { ONT_TIMES, PING_TIMES, useGame } from './use-game.ts'
 
 const view = (currentRoomId: string): VisibleState => ({
   rooms: [],
@@ -88,6 +88,55 @@ describe('an ONT that is busy', () => {
     unmount()
     await wait(60_000)
     expect(sent()).toEqual([])
+  })
+})
+
+describe('a ping that is running', () => {
+  const ping = (deviceId: string, phase: WaitingPing['phase'], sent: number): WaitingPing => ({
+    deviceId,
+    phase,
+    sent,
+  })
+
+  const wait = (time: number) => act(() => vi.advanceTimersByTimeAsync(time))
+
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('sends its packets in its own time, whatever another one does', async () => {
+    const pings = new Map([
+      ['fast', ping('fast', 'nextPacket', 1)],
+      ['slow', ping('slow', 'noAnswer', 0)],
+    ])
+
+    const sent: string[] = []
+
+    const dispatch: GameSession['dispatch'] = async (command) => {
+      if (command.type === 'advancePing') {
+        const { deviceId, phase, sent: before } = command
+        expect(pings.get(deviceId)).toEqual({ deviceId, phase, sent: before })
+        pings.set(deviceId, ping(deviceId, phase, before + 1))
+        sent.push(deviceId)
+      }
+
+      return { view: { ...view('a'), waiting: [...pings.values()] } }
+    }
+
+    const { result, onAccepted } = setup({ dispatch })
+    await act(() => result.current.run(move('a')))
+    await wait(PING_TIMES.nextPacket - 1)
+    expect(sent).toEqual([])
+    await wait(1)
+    expect(sent).toEqual(['fast'])
+
+    // One by one, because every packet needs the view after the one before.
+    for (let time = PING_TIMES.nextPacket; time < PING_TIMES.noAnswer; time += 1000) {
+      await wait(1000)
+    }
+
+    expect(sent.filter((id) => id === 'fast')).toHaveLength(4)
+    expect(sent.filter((id) => id === 'slow')).toHaveLength(1)
+    expect(onAccepted).toHaveBeenCalledOnce()
   })
 })
 

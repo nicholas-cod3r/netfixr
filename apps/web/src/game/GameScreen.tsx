@@ -245,6 +245,7 @@ export const GameScreen = ({
           setDesktops((current) => ({ ...current, [key]: change(current[key] ?? newDesktop) }))
         }
         onRun={(input) => void game.run({ type: 'runTerminal', deviceId, input })}
+        onInterrupt={() => void game.run({ type: 'interrupt', deviceId })}
         onConfigure={(input) => game.run({ type: 'configureNetwork', deviceId, ...input })}
         onBrowse={(address) => void game.run({ type: 'browse', deviceId, address })}
         onConfigureRouter={(input) => game.run({ type: 'configureRouter', deviceId, ...input })}

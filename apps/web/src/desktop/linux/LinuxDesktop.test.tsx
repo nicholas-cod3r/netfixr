@@ -50,6 +50,7 @@ const setup = ({ editor, open = false, live = true }: Options = {}) => {
           t={messages.en}
           onChange={setState}
           onRun={onRun}
+          onInterrupt={vi.fn()}
           onConfigure={async () => true}
           onBrowse={onBrowse}
           onConfigureRouter={async () => true}

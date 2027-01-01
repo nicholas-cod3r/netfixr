@@ -1,4 +1,4 @@
-import type { Command, GameSession, VisibleState, WaitingOnt } from '@netfixr/engine'
+import type { Command, GameSession, VisibleState, WaitingOnt, WaitingPing } from '@netfixr/engine'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Notice } from '../i18n/messages.ts'
 
@@ -7,6 +7,17 @@ export const ONT_TIMES: Readonly<Record<WaitingOnt['phase'], number>> = {
   starting: 5000,
   registering: 6000,
 }
+
+/** The same as on real computers. */
+export const PING_TIMES: Readonly<Record<WaitingPing['phase'], number>> = {
+  nextPacket: 1000,
+  noNeighbour: 3000,
+  noAnswer: 4000,
+}
+
+const waitingTimes = { ...ONT_TIMES, ...PING_TIMES }
+
+type Waiting = VisibleState['waiting'][number]
 
 export interface Game {
   readonly view: VisibleState
@@ -43,27 +54,53 @@ export const useGame = (
   }
 
   /** Not something that the player has done, so it neither brings nor removes a message. */
-  const advance = useEffectEvent((ont: WaitingOnt): void => {
+  const advance = useEffectEvent((item: Waiting): void => {
     queue.current = queue.current
       .then(async () => {
-        const { view } = await session.dispatch({ type: 'advanceOnt', ...ont })
+        const { view } = await session.dispatch(
+          'sent' in item ? { type: 'advancePing', ...item } : { type: 'advanceOnt', ...item },
+        )
+
         latest.current = view
         setView(view)
       })
       .catch(() => undefined)
   })
 
-  // As a text, so that the time does not start again with every new view.
-  const waiting = JSON.stringify(view.waiting)
+  /** By what they wait for, so that the time of one does not start again when something else changes. */
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>())
+  const { waiting } = view
 
   useEffect(() => {
-    // Again and again, in case the connection to the server is lost just then.
-    const timers = (JSON.parse(waiting) as WaitingOnt[]).map((ont) =>
-      setInterval(() => advance(ont), ONT_TIMES[ont.phase]),
-    )
+    const running = timers.current
+    const wanted = new Map(waiting.map((item) => [JSON.stringify(item), item]))
 
-    return () => timers.forEach((timer) => clearInterval(timer))
+    for (const [key, timer] of running) {
+      if (!wanted.has(key)) {
+        clearInterval(timer)
+        running.delete(key)
+      }
+    }
+
+    for (const [key, item] of wanted) {
+      if (!running.has(key)) {
+        // Again and again, in case the connection to the server is lost just then.
+        running.set(
+          key,
+          setInterval(() => advance(item), waitingTimes[item.phase]),
+        )
+      }
+    }
   }, [waiting])
+
+  useEffect(() => {
+    const running = timers.current
+
+    return () => {
+      running.forEach((timer) => clearInterval(timer))
+      running.clear()
+    }
+  }, [])
 
   return {
     view,

@@ -12,6 +12,8 @@ import type {
   VisibleBrowser,
   VisibleState,
   VisibleTerminal,
+  WaitingOnt,
+  WaitingPing,
 } from '@netfixr/engine'
 import { z } from 'zod'
 
@@ -26,7 +28,17 @@ const address = z.string().max(50)
 const portRef = z.strictObject({ deviceId: id, portId: id })
 
 const systemSchema = z.enum(['windows', 'linux'])
-const waitingPhaseSchema = z.enum(['starting', 'registering'])
+
+const waitingOntSchema = z.strictObject({
+  deviceId: id,
+  phase: z.enum(['starting', 'registering']),
+}) satisfies z.ZodType<WaitingOnt>
+
+const waitingPingSchema = z.strictObject({
+  deviceId: id,
+  phase: z.enum(['nextPacket', 'noNeighbour', 'noAnswer']),
+  sent: z.int().min(0),
+}) satisfies z.ZodType<WaitingPing>
 
 export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move'), roomId: id }),
@@ -36,6 +48,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['shutDown', 'restart']), deviceId: id }),
   z.strictObject({ type: z.literal('startSystem'), deviceId: id, system: systemSchema }),
   z.strictObject({ type: z.literal('runTerminal'), deviceId: id, input: z.string().max(500) }),
+  z.strictObject({ type: z.literal('interrupt'), deviceId: id }),
   z.strictObject({ type: z.literal('saveFile'), deviceId: id, text: z.string().max(5000) }),
   z.strictObject({ type: z.literal('closeEditor'), deviceId: id }),
   z.strictObject({
@@ -59,7 +72,8 @@ export const commandSchema = z.discriminatedUnion('type', [
     last: address,
     reservations: z.array(z.strictObject({ mac: address, ip: address })).max(100),
   }),
-  z.strictObject({ type: z.literal('advanceOnt'), deviceId: id, phase: waitingPhaseSchema }),
+  waitingOntSchema.extend({ type: z.literal('advanceOnt') }),
+  waitingPingSchema.extend({ type: z.literal('advancePing') }),
   z.strictObject({ type: z.literal('placeTool'), toolId: id }),
   z.strictObject({ type: z.literal('packTool'), toolId: id }),
   z.strictObject({
@@ -82,6 +96,7 @@ const commandErrorSchema = z.enum([
   'poweredOff',
   'notAComputer',
   'emptyInput',
+  'commandRunning',
   'cableAttached',
   'stillPlugged',
   'wrongDiagnosis',
@@ -125,6 +140,7 @@ const terminalSchema = z.strictObject({
       writable: z.boolean(),
     })
     .optional(),
+  running: z.literal(true).optional(),
 }) satisfies z.ZodType<VisibleTerminal>
 
 const routerInfoSchema = z.strictObject({
@@ -236,7 +252,7 @@ export const visibleStateSchema = z.strictObject({
       roomId: id.nullable(),
     }),
   ),
-  waiting: z.array(z.strictObject({ deviceId: id, phase: waitingPhaseSchema })),
+  waiting: z.array(z.union([waitingOntSchema, waitingPingSchema])),
 }) satisfies z.ZodType<VisibleState>
 
 export const dispatchResultSchema = z.strictObject({

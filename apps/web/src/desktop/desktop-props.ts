@@ -12,6 +12,8 @@ export interface DesktopProps {
   readonly onChange: (change: DesktopChange) => void
   /** The player has entered a line on the command line. */
   readonly onRun: (input: string) => void
+  /** The player stops the command that is running there. */
+  readonly onInterrupt: () => void
   /** Resolves to whether the settings were accepted. */
   readonly onConfigure: (input: NetworkInput) => Promise<boolean>
   /** The player opens an address in the browser. */

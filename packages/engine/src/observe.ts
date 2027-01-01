@@ -12,12 +12,14 @@ import type {
   TerminalEntry,
   ToolKind,
   WaitingOnt,
+  WaitingPing,
 } from './model.ts'
 import { isComputer, systemOf } from './computer.ts'
 import { observeBrowser, type VisibleBrowser } from './browser.ts'
 import { canWrite, listPaths, readFile } from './files.ts'
 import { describeNetwork } from './network-info.ts'
 import { findWaitingOnts } from './ont.ts'
+import { findWaitingPings } from './ping.ts'
 import { connectorOf, findPowerLight, hasRocker, isRunning, type PowerLight } from './power.ts'
 import { findLamps, isTester } from './tester.ts'
 import { promptOf, terminalOf } from './terminal.ts'
@@ -49,6 +51,8 @@ export interface VisibleTerminal {
   /** Linux only: where the player is, and what there is on the computer. Directories end with a slash. */
   readonly files?: { readonly directory: string; readonly paths: readonly string[] }
   readonly editor?: VisibleEditor
+  /** A command has not finished yet, so there is no prompt. */
+  readonly running?: true
 }
 
 export interface VisibleDesktop {
@@ -117,7 +121,7 @@ export interface VisibleState {
   /** What the player carries around. Those in the current room are among the devices and cables as well. */
   readonly tools: readonly VisibleTool[]
   /** In any room, as the time passes for all of them. */
-  readonly waiting: readonly WaitingOnt[]
+  readonly waiting: readonly (WaitingOnt | WaitingPing)[]
 }
 
 const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
@@ -134,12 +138,13 @@ const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
 }
 
 const observeTerminal = (state: GameState, device: Device): VisibleTerminal => {
-  const { entries, editor, directory } = terminalOf(state, device)
+  const { entries, editor, directory, ping } = terminalOf(state, device)
 
   const terminal: VisibleTerminal = {
     entries,
     prompt: promptOf(state, device),
     ...(device.system === 'linux' ? { files: { directory, paths: listPaths(state, device) } } : {}),
+    ...(ping ? { running: true } : {}),
   }
 
   if (!editor) {
@@ -219,5 +224,5 @@ export const observe = (state: GameState): VisibleState => ({
         roomId: roomId ?? null,
       })),
   ],
-  waiting: findWaitingOnts(state),
+  waiting: [...findWaitingOnts(state), ...findWaitingPings(state)],
 })

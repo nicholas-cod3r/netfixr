@@ -34,6 +34,7 @@ export {
   type TesterKind,
   type ToolKind,
   type WaitingOnt,
+  type WaitingPing,
 } from './model.ts'
 
 export {

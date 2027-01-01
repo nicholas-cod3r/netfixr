@@ -1,4 +1,4 @@
-import type { Device, Editor, GameState } from './model.ts'
+import type { Device, Editor, GameState, RunningPing } from './model.ts'
 
 /** What a command has to work with. */
 export interface Shell {
@@ -22,10 +22,10 @@ export interface Outcome {
   readonly directory?: string
   /** The file that the player has opened. */
   readonly editor?: Editor
+  /** The command goes on until it has sent all of its packets or is stopped. */
+  readonly ping?: RunningPing
 }
 
 export type ShellCommand = (shell: Shell, args: readonly string[]) => Outcome
 
 export const print = (...output: readonly string[]): Outcome => ({ output })
-
-export const PACKETS = 4

@@ -13,6 +13,7 @@ describe('commandSchema', () => {
     { type: 'shutDown', deviceId: 'pc' },
     { type: 'restart', deviceId: 'pc' },
     { type: 'startSystem', deviceId: 'pc', system: 'linux' },
+    { type: 'interrupt', deviceId: 'pc' },
     { type: 'saveFile', deviceId: 'pc', text: '' },
     { type: 'closeEditor', deviceId: 'pc' },
     {
@@ -37,6 +38,7 @@ describe('commandSchema', () => {
       reservations: [{ mac: '', ip: '' }],
     },
     { type: 'advanceOnt', deviceId: 'ont', phase: 'starting' },
+    { type: 'advancePing', deviceId: 'pc', phase: 'nextPacket', sent: 1 },
     { type: 'placeTool', toolId: 'tester' },
     { type: 'packTool', toolId: 'tester' },
     { type: 'callTechnician', port, fault: 'brokenWire' },
@@ -80,7 +82,10 @@ describe('visibleStateSchema', () => {
       { id: 't', kind: 'testerMain', label: 'MASTER', roomId: null },
       { id: 's', kind: 'patchCable', label: null, roomId: 'a' },
     ],
-    waiting: [{ deviceId: 'ont', phase: 'registering' }],
+    waiting: [
+      { deviceId: 'ont', phase: 'registering' },
+      { deviceId: 'pc', phase: 'noAnswer', sent: 0 },
+    ],
   }
 
   it('accepts a view', () => expect(visibleStateSchema.parse(view)).toEqual(view))

@@ -105,6 +105,7 @@
     "poweredOff": "A számítógép nem fut.",
     "notAComputer": "Ez nem számítógép.",
     "emptyInput": "Előbb írj be egy parancsot.",
+    "commandRunning": "Az előző parancs még fut. A Ctrl+C billentyűkkel állíthatod le.",
     "cableAttached": "Még van benne kábel. Előbb húzd ki.",
     "stillPlugged": "Ez a kábel még be van dugva. Előbb húzd ki.",
     "wrongDiagnosis": "A szerelő ezen a vonalon nem találta ezt a hibát, így nem javított semmit.",

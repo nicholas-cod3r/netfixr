@@ -27,6 +27,7 @@ export const WindowsDesktop = ({
   t,
   onChange,
   onRun,
+  onInterrupt,
   onConfigure,
   onBrowse,
   onConfigureRouter,
@@ -67,6 +68,7 @@ export const WindowsDesktop = ({
         t={t}
         onInput={(input) => onChange((current) => ({ ...current, input }))}
         onRun={onRun}
+        onInterrupt={onInterrupt}
         onExit={() => {
           onChange(leaveTerminal)
           onRun('exit')

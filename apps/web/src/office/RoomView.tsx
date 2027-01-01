@@ -36,12 +36,13 @@ import { LAPTOP_SIZE } from '../tools/LaptopShape.tsx'
 import { isToolKind } from '../tools/tool-sizes.ts'
 import type { Carry, DragHandlers } from '../tools/use-carry.ts'
 import { onActivate } from './activate.ts'
-import { BEYOND, Backdrop } from './Backdrop.tsx'
+import { Backdrop } from './Backdrop.tsx'
 import type { PowerPhase } from '../desktop/use-power.ts'
 import { DeviceShape } from './DeviceShape.tsx'
 import { MonitorPictures } from './MonitorPictures.tsx'
 import { TurnButton } from './TurnButton.tsx'
 import {
+  BEYOND,
   DRAG_THRESHOLD,
   findPortNear,
   isSamePort,

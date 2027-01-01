@@ -3374,6 +3374,192 @@ dl.settings-row {
   fill: #d9a93a;
 }
 
+.panel-wood {
+  fill: #b58a62;
+}
+
+.panel-inset {
+  fill: #bf966e;
+  stroke: #cfa982;
+}
+
+.panel-shade {
+  fill: none;
+  stroke: #94693f;
+  stroke-width: 2;
+}
+
+.panel-rail {
+  fill: #94693f;
+}
+
+.carpet-edge {
+  fill: #6b2530;
+}
+
+.carpet-border {
+  fill: #c79a4b;
+}
+
+.carpet-middle {
+  fill: #8a3541;
+}
+
+.curtain {
+  fill: #2f5a4b;
+}
+
+.curtain-fold {
+  fill: none;
+  stroke: #23463a;
+  stroke-width: 3;
+}
+
+.curtain-rod {
+  fill: #4e3425;
+}
+
+.gilded {
+  fill: #d2a645;
+  stroke: #a67c28;
+}
+
+.gilded.dark {
+  fill: #a67c28;
+}
+
+.brass {
+  fill: #c99b3f;
+}
+
+.certificate {
+  fill: #fbf7ea;
+}
+
+.certificate-title {
+  stroke: #33506b;
+  stroke-width: 4;
+}
+
+.certificate-text {
+  stroke: #a9a594;
+  stroke-width: 1.5;
+}
+
+.certificate-ribbon {
+  fill: #a83a3a;
+}
+
+/* The desk of the manager is made of dark wood, and has a back. */
+.backdrop.decor-manager ~ .device .desk-top {
+  fill: #6d4a35;
+}
+
+.backdrop.decor-manager ~ .device .desk-leg {
+  fill: #5d3e2c;
+}
+
+.desk-back {
+  fill: #4e3425;
+}
+
+.desk-inset {
+  fill: #573a29;
+  stroke: #3f2a1e;
+}
+
+.lamp-glass {
+  fill: #1f7a55;
+}
+
+.lamp-shine {
+  fill: none;
+  stroke: #7cc4a4;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.lamp-shade {
+  fill: #f3e3bd;
+  stroke: #d8c08a;
+}
+
+.leather {
+  fill: #33282a;
+  stroke: #1f1819;
+}
+
+.leather.light {
+  fill: #433638;
+}
+
+.leather-button {
+  fill: #1f1819;
+}
+
+.seam {
+  fill: none;
+  stroke: #1f1819;
+  stroke-width: 2;
+}
+
+.chair-base {
+  fill: #59646d;
+}
+
+.chair-wheel {
+  fill: #20282f;
+}
+
+.globe-sea {
+  fill: #4f8fb5;
+}
+
+.globe-land {
+  fill: #7fa35c;
+}
+
+.globe-arc {
+  fill: none;
+  stroke: #c99b3f;
+  stroke-width: 3;
+}
+
+.book-band {
+  stroke: rgb(240 205 120 / 0.6);
+  stroke-width: 2;
+}
+
+.photo {
+  fill: #cfe0e8;
+}
+
+.photo-person {
+  fill: #4b6b87;
+}
+
+.photo-face {
+  fill: #e3b591;
+}
+
+.sideboard-leg {
+  fill: #4e3425;
+}
+
+.sideboard-door {
+  fill: #7a5540;
+  stroke: #4e3425;
+}
+
+.decanter {
+  fill: rgb(225 238 243 / 0.75);
+  stroke: #9db3bd;
+}
+
+.whisky {
+  fill: #b8702a;
+}
+
 .ont .body {
   fill: #fbfcfc;
   stroke: #a9b5bf;

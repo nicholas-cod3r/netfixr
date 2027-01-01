@@ -1,6 +1,5 @@
 import { endSpot } from '../cabling/cable-path.ts'
-import { BEYOND } from './Backdrop.tsx'
-import type { PlacedDevice } from './layout.ts'
+import { BEYOND, type PlacedDevice } from './layout.ts'
 
 interface Props {
   readonly placed: PlacedDevice

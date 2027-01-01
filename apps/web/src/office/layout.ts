@@ -15,6 +15,9 @@ import { isToolKind, TOOL_SIZES, type ToolDeviceKind } from '../tools/tool-sizes
 export const SCENE = { top: -56, width: 960, height: 596 }
 export const FLOOR_Y = 440
 
+/** The room goes on beyond the scene, so that it fills a window of any shape. */
+export const BEYOND = 4000
+
 /** Height of one rack unit, and where its three mounting holes are, as in a real 19-inch rack. */
 export const RACK_UNIT = 76
 export const RACK_HOLES = [6.35 / 44.45, 22.225 / 44.45, 38.1 / 44.45] as const

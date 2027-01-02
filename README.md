@@ -66,10 +66,10 @@ git archive -o hu.zip HEAD docs/translating.md $(git ls-files '*/en.json' '*/hu.
 
 To see what has changed in English since an earlier commit, use `git diff <commit> -- '*/en.json'`. When the files come back, unpack them over the project, look through `git diff`, then run `npm run format`, `npm run typecheck` and `npm test`.
 
-To add a language, add it to `locales` in `packages/content/src/index.ts` and put a translated file next to every `en.json`. The type checker lists the places where the new files have to be registered.
+To add a language, add it to `locales` in `packages/content/src/index.ts` and put a translated file next to every `en.json`. The type checker lists the places where the new files have to be registered, and where to choose the flag of the language from [circle-flags](https://github.com/HatScripts/circle-flags).
 
 ## License
 
 Copyright (C) 2027 [nicholas.coder](https://github.com/nicholas-cod3r)
 
-Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). Graphics and the texts of the tickets in every language: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Code: [AGPLv3](LICENSE), version 3 only. The sounds are CC0, see their [credits](apps/web/src/sound/CREDITS.md). The flags are from [circle-flags](https://github.com/HatScripts/circle-flags), under the MIT license. Other graphics and the texts of the tickets in every language: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

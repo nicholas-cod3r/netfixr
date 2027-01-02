@@ -76,17 +76,65 @@ button.primary:disabled {
 }
 
 /* Equally wide sides keep what is between them in the middle. */
-.top > div,
-.top > label {
+.top > div {
   flex: 1 0 max-content;
 }
 
-.top > label {
-  text-align: right;
+.language {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
 }
 
-.top select {
+.language button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.language .language-button {
+  padding: 0.4rem;
+  border-radius: 50%;
+}
+
+.language .language-button:hover,
+.language .language-button[aria-expanded='true'] {
+  background: #39444d;
+}
+
+.language ul {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  margin: 0;
+  padding: 0.3rem;
+  border: 1px solid #9aa7b4;
+  border-radius: 8px;
+  background: #fff;
   color: #1d2733;
+  list-style: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+}
+
+.language li button {
+  width: 100%;
+}
+
+.language li button:hover {
+  background: #e4eaf0;
+}
+
+.language li button[aria-current='true'] {
+  font-weight: 600;
+}
+
+.flag {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .message {

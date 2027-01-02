@@ -687,7 +687,8 @@ test('the player sets up a new computer, from the power cable to the printer', a
 })
 
 test('the game can be switched to Hungarian', async ({ page }) => {
-  await page.getByRole('combobox').selectOption('hu')
+  await page.getByRole('button', { name: 'Language: English' }).click()
+  await page.getByRole('button', { name: 'Magyar' }).click()
   await page.getByRole('button', { name: 'PC-04 használata' }).click()
   await page.getByRole('button', { name: /^Nincs internet a titkárságon/ }).click()
   await expect(page.getByRole('heading', { name: 'Nincs internet a titkárságon' })).toBeVisible()

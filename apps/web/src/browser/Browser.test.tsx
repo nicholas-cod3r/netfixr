@@ -103,6 +103,11 @@ describe('a page', () => {
     expect(container.querySelector('.page p')?.textContent).toBe(messages.hu.websiteLoaded)
   })
 
+  it('shows what has been searched for', () => {
+    setup({ page: { type: 'search', query: 'is $& down' }, locale: 'hu' })
+    expect(screen.getByText('Keresési találatok erre: „is $& down”')).toBeTruthy()
+  })
+
   it.each([
     [true, 'Automatic (DHCP)'],
     [false, 'Manual'],

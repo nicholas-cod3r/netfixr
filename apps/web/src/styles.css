@@ -4041,6 +4041,64 @@ dl.settings-row {
   color: #55626e;
 }
 
+.search-site h3 {
+  margin-bottom: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+/* Stands for what is on the internet, which the game does not know. */
+.placeholder {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 34rem;
+}
+
+.search-result {
+  margin-bottom: 1.6rem;
+}
+
+/* A gleam runs over them a few times, then they rest: the page is not loading for ever. */
+.placeholder span {
+  height: 0.7rem;
+  border-radius: 4px;
+  background: linear-gradient(100deg, #e4eaf0 40%, #f6f8fa 50%, #e4eaf0 60%) 100% 0 / 300% 100%;
+  animation: shimmer 1.2s linear 3;
+}
+
+.search-result span:first-child {
+  width: 55%;
+  height: 1rem;
+}
+
+.search-result span:last-child {
+  width: 80%;
+}
+
+.website-content {
+  margin-top: 1.4rem;
+}
+
+/* A picture above the lines of a text. */
+.website-content span:first-child {
+  height: 7rem;
+}
+
+.website-content span:last-child {
+  width: 65%;
+}
+
+@keyframes shimmer {
+  to {
+    background-position-x: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .placeholder span {
+    animation: none;
+  }
+}
+
 .website h3,
 .error-site h3 {
   font-size: 1.5rem;

@@ -24,6 +24,8 @@ export interface Messages {
   readonly retry: string
   /** What every website of the simulated internet says. */
   readonly websiteLoaded: string
+  /** Above what the search engine of the simulated internet has found. */
+  readonly searchResults: (query: string) => string
   readonly rooms: string
   readonly tickets: string
   readonly level: (level: number) => string
@@ -122,6 +124,7 @@ const listLamps = (
 /** English is the reference: every other language needs the same texts. */
 const createMessages = (texts: typeof en): Messages => ({
   ...texts,
+  searchResults: (query) => fill(texts.searchResults, { query }),
   level: (level) => fill(texts.level, { level }),
   ticketPlace: (room) => fill(texts.ticketPlace, { room }),
   cable: (kind, number) =>

@@ -5,6 +5,7 @@
   "loadFailed": "The game could not be started. The game server may not be running.",
   "retry": "Try again",
   "websiteLoaded": "This website has loaded, so the internet connection of this computer works.",
+  "searchResults": "Search results for “{query}”",
   "rooms": "Rooms",
   "tickets": "Tickets",
   "level": "Level {level}",

@@ -189,6 +189,7 @@ const browserSchema = z.strictObject({
   address: z.string(),
   page: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('website'), host: z.string() }),
+    z.strictObject({ type: z.literal('search'), query: z.string() }),
     z.strictObject({ type: z.literal('router'), label: z.string(), settings: routerInfoSchema }),
     z.strictObject({ type: z.literal('printer'), label: z.string(), network: networkInfoSchema }),
     z.strictObject({

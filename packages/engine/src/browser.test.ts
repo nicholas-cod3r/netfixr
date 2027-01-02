@@ -63,6 +63,30 @@ describe('the browser', () => {
       }),
   )
 
+  it.each([
+    ['weather', 'weather'],
+    [' Is the internet down? ', 'Is the internet down?'],
+    ['what is 192.168.1.1', 'what is 192.168.1.1'],
+  ])('searches for what is no address: "%s"', (address, query) =>
+    expect(pageOf(address)).toEqual({ type: 'search', query }),
+  )
+
+  it.each(['http://printer', 'printer/', 'printer:80', 'localhost'])(
+    'does not search for "%s"',
+    (address) => expect(pageOf(address)?.type).toBe('error'),
+  )
+
+  it.each([
+    ['noNameServer', 'c-wan'],
+    ['offline', 'c-pc'],
+  ])('needs the network to search: %s', (reason, cable) =>
+    expect(pageOf('weather', withCables(office, patch(cable, 'office', null, null)))).toEqual({
+      type: 'error',
+      host: 'search.example',
+      reason,
+    }),
+  )
+
   it('opens the page of the router', () => {
     expect(pageOf('192.168.1.1')).toEqual({ type: 'router', label: 'RT', settings })
 
@@ -88,7 +112,7 @@ describe('the browser', () => {
 
   it.each([
     ['nothing without a cable', '192.168.1.1', 'offline', { c: 'c-pc' }],
-    ['a name that does not exist', 'printer', 'unknownName', {}],
+    ['a name that does not exist', 'printer.lan', 'unknownName', {}],
     ['a name when no server can be asked', 'www.example.com', 'noNameServer', { c: 'c-wan' }],
     ['an address that nobody has', '192.168.1.99', 'unreachable', {}],
     ['an address on the internet without a connection', '8.8.8.8', 'timedOut', { c: 'c-wan' }],

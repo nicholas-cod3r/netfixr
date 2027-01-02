@@ -62,6 +62,26 @@ export const Browser = ({
           <div className="site website">
             <h3>{page.host}</h3>
             <p>{t.websiteLoaded}</p>
+            <div className="placeholder website-content" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        )
+      case 'search':
+        return (
+          <div className="site search-site">
+            <h3>{t.searchResults(page.query)}</h3>
+            {/* The game does not know what is on the internet, so only the shape of results shows. */}
+            {[1, 2, 3].map((result) => (
+              <div key={result} className="placeholder search-result" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            ))}
           </div>
         )
       case 'router':
@@ -127,7 +147,7 @@ export const Browser = ({
         <input
           ref={field}
           aria-label="Address"
-          placeholder="Type a web address or an IP address"
+          placeholder="Search, or type a web address or an IP address"
           autoComplete="off"
           autoCapitalize="off"
           maxLength={200}

@@ -5,6 +5,7 @@
   "loadFailed": "A játékot nem sikerült elindítani. Lehet, hogy nem fut a játékszerver.",
   "retry": "Újra",
   "websiteLoaded": "Ez a weboldal betöltődött, tehát ennek a számítógépnek működik az internetkapcsolata.",
+  "searchResults": "Keresési találatok erre: „{query}”",
   "rooms": "Szobák",
   "tickets": "Hibajegyek",
   "level": "{level}. szint",

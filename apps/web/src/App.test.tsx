@@ -1086,7 +1086,7 @@ describe('playing', () => {
     const { user } = await play(namesTicket)
     await user.click(await screen.findByRole('button', { name: 'Use PC-05' }))
     await user.click(button('Terminal'))
-    await user.keyboard('ping www.example.com{Enter}')
+    await user.keyboard('ping example.com{Enter}')
     const log = () => screen.getByRole('log').textContent
     await waitFor(() => expect(log()).toContain('Temporary failure in name resolution'))
     await user.keyboard('sudo nano /etc/resolv.conf{Enter}')

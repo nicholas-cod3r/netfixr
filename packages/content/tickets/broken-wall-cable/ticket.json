@@ -1,6 +1,6 @@
 {
   "id": "broken-wall-cable",
-  "version": 7,
+  "version": 8,
   "level": 1,
   "roomId": "open-office",
   "cables": [
@@ -13,7 +13,7 @@
     {
       "type": "canReach",
       "deviceId": "pc-01",
-      "target": "www.example.com"
+      "target": "example.com"
     }
   ],
   "hints": [
@@ -28,6 +28,6 @@
       ]
     },
     { "until": [{ "type": "hasLink", "deviceId": "pc-01" }] },
-    { "until": [{ "type": "canReach", "deviceId": "pc-01", "target": "www.example.com" }] }
+    { "until": [{ "type": "canReach", "deviceId": "pc-01", "target": "example.com" }] }
   ]
 }

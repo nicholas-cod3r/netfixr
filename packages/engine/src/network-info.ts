@@ -5,7 +5,7 @@ import { resolve } from './names.ts'
 import { hasConflict, hasLink, ping } from './network.ts'
 
 /** Looked up and contacted by the computers to find out whether they have an internet connection. */
-const PROBE = 'www.example.com'
+const PROBE = 'example.com'
 
 export const canReach = (state: GameState, device: Device, host: string): boolean => {
   const target = resolve(state, device, host)

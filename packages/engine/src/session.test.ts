@@ -33,8 +33,8 @@ describe('isSolved', () => {
       network: { ip: '192.168.1.10', prefix: 24, gateway: '192.168.1.1', dns: [] },
     })
 
-    expect(isSolved(state, [goal('pc-a', 'www.example.com')])).toBe(true)
-    expect(isSolved(createInitialState(lost), [goal('pc-a', 'www.example.com')])).toBe(false)
+    expect(isSolved(state, [goal('pc-a', 'example.com')])).toBe(true)
+    expect(isSolved(createInitialState(lost), [goal('pc-a', 'example.com')])).toBe(false)
     expect(isSolved(createInitialState(lost), [goal('pc-a', '8.8.8.8')])).toBe(true)
   })
 

@@ -16,13 +16,13 @@ const asking = (...dns: string[]): Scenario =>
     network: { ip: '192.168.1.10', prefix: 24, gateway: '192.168.1.1', dns },
   })
 
-const site = 'www.example.com'
+const site = 'example.com'
 
 describe('resolve', () => {
   it('finds the same public address for a name every time', () => {
     const found = lookUp(site)
     expect(found.type === 'found' && classifyAddress(found.address)).toBe('public')
-    expect(lookUp('WWW.Example.com.')).toEqual(found)
+    expect(lookUp('Example.com.')).toEqual(found)
     expect(lookUp('example.org')).not.toEqual(found)
   })
 

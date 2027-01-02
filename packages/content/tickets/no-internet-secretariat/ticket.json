@@ -1,6 +1,6 @@
 {
   "id": "no-internet-secretariat",
-  "version": 9,
+  "version": 10,
   "level": 1,
   "roomId": "secretariat",
   "cables": [
@@ -19,7 +19,7 @@
     {
       "type": "canReach",
       "deviceId": "pc-02",
-      "target": "www.example.com"
+      "target": "example.com"
     }
   ],
   "hints": [
@@ -33,6 +33,6 @@
       ]
     },
     { "until": [{ "type": "hasLink", "deviceId": "pc-02" }] },
-    { "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "www.example.com" }] }
+    { "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "example.com" }] }
   ]
 }

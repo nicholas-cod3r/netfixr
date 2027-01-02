@@ -72,8 +72,8 @@ describe('the command prompt of Windows', () => {
     )
 
     it('shows the address that belongs to a name', () => {
-      const [, first, second] = run('ping www.example.com')
-      expect(first).toMatch(/^Pinging www\.example\.com \[203\.0\.113\.\d+\] with/)
+      const [, first, second] = run('ping example.com')
+      expect(first).toMatch(/^Pinging example\.com \[203\.0\.113\.\d+\] with/)
       expect(second).toMatch(/^Reply from 203\.0\.113\.\d+: bytes/)
     })
 
@@ -82,8 +82,8 @@ describe('the command prompt of Windows', () => {
         'Ping request could not find host printer. Please check the name and try again.',
       ])
 
-      expect(run('ping www.example.com', { network: { ...network, dns: [] } })[0]).toContain(
-        'could not find host www.example.com',
+      expect(run('ping example.com', { network: { ...network, dns: [] } })[0]).toContain(
+        'could not find host example.com',
       )
     })
 
@@ -198,12 +198,12 @@ describe('the command prompt of Windows', () => {
 
   describe('nslookup', () => {
     it('shows the answer of the DNS server', () =>
-      expect(run('nslookup www.example.com')).toEqual([
+      expect(run('nslookup example.com')).toEqual([
         'Server:  UnKnown',
         'Address:  192.168.1.1',
         '',
         'Non-authoritative answer:',
-        'Name:    www.example.com',
+        'Name:    example.com',
         expect.stringMatching(/^Address: {2}203\.0\.113\.\d+$/),
       ]))
 
@@ -475,15 +475,13 @@ describe('the command line of Linux', () => {
       ]))
 
     it('tells an unknown name from a DNS server that does not answer', () => {
-      expect(run('ping -c 1 www.example.com')[0]).toMatch(
-        /^PING www\.example\.com \(203\.0\.113\.\d+\)/,
-      )
+      expect(run('ping -c 1 example.com')[0]).toMatch(/^PING example\.com \(203\.0\.113\.\d+\)/)
 
       expect(run('ping printer')).toEqual(['ping: printer: Name or service not known'])
       const lost = start({ ...linux, network: { ...network, dns: ['192.168.1.99'] } })
 
-      expect(outputOf(lost, 'ping www.example.com')).toEqual([
-        'ping: www.example.com: Temporary failure in name resolution',
+      expect(outputOf(lost, 'ping example.com')).toEqual([
+        'ping: example.com: Temporary failure in name resolution',
       ])
     })
 
@@ -495,12 +493,12 @@ describe('the command line of Linux', () => {
 
   describe('nslookup', () => {
     it('shows the answer of the DNS server', () =>
-      expect(run('nslookup www.example.com')).toEqual([
+      expect(run('nslookup example.com')).toEqual([
         'Server:         192.168.1.1',
         'Address:        192.168.1.1#53',
         '',
         'Non-authoritative answer:',
-        'Name:   www.example.com',
+        'Name:   example.com',
         expect.stringMatching(/^Address: 203\.0\.113\.\d+$/),
       ]))
 

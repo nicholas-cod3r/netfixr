@@ -54,12 +54,12 @@ describe('the browser', () => {
   it('shows nothing until something is opened', () =>
     expect(show(createInitialState(office))).toBeUndefined())
 
-  it.each(['www.example.com', 'http://www.example.com/', ' HTTPS://WWW.Example.com:443/a?b#c '])(
+  it.each(['example.com', 'http://example.com/', ' HTTPS://Example.com:443/a?b#c '])(
     'opens a website: "%s"',
     (address) =>
       expect(show(open(address))).toEqual({
         address,
-        page: { type: 'website', host: 'www.example.com' },
+        page: { type: 'website', host: 'example.com' },
       }),
   )
 
@@ -113,7 +113,7 @@ describe('the browser', () => {
   it.each([
     ['nothing without a cable', '192.168.1.1', 'offline', { c: 'c-pc' }],
     ['a name that does not exist', 'printer.lan', 'unknownName', {}],
-    ['a name when no server can be asked', 'www.example.com', 'noNameServer', { c: 'c-wan' }],
+    ['a name when no server can be asked', 'example.com', 'noNameServer', { c: 'c-wan' }],
     ['an address that nobody has', '192.168.1.99', 'unreachable', {}],
     ['an address on the internet without a connection', '8.8.8.8', 'timedOut', { c: 'c-wan' }],
     ['another computer', '192.168.1.20', 'refused', {}],
@@ -136,7 +136,7 @@ describe('the browser', () => {
   })
 
   it('forgets the page when the computer is turned off or restarted', () => {
-    const state = open('www.example.com', poweredOffice)
+    const state = open('example.com', poweredOffice)
 
     for (const type of ['shutDown', 'restart'] as const) {
       const result = apply(state, { type, deviceId })
@@ -292,9 +292,9 @@ describe('configureRouter', () => {
 
   it.each<[string, GameState]>([
     ['nothing is open', createInitialState(office)],
-    ['another page is open', open('www.example.com')],
+    ['another page is open', open('example.com')],
     ['a computer is open', open('192.168.1.20')],
-    ['no name can be found', open('www.example.com', offline)],
+    ['no name can be found', open('example.com', offline)],
   ])('is refused when %s', (_name, state) =>
     expect(refusal(state)).toEqual({ ok: false, error: 'notHere' }),
   )

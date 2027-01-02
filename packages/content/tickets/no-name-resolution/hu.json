@@ -8,7 +8,7 @@
       "Írd be ezt a két parancsot:\nsudo ip address add 192.168.1.25/24 dev eth0\nsudo ip route add default via 192.168.1.1"
     ],
     "open-file": [
-      "Pingeld meg a {pc-05}-ről a 8.8.8.8 címet, majd a www.example.com nevet. A cím válaszol, a név nem: a kapcsolat jó, csak a gép nem tudja kideríteni, melyik cím tartozik a névhez. Erre való a DNS-szerver, amelynek a címe az /etc/resolv.conf fájlban áll. Nyisd meg ezt szerkesztésre. A fájl a rendszeré, ezért „sudo” is kell hozzá.",
+      "Pingeld meg a {pc-05}-ről a 8.8.8.8 címet, majd a example.com nevet. A cím válaszol, a név nem: a kapcsolat jó, csak a gép nem tudja kideríteni, melyik cím tartozik a névhez. Erre való a DNS-szerver, amelynek a címe az /etc/resolv.conf fájlban áll. Nyisd meg ezt szerkesztésre. A fájl a rendszeré, ezért „sudo” is kell hozzá.",
       "Írd be a {pc-05} termináljába: „sudo nano /etc/resolv.conf”."
     ],
     "name-server": [

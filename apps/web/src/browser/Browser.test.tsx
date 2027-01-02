@@ -70,8 +70,8 @@ describe('the address bar', () => {
     expect([document.activeElement, button('Reload').disabled]).toEqual([field('Address'), true])
     await user.keyboard(' {Enter}')
     expect(onBrowse).not.toHaveBeenCalled()
-    await user.keyboard('www.example.com{Enter}')
-    expect(onBrowse.mock.calls).toEqual([[' www.example.com']])
+    await user.keyboard('example.com{Enter}')
+    expect(onBrowse.mock.calls).toEqual([[' example.com']])
   })
 
   it('shows what is open, and opens that again', async () => {

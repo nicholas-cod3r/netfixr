@@ -124,7 +124,7 @@ describe('isMet', () => {
       'the page of the router, not of another device',
       { type: 'isOpen', deviceId: 'router' },
       run(office, openPage),
-      run(office, { ...openPage, address: 'www.example.com' }),
+      run(office, { ...openPage, address: 'example.com' }),
     ],
     [
       'a file that is open for editing',

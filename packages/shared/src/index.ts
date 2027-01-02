@@ -4,6 +4,8 @@ import type {
   CommandError,
   DeviceKind,
   DispatchResult,
+  Hint,
+  HintLevel,
   NetworkInfo,
   PrinterInfo,
   RouterInfo,
@@ -55,6 +57,8 @@ const waitingPrinterSchema = z.strictObject({
   starts: z.int().min(0),
 }) satisfies z.ZodType<WaitingPrinter>
 
+const hintLevelSchema = z.union([z.literal(1), z.literal(2)]) satisfies z.ZodType<HintLevel>
+
 export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move'), roomId: id }),
   z.strictObject({ type: z.literal('plugCable'), cableId: id, end: endIndex, port: portRef }),
@@ -103,6 +107,7 @@ export const commandSchema = z.discriminatedUnion('type', [
     port: portRef,
     fault: z.enum(['brokenWire', 'shortCircuit', 'swappedWires']),
   }),
+  z.strictObject({ type: z.literal('askHint'), level: hintLevelSchema }),
 ]) satisfies z.ZodType<Command>
 
 const commandErrorSchema = z.enum([
@@ -233,6 +238,11 @@ const deviceKindSchema = z.enum([
   ...testerKindSchema.options,
 ]) satisfies z.ZodType<DeviceKind>
 
+const hintSchema = z.strictObject({
+  stepId: id,
+  level: hintLevelSchema,
+}) satisfies z.ZodType<Hint>
+
 export const visibleStateSchema = z.strictObject({
   rooms: z.array(z.strictObject({ id })),
   currentRoomId: id,
@@ -291,6 +301,7 @@ export const visibleStateSchema = z.strictObject({
   waiting: z.array(
     z.union([waitingOntSchema, waitingPingSchema, waitingPageSchema, waitingPrinterSchema]),
   ),
+  hint: hintSchema.optional(),
 }) satisfies z.ZodType<VisibleState>
 
 export const dispatchResultSchema = z.strictObject({

@@ -1,6 +1,6 @@
 {
   "id": "computer-does-not-start",
-  "version": 8,
+  "version": 9,
   "level": 1,
   "roomId": "open-office",
   "cables": [
@@ -20,5 +20,9 @@
       "type": "isRunning",
       "deviceId": "pc-01"
     }
+  ],
+  "hints": [
+    { "id": "power-cable", "until": [{ "type": "hasPower", "deviceId": "pc-01" }] },
+    { "id": "power-button", "until": [{ "type": "isRunning", "deviceId": "pc-01" }] }
   ]
 }

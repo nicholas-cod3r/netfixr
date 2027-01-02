@@ -1,11 +1,11 @@
-import type { ReactNode, Ref } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 
 interface Props {
   readonly ref?: Ref<HTMLButtonElement>
   readonly label: string
   /** For a button that shows and hides something. */
   readonly expanded?: boolean
-  readonly onClick: () => void
+  readonly onClick: (event: MouseEvent) => void
   /** The parts of an icon of 24 × 24 units. */
   readonly children: ReactNode
 }

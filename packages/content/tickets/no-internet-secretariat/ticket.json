@@ -1,6 +1,6 @@
 {
   "id": "no-internet-secretariat",
-  "version": 8,
+  "version": 9,
   "level": 1,
   "roomId": "secretariat",
   "cables": [
@@ -21,5 +21,18 @@
       "deviceId": "pc-02",
       "target": "www.example.com"
     }
+  ],
+  "hints": [
+    { "until": [{ "type": "isOnline", "deviceId": "router-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "pc-02" }] },
+    {
+      "id": "patch-cable",
+      "until": [
+        { "type": "isConnected", "deviceId": "panel-01", "portId": "front-3" },
+        { "type": "hasLink", "deviceId": "pc-02" }
+      ]
+    },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-02" }] },
+    { "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "www.example.com" }] }
   ]
 }

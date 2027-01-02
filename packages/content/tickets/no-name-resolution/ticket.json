@@ -1,6 +1,6 @@
 {
   "id": "no-name-resolution",
-  "version": 6,
+  "version": 7,
   "level": 2,
   "roomId": "open-office",
   "devices": [
@@ -19,6 +19,23 @@
       "type": "canReach",
       "deviceId": "pc-05",
       "target": "www.example.com"
+    }
+  ],
+  "hints": [
+    { "until": [{ "type": "isOnline", "deviceId": "router-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "pc-05" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-05" }] },
+    {
+      "id": "address",
+      "until": [{ "type": "canReach", "deviceId": "pc-05", "target": "8.8.8.8" }]
+    },
+    {
+      "id": "open-file",
+      "until": [{ "type": "isEditing", "deviceId": "pc-05", "path": "/etc/resolv.conf" }]
+    },
+    {
+      "id": "name-server",
+      "until": [{ "type": "canReach", "deviceId": "pc-05", "target": "www.example.com" }]
     }
   ]
 }

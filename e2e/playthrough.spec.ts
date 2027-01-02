@@ -66,6 +66,17 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   await startTicket(page, /^No internet in the secretariat/, 'Secretariat')
   await ping(page, '8.8.8.8')
   await expect(page.getByRole('log')).toContainText('transmit failed')
+
+  const tip = page.getByRole('note')
+  const askForTip = page.getByRole('button', { name: 'Tip', exact: true })
+  await askForTip.click()
+  await expect(tip).toContainText('Follow the line of PC-02')
+  await page.getByRole('button', { name: 'More precise tip' }).click()
+  await expect(tip).toContainText('plug it into a free port')
+  await page.keyboard.press('Escape')
+  await expect(tip).toBeHidden()
+  await expect(page.getByRole('dialog')).toBeVisible()
+
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
   await closeTicket(page)
@@ -97,6 +108,9 @@ test('the player finds two loose cables and solves two tickets', async ({ page }
   await expect(page.getByRole('log')).toContainText('Reply from 8.8.8.8')
   await page.mouse.click(10, 400)
   await expect(page.getByRole('dialog')).toBeHidden()
+  await askForTip.click()
+  await expect(tip).toContainText('Everything works')
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'PC-04' })).toContainText('Fixed!')
 

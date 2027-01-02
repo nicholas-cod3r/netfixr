@@ -1,6 +1,15 @@
 {
   "title": "No internet since the computer was brought back",
-  "description": "\"Hi! I spent the last month working at our other office, and I had my computer (PC-02) with me. I brought it back this morning and plugged everything in, but there is no internet. It worked perfectly over there. Can you help?\"",
-  "briefing": "The computers of this office have fixed IP addresses, which have to be set on each of them. Every computer needs an address of its own. Close the ticket when PC-02 has an internet connection again.",
-  "hint": "The link light is on, so the cable is fine. Click the network icon at the right end of the taskbar on PC-02 to get to the network settings, then compare them with those of a computer that works: PC-01 in the open-plan office. The subnet mask 255.255.255.0 means that the first three numbers of the IP address have to be the same on every device of the office, and only the last one is different. The gateway is the router, so it is the same for everyone. The DNS server can stay as it is: it is out on the internet, so it can be used from anywhere. A ping from PC-01 tells you whether an address is already taken: a free one does not answer."
+  "description": "\"Hi! I spent the last month working at our other office, and I had my computer ({pc-02}) with me. I brought it back this morning and plugged everything in, but there is no internet. It worked perfectly over there. Can you help?\"",
+  "briefing": "The computers of this office have fixed IP addresses, which have to be set on each of them. Every computer needs an address of its own. Close the ticket when {pc-02} has an internet connection again.",
+  "hints": {
+    "address": [
+      "The link light is on, so the cable is fine, but {pc-02} still has the network settings of the other office. Open them with the network icon of the taskbar, and compare them with those of a computer that works, such as {pc-01} {open-office.in}. The first three numbers of the IP address are the same on every device here, and the last one is different on each.",
+      "IP address: 192.168.1.22 (free)\nSubnet mask: 255.255.255.0\nGateway: 192.168.1.1\nThe DNS server can stay as it is."
+    ],
+    "gateway": [
+      "{pc-02} can reach the other devices of the office now, but not the internet yet. That also takes the right gateway and a DNS server that works: see what is set on a computer that works.",
+      "Gateway: 192.168.1.1\nDNS server: 192.168.1.1"
+    ]
+  }
 }

@@ -48,6 +48,7 @@ describe('commandSchema', () => {
     { type: 'placeTool', toolId: 'tester' },
     { type: 'packTool', toolId: 'tester' },
     { type: 'callTechnician', port, fault: 'brokenWire' },
+    { type: 'askHint', level: 2 },
   ])('accepts $type', (command) => expect(commandSchema.parse(command)).toEqual(command))
 
   it.each([
@@ -71,6 +72,7 @@ describe('commandSchema', () => {
     ],
     ['an oversized file', { type: 'saveFile', deviceId: 'pc', text: 'x'.repeat(5001) }],
     ['an unknown fault', { type: 'callTechnician', port, fault: 'any' }],
+    ['a third level of a tip', { type: 'askHint', level: 3 }],
     ['nothing', null],
   ])('rejects %s', (_name, value) => expect(commandSchema.safeParse(value).success).toBe(false))
 })
@@ -97,6 +99,11 @@ describe('visibleStateSchema', () => {
   }
 
   it('accepts a view', () => expect(visibleStateSchema.parse(view)).toEqual(view))
+
+  it('accepts a tip', () => {
+    const told = { ...view, hint: { stepId: 'isRunning:pc', level: 1 } }
+    expect(visibleStateSchema.parse(told)).toEqual(told)
+  })
 
   it('accepts the printer of a computer, and the pages on a printer', () => {
     const device = { ports: [], powerLight: 'on', powerButton: true, rocker: null }

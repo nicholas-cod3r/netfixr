@@ -1,6 +1,6 @@
 {
   "id": "new-workstation",
-  "version": 1,
+  "version": 2,
   "level": 2,
   "roomId": "manager-office",
   "cables": [
@@ -34,6 +34,37 @@
       "type": "canPrint",
       "deviceId": "pc-03",
       "printerId": "printer-01"
+    }
+  ],
+  "hints": [
+    { "until": [{ "type": "isOnline", "deviceId": "router-01" }] },
+    { "id": "power-cable", "until": [{ "type": "hasPower", "deviceId": "pc-03" }] },
+    {
+      "id": "network-cable",
+      "until": [{ "type": "isConnected", "deviceId": "pc-03", "portId": "lan" }]
+    },
+    {
+      "id": "patch-cable",
+      "until": [
+        { "type": "isConnected", "deviceId": "panel-01", "portId": "front-5" },
+        { "type": "hasLink", "deviceId": "pc-03" }
+      ]
+    },
+    { "id": "power-button", "until": [{ "type": "isRunning", "deviceId": "pc-03" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-03" }] },
+    {
+      "id": "address",
+      "until": [{ "type": "canReach", "deviceId": "pc-03", "target": "192.168.1.1" }]
+    },
+    {
+      "id": "gateway",
+      "until": [{ "type": "canReach", "deviceId": "pc-03", "target": "www.example.com" }]
+    },
+    { "until": [{ "type": "isRunning", "deviceId": "printer-01" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "printer-01" }] },
+    {
+      "id": "printer",
+      "until": [{ "type": "canPrint", "deviceId": "pc-03", "printerId": "printer-01" }]
     }
   ]
 }

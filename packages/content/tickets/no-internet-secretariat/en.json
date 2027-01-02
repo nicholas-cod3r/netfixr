@@ -1,6 +1,11 @@
 {
-  "title": "No internet in the secretariat",
-  "description": "\"Good morning! The internet has been down on my computer (PC-02) since this morning. A colleague in the open-plan office can work normally. Could you take a look?\"",
+  "title": "No internet {secretariat.in}",
+  "description": "\"Good morning! The internet has been down on my computer ({pc-02}) since this morning. A colleague {open-office.in} can work normally. Could you take a look?\"",
   "briefing": "You can find the address of the router on its rear. To test the internet connection you can ping 8.8.8.8. Close the ticket when you have made sure that everything works.",
-  "hint": "Follow the path of the cable from the computer through the wall socket and the patch panel to the switch. The same label at both ends means the same line. Where a link light is dark, the path is interrupted somewhere."
+  "hints": {
+    "patch-cable": [
+      "Follow the line of {pc-02}: from the computer to the wall socket, from there inside the wall {server-room.into}, to the patch panel, and finally to the switch. The same label at both ends means the same line. Where a link light is dark, the path is interrupted.",
+      "{server-room.in} one end of the cable that starts at the port W3 of the patch panel is not plugged in: plug it into a free port of the switch."
+    ]
+  }
 }

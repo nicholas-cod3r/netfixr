@@ -1,6 +1,32 @@
 {
   "title": "A new computer for the manager",
-  "description": "\"Hello! My new computer (PC-03) has arrived. I have put it on my desk, and the cables that came with it lie on the floor, but I have not connected anything, because I do not want to break it. I need a working internet connection on it today, and I would also like to print on the printer in the secretariat (PRN-01). Could you set it up for me?\"",
-  "briefing": "The computers of this office have fixed IP addresses, which have to be set on each of them. Every computer needs an address of its own. Nothing was connected to the wall socket of this room so far, so its line is not connected in the rack either. Close the ticket when the internet works on PC-03 and it can print.",
-  "hint": "Start with the power cable: it goes from the wall outlet to the rear of the computer's case. Then connect the computer to the wall socket W5 with the network cable. The line goes on inside the wall to the port W5 of the patch panel in the server room. Another network cable lies on top of the rack there: connect that port to a free port of the switch with it. Now turn the computer on. Its network icon says that there is no internet, because a new computer waits for an address from the router, but the router of this office gives none. What you have to set can be read on a computer that works, such as PC-04 in your own office: type \"ipconfig /all\" in its Command Prompt. The subnet mask, the gateway and the DNS server are the same on every computer, and only the last number of the IP address is different. Choose an IP address that no other device uses: open 192.168.1.1, the page of the router, in the web browser of PC-04, and you will see in the list of devices which ones are taken. A ping is another way to check it, because a free address does not answer. Then click the network icon of PC-03, open the network settings, then \"Ethernet\", and change the IP assignment to \"Manual\". Finally add the printer, whose IP address is on its small screen: open the Settings from the Start menu, then \"Bluetooth & devices\" and \"Printers & scanners\", and click \"Add a printer\". Open a website and print a test page to see whether everything works."
+  "description": "\"Hello! My new computer ({pc-03}) has arrived. I have put it on my desk, and the cables that came with it lie on the floor, but I have not connected anything, because I do not want to break it. I need a working internet connection on it today, and I would also like to print on the printer {secretariat.in} ({printer-01}). Could you set it up for me?\"",
+  "briefing": "The computers of this office have fixed IP addresses, which have to be set on each of them. Every computer needs an address of its own. Nothing was connected to the wall socket of this room so far, so its line is not connected in the rack either. Close the ticket when the internet works on {pc-03} and it can print.",
+  "hints": {
+    "power-cable": [
+      "Start with the electricity: the power cable of {pc-03} lies on the floor. One end belongs into the back of the case, the other into the wall outlet."
+    ],
+    "network-cable": [
+      "The network cable lies on the floor too: connect {pc-03} to the wall socket W5 with it."
+    ],
+    "patch-cable": [
+      "The line of the wall socket W5 runs inside the wall {server-room.into}, but it is not connected there yet. Find the port with the same label on the patch panel, and connect it to the switch.",
+      "A spare cable lies on top of the rack: plug one end into the port W5 of the patch panel, and the other into a free port of the switch."
+    ],
+    "power-button": [
+      "All the cables are in their places. Turn {pc-03} on with the button on the back of its case."
+    ],
+    "address": [
+      "A new computer waits for an IP address from the router, but the router of this office gives none, so it has to be set by hand: network icon, \"Ethernet\", \"Edit\", \"Manual\". You can read the subnet mask, the gateway and the DNS server on your own computer, {pc-04}: \"Command Prompt\", \"ipconfig /all\". Only the last number of the IP address should be different. The page of the router (192.168.1.1) lists the addresses that are taken, under \"Devices\".",
+      "IP address: 192.168.1.23 (free)\nSubnet mask: 255.255.255.0\nGateway: 192.168.1.1\nDNS server: 192.168.1.1"
+    ],
+    "gateway": [
+      "{pc-03} can reach the other devices of the office now, but not the internet yet. That also takes the right gateway and a DNS server that works: see what is set on a computer that works.",
+      "Gateway: 192.168.1.1\nDNS server: 192.168.1.1"
+    ],
+    "printer": [
+      "Only the printer is missing. On {pc-03}: \"Settings\", \"Bluetooth & devices\", \"Printers & scanners\", \"Add a printer\". You can read its IP address on the screen of the printer {secretariat.in}.",
+      "The IP address of the printer: 192.168.1.30."
+    ]
+  }
 }

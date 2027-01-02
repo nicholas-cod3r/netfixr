@@ -12,17 +12,22 @@ export {
 
 export { isComputer } from './computer.ts'
 export { complete, type Completion } from './completion.ts'
-export { isSolved } from './evaluate.ts'
+export { isMet, isSolved } from './evaluate.ts'
+export { SOLVED } from './hints.ts'
 
 export {
   createInitialState,
   type Cable,
   type CableEnd,
+  type Condition,
   type Connector,
   type Device,
   type DeviceKind,
   type GameState,
   type Goal,
+  type Hint,
+  type HintLevel,
+  type HintStep,
   type Lease,
   type NetworkInfo,
   type OntPhase,

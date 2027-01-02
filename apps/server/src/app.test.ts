@@ -50,7 +50,10 @@ describe('playing on the server', () => {
     const steps: Command[] = [
       { type: 'runTerminal', deviceId: 'pc-02', input: 'ping 8.8.8.8' },
       { type: 'move', roomId: 'attic' },
+      { type: 'askHint', level: 1 },
+      { type: 'askHint', level: 2 },
       ...solution,
+      { type: 'askHint', level: 1 },
     ]
 
     for (const command of steps) {

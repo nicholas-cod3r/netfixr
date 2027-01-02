@@ -101,7 +101,7 @@ Releasing and self-hosting are later tasks. The planned solution is a Docker Com
 | Layer | What does it prove? | Amount |
 |---|---|---|
 | Unit test | Every functional branch is right: success, error, edge case | Many, this is the main line of defence |
-| Ticket test on the engine, without a browser | The ticket is faulty at the start, its model solution solves it, it is complete in both languages | Automatic for each ticket |
+| Ticket test on the engine, without a browser | The ticket is faulty at the start, its model solutions solve it, the tips lead along each of them, it is complete in both languages | Automatic for each ticket |
 | Integration test | The API and a real PostgreSQL work together | A few for each endpoint |
 | Playthrough in a browser (Playwright) | The modules fit together, the game can be played through | Few |
 
@@ -129,7 +129,7 @@ None of them blocks phase 3. Unless something else is wanted, we go on with the 
 | Question | Default |
 |---|---|
 | Who makes the graphics? | A simple SVG set of our own |
-| Should hints carry a penalty? | No |
+| Should tips carry a penalty? | Not yet. The game already keeps how much the player has been told about each step |
 | Should there be levels? | No default, decided in phase 4 |
 
 ## Tracking the requirements
@@ -138,7 +138,7 @@ None of them blocks phase 3. Unless something else is wanted, we go on with the 
 |---|---|---|
 | Rack, workstations, outlets, cables, printer | decided | Devices of the first version |
 | 2D or 3D | decided | 2D |
-| Teaching the troubleshooting way of thinking | decided | Tickets with hints; feedback on the method is an idea for phase 4 |
+| Teaching the troubleshooting way of thinking | decided | Tickets with tips, which always tell the next step; feedback on the method is an idea for phase 4 |
 | Troubleshooting and extension for beginners | decided | Tickets 1 to 10 |
 | Building from scratch for advanced players | postponed | After the first version |
 | Illustrative graphics independent of brands | decided | Our own SVG set |

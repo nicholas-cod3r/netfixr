@@ -202,6 +202,16 @@ button.primary:disabled {
   color: #14532d;
 }
 
+.briefing {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid #14618f;
+  background: #eef4f8;
+}
+
+.briefing strong {
+  display: block;
+}
+
 .closed {
   color: #166534;
   font-weight: 600;
@@ -306,6 +316,20 @@ button.primary:disabled {
   overflow: auto;
   padding: 1.2rem;
   border-radius: 0 0 0 10px;
+  background: #fff;
+}
+
+/* It ends above the round buttons, so that they cover none of the text. */
+.drawer.right .drawer-content {
+  max-height: calc(100cqh - var(--top) - 142px);
+}
+
+/* Always in sight, however long the text is. */
+.drawer-actions {
+  position: sticky;
+  bottom: -1.2rem;
+  margin: 0 -1.2rem -1.2rem;
+  padding: 0.6rem 1.2rem 1.2rem;
   background: #fff;
 }
 
@@ -577,10 +601,17 @@ button.primary:disabled {
   right: calc(100% + 12px);
   bottom: 0;
   left: auto;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  max-height: calc(100cqh - 32px);
+  /* The scrollbar follows the round corners. */
+  overflow: hidden;
   width: min(520px, 100cqw - 100px);
   max-width: none;
   padding: 0;
+  background: #fff;
   transform: none;
   transform-origin: calc(100% + 37px) calc(100% - var(--from));
   transition:
@@ -614,16 +645,27 @@ button.primary:disabled {
   gap: 0.6rem;
 }
 
+.beside header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.5rem 0.4rem 1.1rem;
+  border-bottom: 1px solid #d5dce3;
+}
+
+.beside h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Only this part scrolls, so that the title and the button that closes the card stay in sight. */
 .beside-content {
-  max-height: calc(100cqh - 32px);
+  min-height: 0;
   overflow: auto;
-  padding: 0.9rem 2.9rem 0.9rem 1.1rem;
+  padding: 0.8rem 1.1rem 0.9rem;
 }
 
 .card-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   display: grid;
   place-items: center;
   width: 30px;
@@ -641,9 +683,136 @@ button.primary:disabled {
   stroke-linecap: round;
 }
 
+.told {
+  display: grid;
+  gap: 0.6rem;
+  outline: 0;
+}
+
 .hint p {
   margin: 0;
   font-size: 0.95rem;
+  /* The values are on lines of their own. */
+  white-space: pre-line;
+}
+
+.all-hints {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.all-hints > div + div {
+  padding-top: 0.9rem;
+  border-top: 1px solid #d5dce3;
+}
+
+.all-hints dt {
+  width: fit-content;
+  margin-bottom: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 4px;
+  background: #dcebf5;
+  color: #0f4c70;
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.all-hints dd {
+  margin: 0;
+}
+
+.all-hints ol {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.all-hints li::marker {
+  color: #14618f;
+  font-weight: 600;
+}
+
+/* What the player got for the key. */
+.told p + p {
+  /* As high as the key was, also when it is a single line. */
+  min-height: 36px;
+  align-content: center;
+  color: #17703a;
+}
+
+.told.asked p + p {
+  animation: fade-in 0.8s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.more-hint {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.more-hint:hover {
+  background: transparent;
+}
+
+.blurred {
+  position: relative;
+}
+
+.place {
+  white-space: pre-line;
+  visibility: hidden;
+}
+
+.filler {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  filter: blur(5px);
+  opacity: 0.6;
+  user-select: none;
+}
+
+.key {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 36px;
+  margin: auto;
+  border-radius: 18px;
+  background: #14618f;
+}
+
+.more-hint:hover .key {
+  background: #1f86c4;
+}
+
+.key svg {
+  width: 39px;
+  height: 22px;
+  fill: #ffd54a;
+}
+
+.key-head {
+  fill: none;
+  stroke: #ffd54a;
+  stroke-width: 2;
 }
 
 .choice {
@@ -744,6 +913,11 @@ button.primary:disabled {
   bottom: 16px;
   display: grid;
   gap: 10px;
+}
+
+/* The player can ask for a tip at a computer too. */
+.monitor-layer ~ .help {
+  z-index: 11;
 }
 
 .round {
@@ -1804,6 +1978,7 @@ button.primary:disabled {
   .power.blinking,
   .monitor-layer.opening,
   .opening .monitor,
+  .told.asked p + p,
   .popup,
   .notice,
   .notice svg,
@@ -2343,8 +2518,7 @@ button.primary:disabled {
   height: 24px;
 }
 
-/* There is no room left below it. */
-/* The front of the lower half of the laptop. */
+/* The front of the lower half of the laptop. There is no room left below it. */
 .laptop-deck {
   display: flex;
   justify-content: flex-end;
@@ -2353,6 +2527,13 @@ button.primary:disabled {
   padding: 0 14px;
   border-radius: 0 0 10px 10px;
   background: #b9c2c9;
+}
+
+/* Here the button for a tip covers its corner. */
+@container (width < 1280px) {
+  .laptop-deck {
+    padding-right: 62px;
+  }
 }
 
 .deck-button {

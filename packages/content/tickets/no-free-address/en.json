@@ -1,6 +1,19 @@
 {
   "title": "The new computer gets no internet connection",
-  "description": "\"Hello! I got a new computer today (PC-02). The cable is plugged in, but there is no internet. My colleague in the open-plan office has no trouble at all. Since this morning we also have guests here for a training, and all of them use our network with their phones. Could you have a look?\"",
-  "briefing": "In this office the router gives the computers their IP addresses, so nothing has to be set on them by hand. The training lasts all week, so the phones of the guests need their addresses too. Close the ticket when PC-02 has an internet connection.",
-  "hint": "Open the Command Prompt on PC-02 and type \"ipconfig\". An address that starts with 169.254 means that the computer has asked for one, but nobody has given it any, so it has made one up. The router should give it, so continue there. From PC-02 you cannot reach it, but from PC-04 in your own office or from PC-01 in the open-plan office you can: open the web browser there, and type the address of the gateway, 192.168.1.1, which is also on the sticker at the rear of the router. You can also connect your own laptop from the tools to the switch in the server room, but it gets no address either, so first set a free one on it by hand, for example 192.168.1.50. Compare the first and the last address that the router may give with those it has already given: in the list of devices they are marked \"DHCP\". When none is left, a new device gets nothing. Move the last address further, for example to 192.168.1.199, and save the settings. PC-02 does not notice this, so go back to it, and make it ask again: type \"ipconfig /renew\", or restart it."
+  "description": "\"Hello! I got a new computer today ({pc-02}). The cable is plugged in, but there is no internet. My colleague {open-office.in} has no trouble at all. Since this morning we also have guests here for a training, and all of them use our network with their phones. Could you have a look?\"",
+  "briefing": "In this office the router gives the computers their IP addresses, so nothing has to be set on them by hand. The training lasts all week, so the phones of the guests need their addresses too. Close the ticket when {pc-02} has an internet connection.",
+  "hints": {
+    "renew": [
+      "The router could give a good address by now, but {pc-02} does not notice this by itself. Make it ask for a new address.",
+      "Type this into the Command Prompt of {pc-02}: \"ipconfig /renew\". Or restart the computer."
+    ],
+    "router-page": [
+      "Type \"ipconfig\" into the Command Prompt of {pc-02}. An address that starts with 169.254 means that the computer has asked for one, but has not got any. Here the router gives the addresses, so look for the reason in its settings. Open them in the web browser of a computer that has an internet connection. The IP address of the router is printed on its rear.",
+      "{it-office.in}, start \"Web Browser\" on {pc-04}, and type 192.168.1.1."
+    ],
+    "range": [
+      "On the page of the router, compare the first and the last address that it may give with those that it has already given: in the list of devices they are marked \"DHCP\". None is left, so the new computer gets nothing. The phones of the guests need their addresses too, so do not take any from them, but extend the range.",
+      "Change \"Last address\" to 192.168.1.199, then click \"Save\"."
+    ]
+  }
 }

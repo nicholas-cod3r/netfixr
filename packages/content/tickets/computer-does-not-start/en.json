@@ -1,6 +1,14 @@
 {
   "title": "The computer does not start",
-  "description": "\"Hi! My computer (PC-01, in the open-plan office) does not start this morning. I press the power button, but nothing happens. It still worked when I went home yesterday, before the cleaners came. Could you help?\"",
+  "description": "\"Hi! My computer ({pc-01}, {open-office.in}) does not start this morning. I press the power button, but nothing happens. It still worked when I went home yesterday, before the cleaners came. Could you help?\"",
   "briefing": "The power button is on the back of the computer's case. Close the ticket when the computer is running again.",
-  "hint": "A computer starts only if it gets electricity. Follow its power cable from the back of the case to the wall outlet."
+  "hints": {
+    "power-cable": [
+      "A computer starts only if it gets electricity. Follow the power cable of {pc-01} from the back of the case to the wall outlet.",
+      "The wall plug of the power cable lies on the floor: plug it back into the wall outlet."
+    ],
+    "power-button": [
+      "The computer gets electricity now, but it does not start by itself. Press the power button on the back of its case."
+    ]
+  }
 }

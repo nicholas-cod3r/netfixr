@@ -37,6 +37,7 @@ vi.mock('./sound/switch-sounds.ts', () => ({
 }))
 
 const ticket = findTicket('no-internet-secretariat')!
+const cableTip = ticket.text.en.hints['patch-cable']!
 const powerTicket = findTicket('computer-does-not-start')!
 const wallTicket = findTicket('broken-wall-cable')!
 const addressTicket = findTicket('wrong-ip-address')!
@@ -110,6 +111,22 @@ describe('the beginning', () => {
     expect((await screen.findByRole('note')).textContent).toContain('tickets are waiting')
   })
 
+  it('needs no tip when the player has already sat down', async () => {
+    vi.useFakeTimers()
+
+    try {
+      setup()
+      await wait(0)
+      fireEvent.click(button('Use PC-04'))
+      await wait(1000)
+      expect(screen.queryByRole('note')).toBeNull()
+      fireEvent.click(button('Tip'))
+      expect(screen.getByRole('note').textContent).toContain('tickets are waiting')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not put the tip in the place of what the player has opened meanwhile', async () => {
     vi.useFakeTimers()
 
@@ -171,8 +188,7 @@ describe('the tickets', () => {
     const text = program().getByRole('article').textContent
     expect(text).toContain(powerTicket.text.en.description)
     expect(text).toContain('Location: Open-plan office')
-    // Help is only in the tip.
-    expect(text).not.toContain(powerTicket.text.en.briefing)
+    expect(text).toContain(powerTicket.text.en.briefing)
     expect(statusOf(powerTicket)).toBe('New')
     await user.click(button('Start working on it'))
     await program().findByText(/^You are working on this ticket/)
@@ -442,10 +458,8 @@ describe('playing', () => {
     const ask = await screen.findByRole('button', { name: 'Tip' })
     expect([screen.queryByRole('note'), ask.getAttribute('aria-expanded')]).toEqual([null, 'false'])
     await user.click(ask)
-    const tip = screen.getByRole('note')
-    expect(tip.textContent).toContain(ticket.text.en.briefing)
-    expect(tip.textContent).toContain(ticket.text.en.hint)
-    await user.click(within(tip).getByText(ticket.text.en.hint))
+    const tip = await screen.findByRole('note')
+    await user.click(within(tip).getByText(cableTip[0]!))
     expect(screen.queryByRole('note')).not.toBeNull()
     // The same press closes it and does what it always does.
     await user.click(button('Server room'))
@@ -453,8 +467,150 @@ describe('playing', () => {
     await screen.findByRole('button', { name: /end 2: loose/ })
 
     await user.click(ask)
-    await user.click(button('Close tip'))
+    await user.click(await screen.findByRole('button', { name: 'Close tip' }))
     expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('gives the exact values only when the player asks for more, and then tells them again', async () => {
+    const { user } = await play()
+    await user.click(button('Tip'))
+    const told = () => [...screen.getByRole('note').querySelectorAll('p')].map((p) => p.textContent)
+    await waitFor(() => expect(told()).toEqual(cableTip.slice(0, 1)))
+    await user.click(button('More precise tip'))
+    await waitFor(() => expect(told()).toEqual(cableTip))
+    expect(screen.queryByRole('button', { name: 'More precise tip' })).toBeNull()
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(cableTip.join('')))
+
+    await user.click(button('Close'))
+    await user.click(button('Tip'))
+    await waitFor(() => expect(told()).toEqual(cableTip))
+    await user.selectOptions(screen.getByRole('combobox'), 'hu')
+    await user.click(button('Tipp'))
+    await waitFor(() => expect(told()).toEqual(ticket.text.hu.hints['patch-cable']))
+  })
+
+  it('shows all the tips for a click with Shift, but only during development and without counting it', async () => {
+    const commands: string[] = []
+
+    const { user } = setup(async (id) => {
+      const session = await openLocalSession(id)
+
+      return {
+        ...session,
+        dispatch: (command) => {
+          commands.push(command.type)
+          return session.dispatch(command)
+        },
+      }
+    })
+
+    await playTicket(user, ticket)
+    const shiftClick = (name: string) => fireEvent.click(button(name), { shiftKey: true })
+    const paragraphs = () => screen.getByRole('note').querySelectorAll('p')
+    shiftClick('Tip')
+    expect(paragraphs()).toHaveLength(Object.values(ticket.text.en.hints).flat().length)
+    expect(paragraphs()[3]!.textContent).toBe(cableTip[1])
+
+    expect(screen.getByRole('heading', { name: ticket.scenario.id })).toBeTruthy()
+
+    expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual(
+      Object.keys(ticket.text.en.hints),
+    )
+
+    expect(screen.queryByRole('button', { name: 'More precise tip' })).toBeNull()
+    shiftClick('Close tip')
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(commands).not.toContain('askHint')
+
+    // The next one is an ordinary tip again.
+    await user.click(button('Tip'))
+    await screen.findByRole('note')
+    expect(paragraphs()).toHaveLength(1)
+    await user.click(button('Close'))
+
+    vi.stubEnv('DEV', false)
+
+    try {
+      shiftClick('Tip')
+      await screen.findByRole('note')
+      expect(paragraphs()).toHaveLength(1)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('gives a tip at a computer too, where Escape puts away first that and then the computer', async () => {
+    const { user } = await play()
+    await user.click(await screen.findByRole('button', { name: 'Use PC-02' }))
+    expect(screen.queryByRole('button', { name: 'Call the technician' })).toBeNull()
+    await user.click(button('Tip'))
+    const tip = await screen.findByRole('note')
+    await user.click(within(tip).getByText(cableTip[0]!))
+    expect(screen.queryByRole('dialog', { name: 'PC-02' })).not.toBeNull()
+    await user.keyboard('x')
+    expect(screen.queryByRole('note')).not.toBeNull()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'PC-02' })).not.toBeNull()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(button('Call the technician')).toBeTruthy()
+  })
+
+  it('tells what comes next when the player has done what the tip was about', async () => {
+    const { user } = await play(powerTicket)
+    const { hints } = powerTicket.text.en
+    await user.click(button('Tip'))
+    expect((await screen.findByRole('note')).textContent).toContain(hints['power-cable']![0])
+    button('Power cable 1, wall plug: loose').focus()
+    await user.keyboard('{Enter}')
+    button('Outlet 1 of E1').focus()
+    await user.keyboard('{Enter}')
+    await screen.findByRole('button', { name: /wall plug: Outlet 1/ })
+
+    await user.click(button('Close tip'))
+    await user.click(button('Tip'))
+    const tip = await screen.findByRole('note')
+    expect(tip.textContent).toContain(hints['power-button']![0])
+    // There is nothing more to tell about that.
+    expect(screen.queryByRole('button', { name: 'More precise tip' })).toBeNull()
+
+    await user.click(button('Power button of PC-01, light off'))
+    await screen.findByRole('button', { name: 'Power button of PC-01, light on' })
+    await user.click(button('Tip'))
+    expect((await screen.findByRole('note')).textContent).toContain(hints.solved![0])
+
+    await user.click(button('Ticket'))
+    await user.click(button('Done'))
+    await isInRoom('it-office')
+    await user.click(button('Tip'))
+    expect((await screen.findByRole('note')).textContent).toContain('choose the next one')
+  })
+
+  it('opens no tip while the server cannot be reached', async () => {
+    const { user } = setup(async (id) => {
+      const session = await openLocalSession(id)
+
+      return {
+        ...session,
+        dispatch: (command) =>
+          command.type === 'askHint'
+            ? Promise.reject(new Error('offline'))
+            : session.dispatch(command),
+      }
+    })
+
+    await playTicket(user, ticket)
+    await user.click(button('Tip'))
+    await screen.findByText(/^No connection to the server/)
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('tells beside the room what the player has to know for the ticket', async () => {
+    const { container } = await play()
+    const content = container.querySelector('#ticket')!.textContent
+    expect(content).toContain(`Good to know ${ticket.text.en.briefing}`)
   })
 
   it.each([
@@ -1059,7 +1215,8 @@ describe('playing', () => {
     expect(lines().some((line) => (line as HTMLInputElement).checked)).toBe(false)
     // The tip takes its place, and the other way round.
     await user.click(button('Tip'))
-    expect([screen.queryByRole('form'), screen.queryByRole('note') !== null]).toEqual([null, true])
+    await screen.findByRole('note')
+    expect(screen.queryByRole('form')).toBeNull()
     await user.click(button('Call the technician'))
     expect([screen.queryByRole('form') !== null, screen.queryByRole('note')]).toEqual([true, null])
     await user.click(button('Call the technician'))

@@ -1,6 +1,6 @@
 {
   "id": "no-free-address",
-  "version": 4,
+  "version": 5,
   "level": 2,
   "roomId": "secretariat",
   "devices": [
@@ -82,5 +82,23 @@
       "deviceId": "pc-02",
       "target": "www.example.com"
     }
+  ],
+  "hints": [
+    { "until": [{ "type": "isOnline", "deviceId": "router-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "pc-02" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-02" }] },
+    { "id": "renew", "until": [{ "type": "hasCurrentAddress", "deviceId": "pc-02" }] },
+    {
+      "id": "router-page",
+      "until": [
+        { "type": "isOpen", "deviceId": "router-01" },
+        { "type": "canReach", "deviceId": "pc-02", "target": "192.168.1.1" }
+      ]
+    },
+    {
+      "id": "range",
+      "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "192.168.1.1" }]
+    },
+    { "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "www.example.com" }] }
   ]
 }

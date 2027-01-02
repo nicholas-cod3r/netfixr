@@ -20,7 +20,7 @@ const forbidInClient = (...patterns) => ({
         {
           group: ['@netfixr/engine'],
           importNamePattern:
-            '^(apply|createInitialState|createLocalSession|replay|isSolved|observe|find.*|GameState|Scenario)$',
+            '^(apply|createInitialState|createLocalSession|replay|isMet|isSolved|observe|find.*|GameState|Scenario)$',
           message: 'The UI may only use GameSession and visible state.',
         },
         ...patterns,

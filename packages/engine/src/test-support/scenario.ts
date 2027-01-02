@@ -151,6 +151,10 @@ export const office: Scenario = {
     patch('c-spare', 'rack', null, null),
   ],
   goals: [{ type: 'canReach', deviceId: 'pc-a', target: '8.8.8.8' }],
+  hints: [
+    { id: 'link', until: [{ type: 'hasLink', deviceId: 'pc-a' }] },
+    { id: 'internet', until: [{ type: 'canReach', deviceId: 'pc-a', target: '8.8.8.8' }] },
+  ],
 }
 
 const inlet: Port = { id: 'ac', label: 'AC', connector: 'inlet' }

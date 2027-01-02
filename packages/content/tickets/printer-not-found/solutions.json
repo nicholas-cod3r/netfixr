@@ -36,5 +36,11 @@
     { "type": "move", "roomId": "open-office" },
     { "type": "removePrinter", "deviceId": "pc-01" },
     { "type": "configurePrinter", "deviceId": "pc-01", "address": "192.168.1.103" }
+  ],
+  "other-computer-first": [
+    { "type": "move", "roomId": "open-office" },
+    { "type": "configurePrinter", "deviceId": "pc-01", "address": "192.168.1.103" },
+    { "type": "move", "roomId": "secretariat" },
+    { "type": "configurePrinter", "deviceId": "pc-02", "address": "192.168.1.103" }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "wrong-ip-address",
-  "version": 6,
+  "version": 7,
   "level": 2,
   "roomId": "secretariat",
   "devices": [
@@ -19,6 +19,19 @@
       "type": "canReach",
       "deviceId": "pc-02",
       "target": "www.example.com"
+    }
+  ],
+  "hints": [
+    { "until": [{ "type": "isOnline", "deviceId": "router-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "pc-02" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-02" }] },
+    {
+      "id": "address",
+      "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "192.168.1.1" }]
+    },
+    {
+      "id": "gateway",
+      "until": [{ "type": "canReach", "deviceId": "pc-02", "target": "www.example.com" }]
     }
   ]
 }

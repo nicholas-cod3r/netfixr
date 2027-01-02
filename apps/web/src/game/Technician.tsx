@@ -100,6 +100,7 @@ interface Props extends FormProps {
 export const Technician = ({ open, onToggle, ...form }: Props) => (
   <Popout
     label={form.t.callTechnician}
+    title={form.t.callTechnician}
     closeLabel={form.t.close}
     className="order"
     open={open}

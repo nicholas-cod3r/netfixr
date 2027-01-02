@@ -6,6 +6,7 @@ import type {
   Device,
   DeviceKind,
   GameState,
+  Hint,
   NetworkInfo,
   OntPhase,
   OperatingSystem,
@@ -137,6 +138,8 @@ export interface VisibleState {
   readonly tools: readonly VisibleTool[]
   /** In any room, as the time passes for all of them. */
   readonly waiting: readonly (WaitingOnt | WaitingPage | WaitingPing | WaitingPrinter)[]
+  /** What the player was told last. Left out until a tip is asked for. */
+  readonly hint?: Hint
 }
 
 const observeDesktop = (state: GameState, device: Device): VisibleDesktop => {
@@ -254,4 +257,5 @@ export const observe = (state: GameState): VisibleState => ({
     ...findWaitingPages(state),
     ...findWaitingPrinters(state),
   ],
+  ...(state.hint ? { hint: state.hint } : {}),
 })

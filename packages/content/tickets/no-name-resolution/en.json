@@ -1,6 +1,19 @@
 {
   "title": "No website opens since the holiday",
-  "description": "\"Hello! I am back from two weeks of holiday, and not a single website opens on my computer (PC-05, in the open-plan office). The cable is plugged in, I have checked it, and my colleague at the other desk has no trouble. What could it be?\"",
-  "briefing": "PC-05 runs Linux. While its owner was away, the old server of the office was taken out of service, and the settings of the other computers were adjusted to that. Close the ticket when websites can be reached from PC-05 again.",
-  "hint": "Open the terminal on PC-05 with its icon on the left. Try \"ping 8.8.8.8\", stop it with Ctrl+C, then try \"ping www.example.com\". The address answers, so the connection is fine. The name does not, because the computer cannot find out which address belongs to it. That is what a DNS server is for. The file /etc/resolv.conf says which one to ask, and \"cat /etc/resolv.conf\" shows what is in it. Compare that with the DNS server of a computer that works, such as PC-01 at the other desk: it runs Windows, where \"ipconfig /all\" in the Command Prompt shows it. To correct the file, type \"sudo nano /etc/resolv.conf\". Without \"sudo\" it cannot be saved, because it belongs to the system. Save it with Ctrl+O and Enter, then leave with Ctrl+X. The command \"help\" lists what else you can use."
+  "description": "\"Hello! I am back from two weeks of holiday, and not a single website opens on my computer ({pc-05}, {open-office.in}). The cable is plugged in, I have checked it, and my colleague at the other desk has no trouble. What could it be?\"",
+  "briefing": "{pc-05} runs Linux. While its owner was away, the old server of the office was taken out of service, and the settings of the other computers were adjusted to that. Close the ticket when websites can be reached from {pc-05} again.",
+  "hints": {
+    "address": [
+      "{pc-05} cannot even reach the address 8.8.8.8 any more, so its IP settings are wrong now. In the terminal \"ip address\" and \"ip route\" show them. It needs an IP address that no other device uses, and the router as the gateway.",
+      "Type these two commands:\nsudo ip address add 192.168.1.25/24 dev eth0\nsudo ip route add default via 192.168.1.1"
+    ],
+    "open-file": [
+      "On {pc-05} ping the address 8.8.8.8, then the name www.example.com. The address answers, the name does not: the connection is fine, but the computer cannot find out which address belongs to the name. That is what a DNS server is for, and its address is in the file /etc/resolv.conf. Open this file for editing. It belongs to the system, so you also need \"sudo\".",
+      "Type this into the terminal of {pc-05}: \"sudo nano /etc/resolv.conf\"."
+    ],
+    "name-server": [
+      "The file has to contain the address of a DNS server that works, but the old server was taken out of service. See which one {pc-01} uses at the other desk: \"Command Prompt\", \"ipconfig /all\". Write that into the file, and save it.",
+      "This has to be in the file: nameserver 192.168.1.1\nSave: Ctrl+O, then Enter\nLeave: Ctrl+X"
+    ]
+  }
 }

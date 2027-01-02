@@ -1,6 +1,11 @@
 {
-  "title": "Nincs internet a titkárságon",
-  "description": "„Jó reggelt! Reggel óta nincs internet a gépemen (PC-02). A nagy irodában a kolléga rendesen tud dolgozni. Rá tudna nézni valaki?”",
+  "title": "Nincs internet {secretariat.in}",
+  "description": "„Jó reggelt! Reggel óta nincs internet a gépemen ({pc-02}). {open-office.in} a kolléga rendesen tud dolgozni. Rá tudna nézni valaki?”",
   "briefing": "A router címét a hátoldalán találod. Az internetkapcsolatot a 8.8.8.8 cím pingelésével ellenőrizheted. Akkor zárd le a jegyet, ha meggyőződtél róla, hogy minden működik.",
-  "hint": "Kövesd végig a kábel útját a számítógéptől a fali aljzaton és a patch panelen át a switchig. A két végén az azonos felirat ugyanazt a vonalat jelöli. Ahol a kapcsolatjelző lámpa nem világít, ott valahol megszakad az út."
+  "hints": {
+    "patch-cable": [
+      "Kövesd végig a {pc-02} vonalát: a géptől a fali aljzatig, onnan a falban {server-room.into}, a patch panelig, végül a switchig. Az azonos felirat a két végén ugyanazt a vonalat jelöli. Ahol a kapcsolatjelző lámpa nem világít, ott megszakad az út.",
+      "{server-room.in} a patch panel W3-as portjából induló kábel másik vége nincs bedugva: dugd a switch egyik szabad portjába."
+    ]
+  }
 }

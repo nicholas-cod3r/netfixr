@@ -1,6 +1,6 @@
 {
   "id": "printer-not-found",
-  "version": 1,
+  "version": 2,
   "level": 2,
   "roomId": "secretariat",
   "devices": [
@@ -47,6 +47,34 @@
       "type": "canPrint",
       "deviceId": "pc-02",
       "printerId": "printer-01"
+    }
+  ],
+  "hints": [
+    { "until": [{ "type": "isOnline", "deviceId": "router-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "printer-01" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "printer-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "pc-01" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-01" }] },
+    { "until": [{ "type": "isRunning", "deviceId": "pc-02" }] },
+    { "until": [{ "type": "hasLink", "deviceId": "pc-02" }] },
+    {
+      "id": "restart-printer",
+      "until": [{ "type": "hasCurrentAddress", "deviceId": "printer-01" }]
+    },
+    {
+      "id": "printer-address",
+      "until": [
+        { "type": "canPrint", "deviceId": "pc-01", "printerId": "printer-01" },
+        { "type": "canPrint", "deviceId": "pc-02", "printerId": "printer-01" }
+      ]
+    },
+    {
+      "id": "pc-01",
+      "until": [{ "type": "canPrint", "deviceId": "pc-01", "printerId": "printer-01" }]
+    },
+    {
+      "id": "pc-02",
+      "until": [{ "type": "canPrint", "deviceId": "pc-02", "printerId": "printer-01" }]
     }
   ]
 }

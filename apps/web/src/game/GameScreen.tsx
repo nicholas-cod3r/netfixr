@@ -2,11 +2,12 @@ import type { TicketText } from '@netfixr/content'
 import type {
   DeviceKind,
   GameSession,
+  HintLevel,
   OperatingSystem,
   VisibleDevice,
   VisibleState,
 } from '@netfixr/engine'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import type { PlugSpots } from '../cabling/cabling.ts'
 import { RouterScreen } from '../browser/RouterScreen.tsx'
 import { BootMenu } from '../desktop/BootMenu.tsx'
@@ -38,6 +39,7 @@ import { TicketDrawer } from '../tickets/TicketDrawer.tsx'
 import type { TicketSelection } from '../tickets/TicketProgram.tsx'
 import { HomeIcon } from '../ui/HomeIcon.tsx'
 import { usePressOutside } from '../ui/use-press-outside.ts'
+import { AllHints } from './AllHints.tsx'
 import { Hint } from './Hint.tsx'
 import { NoticeText } from './NoticeText.tsx'
 import { Technician } from './Technician.tsx'
@@ -58,6 +60,25 @@ interface ActiveTicket {
   readonly text: TicketText
   /** It has been solved. */
   readonly closed: boolean
+}
+
+/** The tip for the player, and what there is still to tell about the same. */
+const findHint = (
+  ticket: ActiveTicket | null,
+  hint: VisibleState['hint'],
+  t: Messages,
+): { readonly texts: readonly string[]; readonly next?: string | undefined } => {
+  if (!ticket || ticket.closed) {
+    return { texts: [ticket ? t.closedHint : t.welcome] }
+  }
+
+  // Nothing until the player asks.
+  if (!hint) {
+    return { texts: [] }
+  }
+
+  const levels = ticket.text.hints[hint.stepId]!
+  return { texts: levels.slice(0, hint.level), next: levels[hint.level] }
 }
 
 interface Props {
@@ -141,7 +162,16 @@ export const GameScreen = ({
   const [toolsOpen, setToolsOpen] = useState(false)
   /** They open in the same place, so only one at a time. */
   const [help, setHelp] = useState<'hint' | 'technician' | null>(null)
+  /** Only during development: the card shows all the tips of the ticket. */
+  const [allHints, setAllHints] = useState(false)
   const isBeginning = ticket === null
+
+  /** The player who has already sat down somewhere has found out what to do. */
+  const welcome = useEffectEvent(() => {
+    if (!used) {
+      setHelp((current) => current ?? 'hint')
+    }
+  })
 
   // Not at once, so that the player can see where it comes from.
   useEffect(() => {
@@ -149,7 +179,7 @@ export const GameScreen = ({
       return
     }
 
-    const timer = setTimeout(() => setHelp((current) => current ?? 'hint'), WELCOME_DELAY)
+    const timer = setTimeout(welcome, WELCOME_DELAY)
     return () => clearTimeout(timer)
   }, [isBeginning])
 
@@ -211,6 +241,27 @@ export const GameScreen = ({
     setUsed(roomId, computerId)
     void goTo(roomId)
   })
+
+  const hint = findHint(ticket, view.hint, t)
+  const listed = allHints ? ticket : null
+
+  const askHint = (level: HintLevel) => game.run({ type: 'askHint', level })
+
+  /** During a ticket the game decides what to tell, so the card opens only when that has arrived. */
+  const toggleHint = async (): Promise<void> => {
+    setHelp(null)
+
+    if (help !== 'hint' && (!ticket || ticket.closed || (await askHint(1)))) {
+      setAllHints(false)
+      setHelp((current) => current ?? 'hint')
+    }
+  }
+
+  /** Makes checking the texts easier. The game is not asked, so it does not count as a tip. */
+  const toggleAllHints = (): void => {
+    setHelp(help === 'hint' && allHints ? null : 'hint')
+    setAllHints(true)
+  }
 
   /** What had the focus before the monitor took it. */
   const opener = useRef<HTMLElement | null>(null)
@@ -476,25 +527,6 @@ export const GameScreen = ({
                 }
               }}
             />
-            <div className="help">
-              <Technician
-                key={view.currentRoomId}
-                devices={view.devices}
-                open={help === 'technician'}
-                t={t}
-                onToggle={() => setHelp(help === 'technician' ? null : 'technician')}
-                onOrder={(order) => {
-                  setHelp(null)
-                  void game.run(order)
-                }}
-              />
-              <Hint
-                texts={ticket ? [ticket.text.briefing, ticket.text.hint] : [t.welcome]}
-                open={help === 'hint'}
-                t={t}
-                onToggle={() => setHelp(help === 'hint' ? null : 'hint')}
-              />
-            </div>
           </div>
         </div>
         {used && (
@@ -515,6 +547,42 @@ export const GameScreen = ({
             {renderUsed(used)}
           </Monitor>
         )}
+        <div className="help">
+          {/* Called to the room, not to a computer. */}
+          {!used && (
+            <Technician
+              key={view.currentRoomId}
+              devices={view.devices}
+              open={help === 'technician'}
+              t={t}
+              onToggle={() => setHelp(help === 'technician' ? null : 'technician')}
+              onOrder={(order) => {
+                setHelp(null)
+                void game.run(order)
+              }}
+            />
+          )}
+          <Hint
+            title={listed ? listed.id : t.openHint}
+            open={help === 'hint'}
+            t={t}
+            onToggle={(click) => {
+              if (import.meta.env.DEV && ticket && click?.shiftKey) {
+                toggleAllHints()
+              } else {
+                void toggleHint()
+              }
+            }}
+            next={listed ? undefined : hint.next}
+            onMore={() => askHint(2)}
+          >
+            {listed ? (
+              <AllHints hints={listed.text.hints} />
+            ) : (
+              hint.texts.map((text) => <p key={text}>{text}</p>)
+            )}
+          </Hint>
+        </div>
       </main>
     </>
   )

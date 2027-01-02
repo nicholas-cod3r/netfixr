@@ -118,6 +118,7 @@ export const createRoomSounds = (): RoomSounds => {
         case 'restart':
         case 'startSystem':
         case 'callTechnician':
+        case 'askHint':
           return
         case 'discardPages':
           playBin()

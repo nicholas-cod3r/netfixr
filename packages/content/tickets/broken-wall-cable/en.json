@@ -1,6 +1,11 @@
 {
   "title": "No internet since the whiteboard was put up",
-  "description": "\"Hello! A whiteboard was put up in the open-plan office yesterday afternoon. They drilled into the wall for it, and I have had no internet since (PC-01). I looked at the cables and they are all plugged in. Could you find out what is wrong?\"",
-  "briefing": "Close the ticket when PC-01 has an internet connection again.",
-  "hint": "The cable tester is among the tools. Plug one end of the line into its MASTER half and the other end into the REMOTE half, even if they are in different rooms. The lamps 1 to 8 light up one after the other, and the lamp of a broken wire stays dark. A technician can replace the cable inside the wall if you tell which line it is and what is wrong with it. Two separate lines run to the wall socket of PC-01."
+  "description": "\"Hello! A whiteboard was put up {open-office.in} yesterday afternoon. They drilled into the wall for it, and I have had no internet since ({pc-01}). I looked at the cables and they are all plugged in. Could you find out what is wrong?\"",
+  "briefing": "Close the ticket when {pc-01} has an internet connection again.",
+  "hints": {
+    "wall-cable": [
+      "Everything is plugged in, so the drilling may have damaged the cable inside the wall. Measure it with the cable tester, which is among the tools. Pull the cable of {pc-01} out of the computer and plug it into one half of the tester, and {server-room.in} move the cable that comes from W1 from the switch to the other half. The lamp of a broken wire stays dark.",
+      "Wire 3 of the line W1 is broken. Click \"Call the technician\", choose W1 and \"Broken wire\", then plug everything back into its place. Or use the other line of the wall socket instead, W2."
+    ]
+  }
 }

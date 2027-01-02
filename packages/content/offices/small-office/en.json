@@ -1,9 +1,46 @@
 {
   "rooms": {
-    "it-office": "My office",
-    "secretariat": "Secretariat",
-    "open-office": "Open-plan office",
-    "manager-office": "Manager's office",
-    "server-room": "Server room"
+    "it-office": {
+      "name": "My office",
+      "in": "in your own office",
+      "into": "into your own office"
+    },
+    "secretariat": {
+      "name": "Secretariat",
+      "in": "in the secretariat",
+      "into": "into the secretariat"
+    },
+    "open-office": {
+      "name": "Open-plan office",
+      "in": "in the open-plan office",
+      "into": "into the open-plan office"
+    },
+    "manager-office": {
+      "name": "Manager's office",
+      "in": "in the manager's office",
+      "into": "into the manager's office"
+    },
+    "server-room": {
+      "name": "Server room",
+      "in": "in the server room",
+      "into": "into the server room"
+    }
+  },
+  "hints": {
+    "isOnline": [
+      "The whole office has lost its internet connection. Check {server-room.in} whether the router, the switch and {ont-01} get electricity, and whether all of their cables are plugged in. The IP address of the router has to be the one that is printed on its rear."
+    ],
+    "isRunning": [
+      "{device} is not running. Check whether both ends of its power cable are plugged in, then turn it on."
+    ],
+    "hasLink": [
+      "{device} is not connected to the network. Follow its line through the wall socket, then {server-room.in} through the patch panel to the switch: where a link light is dark, something is missing."
+    ],
+    "canReach": [
+      "{device} is connected to the network, but it cannot reach the internet, because its network settings are wrong. Compare them with those of a computer that works."
+    ],
+    "solved": [
+      "Everything works, so you can close the ticket: open \"Ticket\" on the right side of the room, and click \"Done\"."
+    ]
   }
 }

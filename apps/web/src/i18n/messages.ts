@@ -43,7 +43,13 @@ export interface Messages {
   readonly done: string
   /** The first thing to read: where the tickets are. */
   readonly welcome: string
+  /** Above what the player has to know for a ticket. */
+  readonly briefing: string
+  /** The tip after a ticket: where the next one is. */
+  readonly closedHint: string
   readonly openHint: string
+  /** Asks for the exact values as well. */
+  readonly moreHint: string
   readonly closeHint: string
   readonly close: string
   readonly showRear: string

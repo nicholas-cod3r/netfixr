@@ -1,6 +1,22 @@
 {
   "title": "Nobody can print",
-  "description": "\"Good morning! Since yesterday nobody has been able to print, neither me (PC-02) nor my colleague in the open-plan office (PC-01). Nothing comes out, although the printer is on and has paper in it. A colleague was pressing the buttons on its screen yesterday, maybe that matters. I have a pile of letters to send today, please help!\"",
-  "briefing": "The computers of this office have fixed IP addresses. The router gives addresses too, but only to the phones, and to anything else that asks for one. The computers find the printer by its IP address, which is set on each of them. Close the ticket when both PC-01 and PC-02 can print.",
-  "hint": "Look at the printer on PC-02 first: open the Settings from the Start menu, then \"Bluetooth & devices\" and \"Printers & scanners\". \"Offline\" means that no printer answers at the IP address shown there. Compare this address with the one on the small screen of the printer. They are different, because the printer is set to automatic, so the router has given it a new address. There are several ways to bring them together. You can click the screen of the printer, and set the old address, 192.168.1.30, by hand, with the subnet mask 255.255.255.0 and the gateway 192.168.1.1. Or you can leave it on automatic, and have the router always give it the old address: open 192.168.1.1 in the web browser of a computer, and add a reservation with the MAC address of the printer. The printer asks for an address only when it starts, so turn it off and on again after that. Or you can type the new address on every computer that prints, but the router may give the printer another one some day, and then it all starts again. In the end, print a test page from both computers. What could not be printed before is waiting on the computer, and comes out by itself."
+  "description": "\"Good morning! Since yesterday nobody has been able to print, neither me ({pc-02}) nor my colleague {open-office.in} ({pc-01}). Nothing comes out, although the printer is on and has paper in it. A colleague was pressing the buttons on its screen yesterday, maybe that matters. I have a pile of letters to send today, please help!\"",
+  "briefing": "The computers of this office have fixed IP addresses. The router gives addresses too, but only to the phones, and to anything else that asks for one. The computers find the printer by its IP address, which is set on each of them. Close the ticket when both {pc-01} and {pc-02} can print.",
+  "hints": {
+    "restart-printer": [
+      "By now the router would give the printer another address than the one on its screen, but the printer asks for an address only when it starts. Turn it off, then on again."
+    ],
+    "printer-address": [
+      "The computers find the printer by its IP address. See on {pc-02} at which one: \"Settings\", \"Bluetooth & devices\", \"Printers & scanners\". Compare it with the one on the small screen of the printer. The two have to be the same: either give the printer its old address back, or change it on the computers to the new one.",
+      "Click the screen of the printer, then \"Network settings\", and set the old address by hand:\nIP address: 192.168.1.30\nSubnet mask: 255.255.255.0\nGateway: 192.168.1.1"
+    ],
+    "pc-01": [
+      "The other computer can print now, but {pc-01} cannot yet. There, too, the address has to be the one on the screen of the printer.",
+      "On {pc-01}: \"Settings\", \"Bluetooth & devices\", \"Printers & scanners\", \"Change\", and type the new address of the printer: 192.168.1.103."
+    ],
+    "pc-02": [
+      "The other computer can print now, but {pc-02} cannot yet. There, too, the address has to be the one on the screen of the printer.",
+      "On {pc-02}: \"Settings\", \"Bluetooth & devices\", \"Printers & scanners\", \"Change\", and type the new address of the printer: 192.168.1.103."
+    ]
+  }
 }

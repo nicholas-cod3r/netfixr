@@ -157,5 +157,68 @@
     },
     { "type": "pressPower", "deviceId": "pc-03" },
     { "type": "configurePrinter", "deviceId": "pc-03", "address": "192.168.1.30" }
+  ],
+  "gateway-forgotten": [
+    { "type": "move", "roomId": "manager-office" },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 0,
+      "port": { "deviceId": "outlet-04", "portId": "outlet-1" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "power-6",
+      "end": 1,
+      "port": { "deviceId": "pc-03", "portId": "ac" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 0,
+      "port": { "deviceId": "pc-03", "portId": "lan" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-6",
+      "end": 1,
+      "port": { "deviceId": "socket-03", "portId": "front-1" }
+    },
+    { "type": "move", "roomId": "server-room" },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 0,
+      "port": { "deviceId": "panel-01", "portId": "front-5" }
+    },
+    {
+      "type": "plugCable",
+      "cableId": "patch-7",
+      "end": 1,
+      "port": { "deviceId": "switch-01", "portId": "port-4" }
+    },
+    { "type": "move", "roomId": "manager-office" },
+    { "type": "pressPower", "deviceId": "pc-03" },
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-03",
+      "automatic": false,
+      "ip": "192.168.1.23",
+      "mask": "255.255.255.0",
+      "gateway": "",
+      "preferredDns": "192.168.1.1",
+      "alternateDns": ""
+    },
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-03",
+      "automatic": false,
+      "ip": "192.168.1.23",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "preferredDns": "192.168.1.1",
+      "alternateDns": ""
+    },
+    { "type": "configurePrinter", "deviceId": "pc-03", "address": "192.168.1.30" }
   ]
 }

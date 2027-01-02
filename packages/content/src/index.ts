@@ -26,17 +26,10 @@ import noPrinterTicket from '../tickets/printer-not-found/ticket.json' with { ty
 import wrongIpEn from '../tickets/wrong-ip-address/en.json' with { type: 'json' }
 import wrongIpHu from '../tickets/wrong-ip-address/hu.json' with { type: 'json' }
 import wrongIpTicket from '../tickets/wrong-ip-address/ticket.json' with { type: 'json' }
-import {
-  buildIdle,
-  buildTicket,
-  officeSchema,
-  officeTextSchema,
-  ticketTextSchema,
-  type TicketData,
-  type TicketText,
-} from './schema.ts'
+import { buildIdle, buildTicket, officeSchema, type TicketData } from './schema.ts'
+import { buildText, readRoomNames, type TicketText } from './text.ts'
 
-export type { TicketText } from './schema.ts'
+export type { TicketText } from './text.ts'
 
 export const locales = ['en', 'hu'] as const
 export type Locale = (typeof locales)[number]
@@ -56,16 +49,22 @@ const officeTexts: Texts = { en: officeEn, hu: officeHu }
 /** What the tickets have in common. */
 export const office = {
   home: officeSchema.parse(officeData).home,
-  roomNames: inEveryLanguage((locale) => officeTextSchema.parse(officeTexts[locale]).rooms),
+  roomNames: inEveryLanguage((locale) => readRoomNames(officeTexts[locale])),
 }
 
 /** For looking around before the first ticket is started. */
 export const idleScenario = buildIdle(officeData)
 
-const load = (ticket: unknown, texts: Texts): Ticket => ({
-  ...buildTicket(officeData, ticket),
-  text: inEveryLanguage((locale) => ticketTextSchema.parse(texts[locale])),
-})
+const load = (ticket: unknown, texts: Texts): Ticket => {
+  const data = buildTicket(officeData, ticket)
+
+  return {
+    ...data,
+    text: inEveryLanguage((locale) =>
+      buildText(data.scenario, locale, officeTexts[locale], texts[locale]),
+    ),
+  }
+}
 
 /** In the order in which they are offered to the player. */
 export const tickets: readonly Ticket[] = [

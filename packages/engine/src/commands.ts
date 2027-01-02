@@ -3,11 +3,13 @@ import { findOpenRouter, isRouter } from './browser.ts'
 import { isComputer, withDefaultSystem, withOtherSystem } from './computer.ts'
 import { dropAddress, settleAddresses } from './dhcp.ts'
 import { canWrite, readDnsServers, RESOLV_CONF } from './files.ts'
+import { askHint } from './hints.ts'
 import type {
   Cable,
   CableEnd,
   Device,
   GameState,
+  HintLevel,
   OperatingSystem,
   PortRef,
   WaitingOnt,
@@ -111,6 +113,8 @@ export type Command =
       readonly port: PortRef
       readonly fault: LineFault
     }
+  /** Asks what to do next. Only the second level tells the exact values. */
+  | { readonly type: 'askHint'; readonly level: HintLevel }
 
 export type CommandError =
   | 'unknownRoom'
@@ -585,6 +589,9 @@ const change = (state: GameState, command: Command): Result<GameState, CommandEr
 
       return ok(withCable(state, cable, { ...cable, brokenWires: [] }))
     }
+
+    case 'askHint':
+      return ok(askHint(state, command.level))
   }
 }
 

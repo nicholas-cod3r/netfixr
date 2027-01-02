@@ -1,6 +1,11 @@
 {
   "title": "Nincs internet, mióta felszerelték a táblát",
-  "description": "„Szia! Tegnap délután felszereltek egy táblát a nagy irodában. Ehhez fúrtak a falba, és azóta nincs internetem (PC-01). Megnéztem a kábeleket, mind be van dugva. Ki tudnád deríteni, mi a baj?”",
-  "briefing": "Akkor zárd le a jegyet, ha a PC-01-nek újra van internetkapcsolata.",
-  "hint": "A kábeltesztert az Eszközök között találod. A vonal egyik végét a MASTER, a másikat a REMOTE felébe dugd, akkor is, ha két külön szobában vannak. Az 1–8. lámpa sorban felvillan, a szakadt ér lámpája sötét marad. A falban futó kábelt a szerelő tudja kicserélni, ha megmondod neki, melyik vonalnak mi a baja. A PC-01 fali aljzatához két külön vonal vezet."
+  "description": "„Szia! Tegnap délután felszereltek egy táblát {open-office.in}. Ehhez fúrtak a falba, és azóta nincs internetem ({pc-01}). Megnéztem a kábeleket, mind be van dugva. Ki tudnád deríteni, mi a baj?”",
+  "briefing": "Akkor zárd le a jegyet, ha a {pc-01}-nek újra van internetkapcsolata.",
+  "hints": {
+    "wall-cable": [
+      "Minden be van dugva, tehát a falban futó kábel sérülhetett meg a fúráskor. Mérd meg a kábelteszterrel, az Eszközök között találod. A {pc-01} kábelét a gépből dugd át a teszter egyik felébe, {server-room.in} pedig a W1-ből jövő kábelt a switchből a másik felébe. A szakadt ér lámpája sötét marad.",
+      "A W1-es vonal 3-as ere szakadt. Kattints a „Szerelő hívása” gombra, válaszd a W1-et és a „Szakadt ér” lehetőséget, aztán dugj vissza mindent a helyére. Vagy használd helyette az aljzat másik vonalát, a W2-t."
+    ]
+  }
 }

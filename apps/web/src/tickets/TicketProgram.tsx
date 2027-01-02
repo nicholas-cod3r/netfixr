@@ -1,6 +1,7 @@
 import type { Locale, Ticket } from '@netfixr/content'
 import { useRef, useState } from 'react'
 import type { Messages } from '../i18n/messages.ts'
+import { Briefing } from './Briefing.tsx'
 import { RestartQuestion } from './RestartQuestion.tsx'
 
 /** `active` is the one in whose office the player is, `started` one that waits for the player. */
@@ -127,6 +128,7 @@ export const TicketProgram = ({
           <h3>{selected.text[locale].title}</h3>
           <p className="ticket-place">{t.ticketPlace(roomNames[selected.roomId]!)}</p>
           <p>{selected.text[locale].description}</p>
+          <Briefing text={selected.text[locale].briefing} t={t} />
           {renderActions(selected)}
         </article>
       ) : (

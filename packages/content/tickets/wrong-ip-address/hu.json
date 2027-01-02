@@ -1,6 +1,15 @@
 {
   "title": "Nincs internet, mióta visszakerült a gép",
-  "description": "„Szia! Az elmúlt hónapban a másik irodánkban dolgoztam, és a gépemet (PC-02) is magammal vittem. Ma reggel visszahoztam, mindent bedugtam, de nincs internet. Ott tökéletesen működött. Tudsz segíteni?”",
-  "briefing": "Ebben az irodában a gépeknek rögzített IP-címük van, amelyet mindegyiken be kell állítani. Minden gépnek saját cím kell. Akkor zárd le a jegyet, ha a PC-02-nek újra van internetkapcsolata.",
-  "hint": "A kapcsolatjelző lámpa világít, tehát a kábellel nincs baj. A PC-02 tálcájának jobb szélén a hálózat ikonra kattintva eljutsz a hálózati beállításokhoz. Hasonlítsd össze őket egy működő gépével: ilyen a PC-01 a nagy irodában. A 255.255.255.0 alhálózati maszk azt jelenti, hogy az IP-cím első három száma az iroda minden eszközén azonos, és csak az utolsó különbözik. Az átjáró (gateway) a router, ezért az mindenkinél ugyanaz. A DNS-szerver maradhat, ami volt: kint van az interneten, ezért bárhonnan használható. A PC-01-ről indított ping megmutatja, foglalt-e már egy cím: a szabad cím nem válaszol."
+  "description": "„Szia! Az elmúlt hónapban a másik irodánkban dolgoztam, és a gépemet ({pc-02}) is magammal vittem. Ma reggel visszahoztam, mindent bedugtam, de nincs internet. Ott tökéletesen működött. Tudsz segíteni?”",
+  "briefing": "Ebben az irodában a gépeknek rögzített IP-címük van, amelyet mindegyiken be kell állítani. Minden gépnek saját cím kell. Akkor zárd le a jegyet, ha a {pc-02}-nek újra van internetkapcsolata.",
+  "hints": {
+    "address": [
+      "A kábellel nincs baj, mert a kapcsolatjelző lámpa világít. A {pc-02}-n viszont még a másik iroda hálózati beállításai vannak. Nyisd meg őket a tálca hálózat ikonjáról, és hasonlítsd össze egy működő gépével, például a {pc-01}-ével {open-office.in}. Az IP-cím első három száma itt minden eszközön ugyanaz, az utolsó mindegyiken más.",
+      "IP-cím: 192.168.1.22 (szabad)\nAlhálózati maszk: 255.255.255.0\nÁtjáró: 192.168.1.1\nA DNS-szerver maradhat."
+    ],
+    "gateway": [
+      "A {pc-02} már eléri az iroda többi eszközét, az internetet viszont még nem. Ahhoz jó átjáró és működő DNS-szerver is kell: nézd meg egy működő gépen, mi van beállítva.",
+      "Átjáró: 192.168.1.1\nDNS-szerver: 192.168.1.1"
+    ]
+  }
 }

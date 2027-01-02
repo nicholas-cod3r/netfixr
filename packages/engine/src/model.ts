@@ -253,6 +253,16 @@ export interface WaitingOnt {
   readonly phase: 'starting' | 'registering'
 }
 
+/** How much of a tip the player has been given: the way to go, and then also the exact values. */
+export type HintLevel = 1 | 2
+
+/** What the player has been told. */
+export interface Hint {
+  /** One of the steps of the scenario, or `SOLVED`. */
+  readonly stepId: string
+  readonly level: HintLevel
+}
+
 export interface GameState {
   readonly rooms: readonly Room[]
   readonly currentRoomId: string
@@ -275,6 +285,13 @@ export interface GameState {
   readonly sentPages: Readonly<Record<string, number>>
   /** The pages that lie on each printer, the last one on top: the names of the computers on them. */
   readonly printedPages: Readonly<Record<string, readonly string[]>>
+  /** As in the scenario. They tell what the player should do next. */
+  readonly goals: readonly Goal[]
+  readonly hints: readonly HintStep[]
+  /** How much the player has been told about each step so far. */
+  readonly hintLevels: Readonly<Record<string, HintLevel>>
+  /** The last one of these. */
+  readonly hint?: Hint
 }
 
 export type Goal =
@@ -288,6 +305,32 @@ export type Goal =
   /** What the computer prints comes out of that printer. */
   | { readonly type: 'canPrint'; readonly deviceId: string; readonly printerId: string }
 
+/** What can be said about the office. The goals are some of these, the others are only for the tips. */
+export type Condition =
+  | Goal
+  /** It gets electricity, also if it is turned off. */
+  | { readonly type: 'hasPower'; readonly deviceId: string }
+  | { readonly type: 'hasLink'; readonly deviceId: string }
+  /** There is a cable in the port, and the other end of the cable is plugged in as well. */
+  | { readonly type: 'isConnected'; readonly deviceId: string; readonly portId: string }
+  /** No wire of the cable is interrupted. */
+  | { readonly type: 'isSound'; readonly cableId: string }
+  /** The router gives internet to the office, at the address that is printed on it. */
+  | { readonly type: 'isOnline'; readonly deviceId: string }
+  /** The page of the router is open in a browser. */
+  | { readonly type: 'isOpen'; readonly deviceId: string }
+  /** The file is open on the command line of the computer, by somebody who may change it. */
+  | { readonly type: 'isEditing'; readonly deviceId: string; readonly path: string }
+  /** If the device asked for an address again, it would get the one that it has. */
+  | { readonly type: 'hasCurrentAddress'; readonly deviceId: string }
+
+/** Something that the player has to do. */
+export interface HintStep {
+  readonly id: string
+  /** It is done as soon as any of these is true. */
+  readonly until: readonly Condition[]
+}
+
 export interface Scenario {
   readonly id: string
   readonly version: number
@@ -298,6 +341,11 @@ export interface Scenario {
   readonly devices: readonly Device[]
   readonly cables: readonly Cable[]
   readonly goals: readonly Goal[]
+  /**
+   * In the order in which the player should do them. Every goal needs a step that is done by nothing
+   * else, so that there is always something to say until the ticket is solved.
+   */
+  readonly hints: readonly HintStep[]
 }
 
 export const createInitialState = (scenario: Scenario): GameState =>
@@ -320,6 +368,9 @@ export const createInitialState = (scenario: Scenario): GameState =>
         waitingPages: {},
         sentPages: {},
         printedPages: {},
+        goals: scenario.goals,
+        hints: scenario.hints,
+        hintLevels: {},
       }),
     ),
   )

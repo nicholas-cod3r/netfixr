@@ -1,6 +1,14 @@
 {
   "title": "Nem indul a számítógép",
-  "description": "„Szia! Ma reggel nem indul a gépem (PC-01, a nagy irodában). Nyomom a bekapcsológombot, de nem történik semmi. Tegnap, amikor hazamentem, még működött, utána jött a takarítás. Tudnál segíteni?”",
+  "description": "„Szia! Ma reggel nem indul a gépem ({pc-01}, {open-office.in}). Nyomom a bekapcsológombot, de nem történik semmi. Tegnap, amikor hazamentem, még működött, utána jött a takarítás. Tudnál segíteni?”",
   "briefing": "A bekapcsológomb a számítógépház hátlapján van. Akkor zárd le a jegyet, ha a gép újra fut.",
-  "hint": "Egy gép csak akkor indul, ha áramot kap. Kövesd végig a tápkábelét a gép hátuljától a konnektorig."
+  "hints": {
+    "power-cable": [
+      "Egy gép csak akkor indul, ha áramot kap. Kövesd végig a {pc-01} tápkábelét a gép hátuljától a fali konnektorig.",
+      "A tápkábel villásdugója kihúzva fekszik a padlón: dugd vissza a fali konnektorba."
+    ],
+    "power-button": [
+      "A gép már kap áramot, de magától nem indul el. Nyomd meg a bekapcsológombot a gépház hátlapján."
+    ]
+  }
 }

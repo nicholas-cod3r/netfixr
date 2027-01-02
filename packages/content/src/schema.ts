@@ -1,4 +1,12 @@
-import { connectorFor, connectorOf, isComputer, isTool, type Scenario } from '@netfixr/engine'
+import {
+  connectorFor,
+  connectorOf,
+  isComputer,
+  isTool,
+  SOLVED,
+  type Condition,
+  type Scenario,
+} from '@netfixr/engine'
 import { z } from 'zod'
 
 const id = z.string().min(1)
@@ -97,6 +105,36 @@ export const officeSchema = z.strictObject({
   ),
 })
 
+const goalSchemas = [
+  z.strictObject({ type: z.literal('isRunning'), deviceId: id }),
+  z.strictObject({
+    type: z.literal('canReach'),
+    deviceId: id,
+    target: z.ipv4().or(z.hostname()),
+  }),
+  z.strictObject({ type: z.literal('canPrint'), deviceId: id, printerId: id }),
+] as const
+
+const conditionSchema = z.discriminatedUnion('type', [
+  ...goalSchemas,
+  z.strictObject({ type: z.literal('hasPower'), deviceId: id }),
+  z.strictObject({ type: z.literal('hasLink'), deviceId: id }),
+  z.strictObject({ type: z.literal('isConnected'), deviceId: id, portId: id }),
+  z.strictObject({ type: z.literal('isSound'), cableId: id }),
+  z.strictObject({ type: z.literal('isOnline'), deviceId: id }),
+  z.strictObject({ type: z.literal('isOpen'), deviceId: id }),
+  z.strictObject({ type: z.literal('isEditing'), deviceId: id, path: z.string().startsWith('/') }),
+  z.strictObject({ type: z.literal('hasCurrentAddress'), deviceId: id }),
+])
+
+/**
+ * Something that the player has to do. Without an id it has a single condition, for which the office has
+ * a tip that suits every ticket.
+ */
+const hintSchema = z
+  .strictObject({ id: id.optional(), until: z.array(conditionSchema).min(1) })
+  .refine((step) => step.id !== undefined || step.until.length === 1, 'a hint needs an id')
+
 const ticketSchema = z.strictObject({
   id,
   /** Raise it whenever the ticket changes, so that old saves are recognised. The office has its own. */
@@ -130,23 +168,29 @@ const ticketSchema = z.strictObject({
       }),
     )
     .default([]),
-  goals: z
-    .array(
-      z.discriminatedUnion('type', [
-        z.strictObject({ type: z.literal('isRunning'), deviceId: id }),
-        z.strictObject({
-          type: z.literal('canReach'),
-          deviceId: id,
-          target: z.ipv4().or(z.hostname()),
-        }),
-        z.strictObject({ type: z.literal('canPrint'), deviceId: id, printerId: id }),
-      ]),
-    )
-    .min(1),
+  goals: z.array(z.discriminatedUnion('type', goalSchemas)).min(1),
+  /** In the order in which the player should do them. */
+  hints: z.array(hintSchema).min(1),
 })
 
 const duplicates = (values: readonly string[]): string[] =>
   values.filter((value, index) => values.indexOf(value) !== index)
+
+/** The schema puts the fields in the same order, however they are written. */
+const isSame = (a: Condition, b: Condition): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** The id of a step that has none of its own, because its text comes from the office. */
+export const sharedIdOf = (condition: Condition): string =>
+  `${condition.type}:${condition.type === 'isSound' ? condition.cableId : condition.deviceId}`
+
+/** Without these there could be a moment when the game has nothing to say, or something wrong. */
+const findHintErrors = ({ goals, hints }: Scenario): readonly string[] => [
+  ...duplicates(hints.map(({ id }) => id)).map((value) => `duplicate hint ${value}`),
+  ...(hints.some(({ id }) => id === SOLVED) ? [`hint ${SOLVED}: this id is reserved`] : []),
+  ...goals
+    .filter((goal) => !hints.some(({ until }) => until.length === 1 && isSame(until[0]!, goal)))
+    .map((goal) => `goal ${goal.type} ${goal.deviceId}: no hint is for this alone`),
+]
 
 /** Mistakes that a ticket author can easily make and that the engine would silently misinterpret. */
 export const findReferenceErrors = (scenario: Scenario): string[] => {
@@ -249,15 +293,39 @@ export const findReferenceErrors = (scenario: Scenario): string[] => {
     errors.push(`port ${value} has more than one cable`)
   }
 
-  for (const goal of scenario.goals) {
-    const used = goal.type === 'canPrint' ? [goal.deviceId, goal.printerId] : [goal.deviceId]
+  const requireKnown = (user: string, condition: Condition): void => {
+    if (condition.type === 'isSound') {
+      if (!scenario.cables.some((cable) => cable.id === condition.cableId)) {
+        errors.push(`${user}: unknown cable ${condition.cableId}`)
+      }
 
-    for (const deviceId of used.filter((item) => !devices.has(item))) {
-      errors.push(`goal: unknown device ${deviceId}`)
+      return
+    }
+
+    const { deviceId } = condition
+    const used = condition.type === 'canPrint' ? [deviceId, condition.printerId] : [deviceId]
+    const unknown = used.filter((item) => !devices.has(item))
+    errors.push(...unknown.map((item) => `${user}: unknown device ${item}`))
+
+    if (
+      condition.type === 'isConnected' &&
+      devices.get(deviceId)?.ports.every((port) => port.id !== condition.portId)
+    ) {
+      errors.push(`${user}: unknown port ${deviceId}/${condition.portId}`)
     }
   }
 
-  return errors
+  for (const goal of scenario.goals) {
+    requireKnown('goal', goal)
+  }
+
+  for (const hint of scenario.hints) {
+    for (const condition of hint.until) {
+      requireKnown(`hint ${hint.id}`, condition)
+    }
+  }
+
+  return [...errors, ...findHintErrors(scenario)]
 }
 
 export interface TicketData {
@@ -307,6 +375,7 @@ export const buildIdle = (office: unknown): Scenario => {
     devices: working.devices,
     cables: working.cables,
     goals: [],
+    hints: [],
   }
 
   requireNoErrors(scenario, [...findHomeErrors(working), ...findReferenceErrors(scenario)])
@@ -316,7 +385,7 @@ export const buildIdle = (office: unknown): Scenario => {
 /** Puts the working office and the fault of the ticket together. */
 export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
   const working = officeSchema.parse(office)
-  const { level, roomId, cables, devices, ...rest } = ticketSchema.parse(ticket)
+  const { level, roomId, cables, devices, hints, ...rest } = ticketSchema.parse(ticket)
 
   const scenario: Scenario = {
     ...rest,
@@ -325,6 +394,7 @@ export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
     rooms: working.rooms,
     devices: change(working.devices, devices),
     cables: change(working.cables, cables),
+    hints: hints.map(({ id, until }) => ({ id: id ?? sharedIdOf(until[0]!), until })),
   }
 
   requireNoErrors(scenario, [
@@ -336,18 +406,3 @@ export const buildTicket = (office: unknown, ticket: unknown): TicketData => {
 
   return { level, roomId, scenario }
 }
-
-export const officeTextSchema = z.strictObject({
-  rooms: z.record(z.string(), z.string().min(1)),
-})
-
-export const ticketTextSchema = z.strictObject({
-  title: z.string().min(1),
-  description: z.string().min(1),
-  /** What the user does not write, but the player has to know. Shown with the hint, not in the ticket. */
-  briefing: z.string().min(1),
-  /** Help for those who are stuck, shown only on request. */
-  hint: z.string().min(1),
-})
-
-export type TicketText = z.infer<typeof ticketTextSchema>

@@ -44,7 +44,7 @@ The last one needs a browser once: `npx playwright install chromium`.
 | `apps/server` | Fastify server |
 | `docs` | Vision, feasibility study and architecture decisions |
 
-To add a ticket, create a folder in `packages/content/tickets` and register it in `packages/content/src/index.ts`. A ticket starts from a working office in `packages/content/offices` and lists only what is different. Its `roomId` is the room of the user who needs help, which the player sees as the location. Every game begins in the player's own office (`home` in `office.json`), so a model solution has to `move` to another room first. The tests check it automatically: the fault must come from the ticket and not from the office, each of its model solutions must fix it, and the texts must be complete in both languages.
+A ticket is a folder in `packages/content/tickets` with data files only, and the tests check it automatically. To add one, follow the [guide for tickets](packages/content/AGENTS.md). It is written for AI agents and people alike.
 
 ## Translations
 
@@ -53,7 +53,7 @@ Every text for the player is in a JSON file named after its language, next to wh
 | Texts | Files |
 |---|---|
 | User interface | `apps/web/src/i18n/<language>.json` |
-| Rooms | `packages/content/offices/<office>/<language>.json` |
+| Rooms, and the tips that every ticket can use | `packages/content/offices/<office>/<language>.json` |
 | Tickets | `packages/content/tickets/<ticket>/<language>.json` |
 
 English is the original. **When you change an English text, change its translations in the same commit**, because no test can tell that a translation is out of date. Missing texts, unknown texts and damaged `{placeholders}` are found by `npm run typecheck` and `npm test`.

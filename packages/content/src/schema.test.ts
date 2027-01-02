@@ -1,4 +1,4 @@
-import type { Cable, Device, Scenario } from '@netfixr/engine'
+import type { Cable, Condition, Device, Goal, Scenario } from '@netfixr/engine'
 import { describe, expect, it } from 'vitest'
 import { buildIdle, buildTicket, findReferenceErrors } from './schema.ts'
 
@@ -49,7 +49,15 @@ const valid: Scenario = {
     }),
   ],
   goals: [{ type: 'canReach', deviceId: 'pc-1', target: '8.8.8.8' }],
+  hints: [
+    { id: 'hasLink:pc-1', until: [{ type: 'hasLink', deviceId: 'pc-1' }] },
+    { id: 'address', until: [{ type: 'canReach', deviceId: 'pc-1', target: '8.8.8.8' }] },
+  ],
 }
+
+const internet = valid.hints[1]!
+
+const lan: Condition = { type: 'isConnected', deviceId: 'pc-1', portId: 'lan' }
 
 describe('findReferenceErrors', () => {
   it('accepts a consistent scenario', () => expect(findReferenceErrors(valid)).toEqual([]))
@@ -200,25 +208,71 @@ describe('findReferenceErrors', () => {
       'port pc-1/lan has more than one cable',
     ],
     [
-      'goal for an unknown device',
-      { goals: [{ type: 'canReach', deviceId: 'x', target: '8.8.8.8' }] },
-      'goal: unknown device x',
+      'hint about an unknown device',
+      { hints: [internet, { id: 'h', until: [{ type: 'hasPower', deviceId: 'x' }] }] },
+      'hint h: unknown device x',
     ],
     [
-      'goal for an unknown printer',
-      { goals: [{ type: 'canPrint', deviceId: 'pc-1', printerId: 'x' }] },
-      'goal: unknown device x',
+      'hint about a port of an unknown device',
+      { hints: [internet, { id: 'h', until: [{ ...lan, deviceId: 'x' }] }] },
+      'hint h: unknown device x',
+    ],
+    [
+      'hint about an unknown port',
+      { hints: [internet, { id: 'h', until: [lan, { ...lan, portId: 'x' }] }] },
+      'hint h: unknown port pc-1/x',
+    ],
+    [
+      'hint about an unknown cable',
+      {
+        hints: [
+          internet,
+          {
+            id: 'h',
+            until: [
+              { type: 'isSound', cableId: 'c-1' },
+              { type: 'isSound', cableId: 'x' },
+            ],
+          },
+        ],
+      },
+      'hint h: unknown cable x',
+    ],
+    ['two hints with the same id', { hints: [internet, internet] }, 'duplicate hint address'],
+    [
+      'hint with the id of the closing one',
+      { hints: [{ ...internet, id: 'solved' }] },
+      'hint solved: this id is reserved',
+    ],
+    [
+      'goal without a hint',
+      { hints: [{ id: 'h', until: [{ type: 'canReach', deviceId: 'pc-1', target: '1.1.1.1' }] }] },
+      'goal canReach pc-1: no hint is for this alone',
+    ],
+    [
+      'goal with a hint that can be done in another way',
+      { hints: [{ id: 'h', until: [...internet.until, lan] }] },
+      'goal canReach pc-1: no hint is for this alone',
     ],
   ])('reports %s', (_name, change, message) =>
     expect(findReferenceErrors({ ...valid, ...change })).toEqual([message]),
   )
+
+  it.each<[string, Goal]>([
+    ['computer', { type: 'canReach', deviceId: 'x', target: '8.8.8.8' }],
+    ['printer', { type: 'canPrint', deviceId: 'pc-1', printerId: 'x' }],
+  ])('reports a goal with an unknown %s, and its hint as well', (_name, goal) =>
+    expect(
+      findReferenceErrors({ ...valid, goals: [goal], hints: [{ id: 'h', until: [goal] }] }),
+    ).toEqual(['goal: unknown device x', 'hint h: unknown device x']),
+  )
 })
 
 describe('buildTicket', () => {
-  const { id, version, officeVersion, startRoomId, goals, ...rest } = valid
+  const { id, version, officeVersion, startRoomId, goals, hints, ...rest } = valid
   const home = { roomId: startRoomId, computerId: 'pc-1' }
   const office = { ...rest, version: officeVersion, home }
-  const ticket = { id, version, level: 2, roomId: 'b', goals }
+  const ticket = { id, version, level: 2, roomId: 'b', goals, hints }
 
   it('starts from the working office', () =>
     expect(buildTicket(office, ticket)).toEqual({
@@ -226,6 +280,26 @@ describe('buildTicket', () => {
       roomId: 'b',
       scenario: valid,
     }))
+
+  it('names a hint without an id after what it is about', () => {
+    const unnamed = hints.map(({ until }) => ({ until }))
+    const sound = { until: [{ type: 'isSound', cableId: 'c-1' }] }
+    const { scenario } = buildTicket(office, { ...ticket, hints: [...unnamed, sound] })
+
+    expect(scenario.hints.map((hint) => hint.id)).toEqual([
+      'hasLink:pc-1',
+      'canReach:pc-1',
+      'isSound:c-1',
+    ])
+  })
+
+  it('needs an id for a hint that can be done in more than one way', () => {
+    const until = [...hints[0]!.until, ...hints[1]!.until]
+
+    expect(() => buildTicket(office, { ...ticket, hints: [...hints, { until }] })).toThrow(
+      'a hint needs an id',
+    )
+  })
 
   it('changes only the cables of the ticket', () => {
     const cables = [{ id: 'c-1', ends: [null, null] }]
@@ -289,7 +363,13 @@ describe('buildTicket', () => {
 
   describe('without a ticket', () => {
     it('is the working office', () =>
-      expect(buildIdle(office)).toEqual({ ...valid, id: 'no-ticket', version: 1, goals: [] }))
+      expect(buildIdle(office)).toEqual({
+        ...valid,
+        id: 'no-ticket',
+        version: 1,
+        goals: [],
+        hints: [],
+      }))
 
     it.each([
       { roomId: 'a', computerId: 'x' },

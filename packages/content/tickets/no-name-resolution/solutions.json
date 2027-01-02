@@ -30,5 +30,36 @@
       "deviceId": "pc-05",
       "text": "nameserver 192.168.1.10\nnameserver 8.8.8.8\n"
     }
+  ],
+  "address-lost": [
+    {
+      "type": "move",
+      "roomId": "open-office"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-05",
+      "input": "sudo dhclient"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-05",
+      "input": "sudo ip address add 192.168.1.25/24 dev eth0"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-05",
+      "input": "sudo ip route add default via 192.168.1.1"
+    },
+    {
+      "type": "runTerminal",
+      "deviceId": "pc-05",
+      "input": "sudo nano /etc/resolv.conf"
+    },
+    {
+      "type": "saveFile",
+      "deviceId": "pc-05",
+      "text": "nameserver 192.168.1.1\n"
+    }
   ]
 }

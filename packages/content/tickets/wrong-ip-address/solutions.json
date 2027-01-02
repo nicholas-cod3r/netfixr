@@ -65,5 +65,31 @@
       "preferredDns": "",
       "alternateDns": ""
     }
+  ],
+  "gateway-forgotten": [
+    {
+      "type": "move",
+      "roomId": "secretariat"
+    },
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-02",
+      "automatic": false,
+      "ip": "192.168.1.22",
+      "mask": "255.255.255.0",
+      "gateway": "",
+      "preferredDns": "9.9.9.9",
+      "alternateDns": ""
+    },
+    {
+      "type": "configureNetwork",
+      "deviceId": "pc-02",
+      "automatic": false,
+      "ip": "192.168.1.22",
+      "mask": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "preferredDns": "9.9.9.9",
+      "alternateDns": ""
+    }
   ]
 }

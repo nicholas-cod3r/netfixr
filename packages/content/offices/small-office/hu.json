@@ -1,9 +1,46 @@
 {
   "rooms": {
-    "it-office": "Saját iroda",
-    "secretariat": "Titkárság",
-    "open-office": "Nagy iroda",
-    "manager-office": "Vezetői iroda",
-    "server-room": "Szerverszoba"
+    "it-office": {
+      "name": "Saját iroda",
+      "in": "a saját irodádban",
+      "into": "a saját irodádba"
+    },
+    "secretariat": {
+      "name": "Titkárság",
+      "in": "a titkárságon",
+      "into": "a titkárságra"
+    },
+    "open-office": {
+      "name": "Nagy iroda",
+      "in": "a nagy irodában",
+      "into": "a nagy irodába"
+    },
+    "manager-office": {
+      "name": "Vezetői iroda",
+      "in": "a vezetői irodában",
+      "into": "a vezetői irodába"
+    },
+    "server-room": {
+      "name": "Szerverszoba",
+      "in": "a szerverszobában",
+      "into": "a szerverszobába"
+    }
+  },
+  "hints": {
+    "isOnline": [
+      "Az egész iroda internete leállt. Nézd meg {server-room.in}, hogy a router, a switch és az {ont-01} kap-e áramot, és be van-e dugva minden kábelük. A router IP-címének annak kell lennie, amelyik a hátoldalán olvasható."
+    ],
+    "isRunning": [
+      "A {device} nem fut. Nézd meg, hogy a tápkábelének mindkét vége be van-e dugva, aztán kapcsold be."
+    ],
+    "hasLink": [
+      "A {device} nincs rákötve a hálózatra. Kövesd végig az útját a fali aljzaton, majd {server-room.in} a patch panelen át a switchig: ahol a kapcsolatjelző lámpa nem világít, ott hiányzik valami."
+    ],
+    "canReach": [
+      "A {device} rá van kötve a hálózatra, de az internetet nem éri el, mert a hálózati beállításai nem jók. Hasonlítsd össze őket egy működő gépével."
+    ],
+    "solved": [
+      "Minden működik, lezárhatod a hibajegyet: nyisd ki a szoba jobb oldalán a Hibajegyet, és kattints a „Kész” gombra."
+    ]
   }
 }

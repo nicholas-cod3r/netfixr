@@ -66,6 +66,7 @@ export const WindowsDesktop = ({
     browser: (
       <Browser
         shown={shown.browser}
+        t={t}
         state={state.browser}
         active={live && front === 'browser' && !popup}
         onChange={(browser) => onChange((current) => ({ ...current, browser }))}

@@ -1,8 +1,10 @@
+import type { Locale } from '@netfixr/content'
 import type { Page, PageError, RouterInfo } from '@netfixr/engine'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { messages } from '../i18n/messages.ts'
 import { Browser, type BrowserState } from './Browser.tsx'
 
 const settings: RouterInfo = {
@@ -29,11 +31,12 @@ interface Options {
   readonly page?: Page
   readonly active?: boolean
   readonly accepted?: boolean
+  readonly locale?: Locale
 }
 
 const address = '192.168.1.1'
 
-const setup = ({ page, active = true, accepted = true }: Options = {}) => {
+const setup = ({ page, active = true, accepted = true, locale = 'en' }: Options = {}) => {
   const [onBrowse, onConfigureRouter] = [vi.fn(), vi.fn(async () => accepted)]
 
   const Owner = () => {
@@ -43,6 +46,7 @@ const setup = ({ page, active = true, accepted = true }: Options = {}) => {
         shown={page && { address, page }}
         state={state}
         active={active}
+        t={messages[locale]}
         onChange={setState}
         onBrowse={onBrowse}
         onConfigureRouter={onConfigureRouter}
@@ -92,6 +96,11 @@ describe('a page', () => {
   it('stands for any website', () => {
     const { container } = setup({ page: { type: 'website', host: 'a.com' } })
     expect(container.querySelector('.page')?.textContent).toMatch(/^a\.comThis website has loaded/)
+  })
+
+  it('says in the language of the game what a website says', () => {
+    const { container } = setup({ page: { type: 'website', host: 'a.com' }, locale: 'hu' })
+    expect(container.querySelector('.page p')?.textContent).toBe(messages.hu.websiteLoaded)
   })
 
   it.each([

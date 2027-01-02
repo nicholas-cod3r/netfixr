@@ -22,6 +22,8 @@ export interface Messages {
   readonly loading: string
   readonly loadFailed: string
   readonly retry: string
+  /** What every website of the simulated internet says. */
+  readonly websiteLoaded: string
   readonly rooms: string
   readonly tickets: string
   readonly level: (level: number) => string

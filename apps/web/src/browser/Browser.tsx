@@ -1,5 +1,6 @@
 import type { Page, RouterInput, VisibleBrowser } from '@netfixr/engine'
 import { useEffect, useRef, type ReactNode } from 'react'
+import type { Messages } from '../i18n/messages.ts'
 import { printerStatuses } from '../printer/printer-status.ts'
 import { ErrorPage } from './ErrorPage.tsx'
 import { RouterPage, type RouterEdit } from './RouterPage.tsx'
@@ -19,6 +20,8 @@ interface Props {
   readonly state: BrowserState
   /** Gets what is typed. */
   readonly active: boolean
+  /** For what the websites say: they are in the language of the game. */
+  readonly t: Messages
   readonly onChange: (state: BrowserState) => void
   readonly onBrowse: (address: string) => void
   /** Resolves to whether the settings were accepted. */
@@ -26,7 +29,15 @@ interface Props {
 }
 
 /** A web browser, in which the devices of the office can be set up too. */
-export const Browser = ({ shown, state, active, onChange, onBrowse, onConfigureRouter }: Props) => {
+export const Browser = ({
+  shown,
+  state,
+  active,
+  t,
+  onChange,
+  onBrowse,
+  onConfigureRouter,
+}: Props) => {
   const field = useRef<HTMLInputElement>(null)
   const isEmpty = shown === undefined
   const typed = state.address ?? shown?.address ?? ''
@@ -50,7 +61,7 @@ export const Browser = ({ shown, state, active, onChange, onBrowse, onConfigureR
         return (
           <div className="site website">
             <h3>{page.host}</h3>
-            <p>This website has loaded, so the internet connection of this computer works.</p>
+            <p>{t.websiteLoaded}</p>
           </div>
         )
       case 'router':

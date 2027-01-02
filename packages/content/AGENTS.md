@@ -72,7 +72,7 @@ Put two or more values, or commands to type, on lines of their own with `\n`, wi
 - **Never write out the name of a room or a device.** They may be renamed. Write `{pc-01}` for what is written on a device, and `{server-room.in}` or `{server-room.into}` for a room. These are whole phrases, such as "in the server room" or "a szerverszobában", so put neither a preposition nor an article before them. At the start of a sentence the first letter becomes a capital by itself. The forms are in `offices/small-office/<language>.json`; if a language needs another one, add it there.
 - In Hungarian, endings follow a device with a hyphen: `{pc-01}-en`, `{pc-05}-ön`.
 - The marks of the lines (`W3`) and the IP addresses are written out.
-- **What the simulated computers show is always English.** Copy it letter by letter from `apps/web/src`, also into the Hungarian text: „Command Prompt”, „Last address”.
+- **What the simulated computers show is always English.** Copy it letter by letter from `apps/web/src`, also into the Hungarian text: „Command Prompt”, „Last address”. The exception is what a website says, which is in the language of the game.
 - What the game itself shows, such as "Call the technician", is different in each language. See `apps/web/src/i18n`.
 - Simple words and short sentences. Explain a technical term where it first matters.
 - The tips have the same number of levels in every language.

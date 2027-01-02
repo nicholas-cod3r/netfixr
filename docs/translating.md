@@ -18,7 +18,7 @@ Every text is in a JSON file named after its language: `en.json` is the English 
 
 - **Translate only the text after the colon.** The name before it stays as it is: `"retry": "Try again"` becomes, in German, `"retry": "Erneut versuchen"`.
 - **Keep the parts in braces exactly as they are.** The game replaces `{device}` with a name such as `PC-01`. You may move them to where your language needs them, but each one has to stay. In the tickets, a part with a dot is the name of a room, of which you may use another form, see below.
-- **Do not translate** `NetFixr`, names of devices (`PC-01`, `MASTER`, `REMOTE`) and addresses (`192.168.1.1`). What the game's computers show on their screens, such as `Network & internet`, is always English.
+- **Do not translate** `NetFixr`, names of devices (`PC-01`, `MASTER`, `REMOTE`) and addresses (`192.168.1.1`). What the game's computers show on their screens, such as `Network & internet`, is always English. The text of a website is not part of the computer, so translate it like any other text.
 - **Straight double quotes end a text.** Use the quotation marks of your language inside a text, or write `\"`.
 - **Leave file names and folders as they are**, and save the files as UTF-8.
 - **Address the player as a colleague**, informally if your language makes a difference.

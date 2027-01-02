@@ -40,6 +40,7 @@ export const LinuxDesktop = ({
     browser: (
       <Browser
         shown={shown.browser}
+        t={t}
         state={state.browser}
         active={isActive('browser')}
         onChange={(browser) => onChange((current) => ({ ...current, browser }))}
